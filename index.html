@@ -63,6 +63,29 @@
       .gx-body .pb-16 { padding-bottom: 24px !important; }
     }
   </style>
+  <!-- v74: phone tables keep the tag pinned left and the buttons pinned right, so nothing runs off the screen -->
+  <style id="gx-pin-ends">
+@media (max-width:640px){
+.gx-body div:has(>table){overflow-x:auto!important;-webkit-overflow-scrolling:touch;max-width:100%}
+.gx-body table{table-layout:auto!important;width:max-content!important;min-width:100%!important}
+.gx-body table col{width:auto!important}
+.gx-body table th,.gx-body table td:not(.gx-act):not(.gx-span){white-space:nowrap!important}
+.gx-body table td:not(.gx-act):not(.gx-span) span{white-space:nowrap!important;overflow:visible!important}
+.gx-body table tbody td:first-child:not(.gx-span),.gx-body table thead th:first-child{position:sticky;left:0;z-index:2;background:#fff;box-shadow:6px 0 6px -6px rgba(0,0,0,.25)}
+.gx-body table td.gx-act{position:sticky;right:0;z-index:2;background:#fff;box-shadow:-6px 0 6px -6px rgba(0,0,0,.25);width:1%;white-space:nowrap;padding-left:4px!important}
+.gx-body table thead th:last-child:empty{position:sticky;right:0;background:#fff}
+.gx-body table td.gx-act>div{gap:3px!important;flex-wrap:nowrap!important}
+.gx-body table td.gx-act button{padding:2px 6px!important}
+.gx-body table td.gx-span>*{position:sticky;left:0;max-width:calc(100vw - 72px)}
+}
+  </style>
+  <script>
+(function(){function lab(){document.querySelectorAll('.gx-body table').forEach(function(t){var hs=[].map.call(t.querySelectorAll('thead th'),function(h){return (h.innerText||'').trim()});
+t.querySelectorAll('tbody tr').forEach(function(tr){var tds=tr.children;var i=0;[].forEach.call(tds,function(td){var cs=+td.getAttribute('colspan')||1;if(cs>1)td.classList.add('gx-span');var tx=(td.innerText||'').trim();var btns=td.querySelectorAll('button').length;
+if(cs===1&&td===tr.lastElementChild&&btns&&(!tx||td.querySelector('button')&&td.innerText.replace(/\s/g,'').length<=[].reduce.call(td.querySelectorAll('button'),function(a,b){return a+(b.innerText||'').replace(/\s/g,'').length},0)))td.classList.add('gx-act');
+if(hs[i]&&td.getAttribute('data-l')!==hs[i])td.setAttribute('data-l',hs[i]);i+=cs})})})}
+var q=0;new MutationObserver(function(){if(q)return;q=1;requestAnimationFrame(function(){q=0;lab()})}).observe(document,{childList:true,subtree:true});document.addEventListener('DOMContentLoaded',lab)})();
+  </script>
 </head>
 <body>
   <div id="gsc-cover" style="display:none">
