@@ -86,6 +86,48 @@ if(cs===1&&td===tr.lastElementChild&&btns&&(!tx||td.querySelector('button')&&td.
 if(hs[i]&&td.getAttribute('data-l')!==hs[i])td.setAttribute('data-l',hs[i]);i+=cs})})})}
 var q=0;new MutationObserver(function(){if(q)return;q=1;requestAnimationFrame(function(){q=0;lab()})}).observe(document,{childList:true,subtree:true});document.addEventListener('DOMContentLoaded',lab)})();
   </script>
+  <!-- v75: on phones, each row's buttons fold into one "Options" pill with a drop-down menu -->
+  <style id="gx-options-pill">
+.gx-body table td.gx-act[data-opts]>*{display:none!important}
+.gx-body table td.gx-act[data-opts]{cursor:pointer;width:1%;text-align:right}
+.gx-opts-menu{position:absolute;z-index:9999;background:#fff;border:1px solid #E4CC96;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:6px;min-width:190px;font-family:inherit}
+.gx-opts-item{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;background:none;border-radius:10px;font-size:15px;font-weight:600;color:#1B1B1B;text-align:left}
+.gx-opts-item:active{background:#F7EFDD}
+.gx-opts-ic{display:inline-flex;width:22px;justify-content:center;color:#B8963E}.gx-opts-ic svg{width:18px;height:18px}
+.gx-opts-del{color:#C0392B;border-top:1px solid #eee;border-radius:0 0 10px 10px;margin-top:2px}.gx-opts-del .gx-opts-ic{color:#C0392B}
+.gx-body table td.gx-act[data-opts]::after{content:"Options ▾";display:inline-block;white-space:nowrap;padding:5px 12px;border:1.5px solid #B8963E;border-radius:999px;color:#9A7A2E;font-weight:700;font-size:13px;background:#fff}
+.gx-body table td.gx-act[data-open]::after{background:#B8963E;color:#fff}
+  </style>
+  <script>
+(function(){
+var MODE=window.GX_OPTS_MODE||'drop';var PHONE=matchMedia('(max-width:640px)');PHONE.addEventListener&&PHONE.addEventListener('change',function(){mark()});
+var NAMES={'lucide-pencil':'Edit','lucide-trash-2':'Delete','lucide-trash2':'Delete','lucide-copy':'Copy','lucide-calendar':'Add to Calendar'};
+function label(b){var t=(b.innerText||'').replace(/\s+/g,' ').trim();if(t==='⧉')return 'Copy';if(/^\+\s*Cal$/i.test(t))return 'Add to Calendar';if(t)return t;var s=b.querySelector('svg');if(s){var c=s.getAttribute('class')||'';for(var k in NAMES)if(c.indexOf(k)>=0)return NAMES[k]}return b.title||'Action'}
+function mark(){document.querySelectorAll('.gx-body table td.gx-act').forEach(function(td){var n=td.querySelectorAll('button').length;if(n>=1&&PHONE.matches){if(!td.hasAttribute('data-opts'))td.setAttribute('data-opts','')}else if(td.hasAttribute('data-opts'))td.removeAttribute('data-opts')})}
+var q=0;new MutationObserver(function(){if(q)return;q=1;requestAnimationFrame(function(){q=0;mark()})}).observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+var menu=null;function close(){if(menu){if(menu._bd)menu._bd.remove();menu.remove();menu=null;document.querySelectorAll('td[data-open]').forEach(function(t){t.removeAttribute('data-open')})}}
+function rowTitle(td){var tr=td.closest('tr');var x='';{var cs=tr.querySelectorAll('td');for(var i=0;i<cs.length;i++){var y=cs[i].innerText.trim();if(y.length>1&&!/^[↑↓\s]+$/.test(y)&&!/^[—-]$/.test(y)){x=y;break}}}return x.split('\n')[0]}
+document.addEventListener('click',function(e){
+  if(menu&&menu.contains(e.target))return;
+  var td=e.target.closest&&e.target.closest('td.gx-act[data-opts]');
+  if(!td){close();return}
+  e.preventDefault();e.stopPropagation();var was=td.hasAttribute('data-open');close();if(was)return;
+  td.setAttribute('data-open','');
+  var btns=[].slice.call(td.querySelectorAll('button'));
+  menu=document.createElement('div');menu.className='gx-opts-menu gx-opts-'+MODE;
+  var h='';if(MODE==='sheet')h+='<div class="gx-opts-grab"></div><div class="gx-opts-title">'+rowTitle(td).replace(/</g,'&lt;')+'</div>';
+  menu.innerHTML=h;
+  btns.forEach(function(b){var it=document.createElement('button');it.type='button';var l=label(b);it.className='gx-opts-item'+(l==='Delete'?' gx-opts-del':'');
+    var ic=b.querySelector('svg');it.innerHTML='<span class="gx-opts-ic"></span><span>'+l+'</span>';if(ic)it.firstChild.appendChild(ic.cloneNode(true));else it.firstChild.textContent=l==='Copy'?'⧉':l==='Add to Calendar'?'📅':'•';
+    it.onclick=function(ev){ev.stopPropagation();close();b.click()};menu.appendChild(it)});
+  if(MODE==='sheet'){var cx=document.createElement('button');cx.className='gx-opts-item gx-opts-cancel';cx.textContent='Cancel';cx.onclick=close;menu.appendChild(cx);var bd=document.createElement('div');bd.className='gx-opts-backdrop';bd.onclick=close;document.body.appendChild(bd);menu._bd=bd;document.body.appendChild(menu);return}
+  document.body.appendChild(menu);
+  var r=td.getBoundingClientRect(),mw=menu.offsetWidth,mh=menu.offsetHeight;var top=r.bottom+4;if(top+mh>innerHeight-8)top=r.top-mh-4;
+  menu.style.top=(top+scrollY)+'px';menu.style.left=Math.max(8,Math.min(innerWidth-mw-8,r.right-mw))+'px';
+},true);
+addEventListener('scroll',function(){if(menu&&!menu.classList.contains('gx-opts-sheet'))close()},true);
+})();
+  </script>
 </head>
 <body>
   <div id="gsc-cover" style="display:none">
