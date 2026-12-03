@@ -925,7 +925,7 @@ function GxAllLambs(p){
     years.length===0?gxE("div",{className:"text-sm text-neutral-400 text-center py-10"},"No lambs match."):years.map(function(y){var s=sales(y);return gxE("div",{key:y,className:"mb-5"},
       gxE("div",{className:"flex items-center justify-between flex-wrap gap-2 mb-2 pb-1",style:{borderBottom:"1px solid "+He}},gxE("span",{className:"text-sm",style:{color:Qe,fontWeight:700,letterSpacing:".08em"}},y),gxE("span",{className:"text-[11px] text-neutral-500"},s.born+" lamb"+(s.born===1?"":"s")+" \u00b7 "+s.sold+" sold"+(s.priced?" \u00b7 "+money(s.total)+" total \u00b7 "+money(s.avg)+" avg":""))),
       gxE("div",{className:"space-y-1.5"},groups[y].map(function(l){return gxE("div",{key:l.id,className:"p-2.5 flex items-center justify-between gap-2",style:{background:$t,borderRadius:"10px"}},
-        gxE("div",{style:{minWidth:0}},gxE("div",{className:"text-sm",style:{color:Ge,fontWeight:600}},(l.tag||"Untagged")+(l.nickname?" “"+l.nickname+"”":"")+" ",gxE("span",{className:"text-xs text-neutral-400",style:{fontWeight:400}},[l.sex,l.dob?gxFmt(l.dob):""].filter(Boolean).join(" \u00b7 "))),gxE("div",{className:"text-xs text-neutral-500"},[(l.sire||"?")+" x "+(l.dam||"?"),l.soldTo?"Sold to "+l.soldTo+(l.price?" ("+l.price+")":""):"",l.showLink?"In Show Lambs "+l.showLink.yr:""].filter(Boolean).join(" \u00b7 ")),gxE(GxHSib,{l:l})),
+        gxE("div",{style:{minWidth:0}},gxE("div",{className:"text-sm",style:{color:Ge,fontWeight:600}},(l.tag||"Untagged")+(l.nickname?" “"+l.nickname+"”":"")+" ",gxE("span",{className:"text-xs text-neutral-400",style:{fontWeight:400}},[l.sex,l.dob?gxFmt(l.dob):""].filter(Boolean).join(" \u00b7 "))),gxE("div",{className:"text-xs text-neutral-500"},[gxLambPed(l),l.soldTo?"Sold to "+l.soldTo+(l.price?" ("+l.price+")":""):"",l.showLink?"In Show Lambs "+l.showLink.yr:""].filter(Boolean).join(" \u00b7 ")),gxE(GxHSib,{l:l})),
         gxE("div",{className:"flex gap-1 flex-shrink-0"},gxBtn("Copy",function(){gxClipCopy(l,"Lambing Records")}),gxBtn("To Show",function(){gxSendLamb(l)},{title:"Send to Show Lambs"}),gxBtn("Edit",function(){p.onEdit(l)})))})))})))
 }
 /* ---------- Breeding helpers ---------- */
@@ -2069,6 +2069,9 @@ async function gxLambsToRoster(){var L=(gxHd.lambing||[]).filter(function(l){ret
         if(t)tags[t]=1;if(x.years.indexOf(y)<0)x.years.push(y)});return x})}
   finally{gxL2R_busy=!1;if(gxL2R_again){gxL2R_again=!1;setTimeout(gxLambsToRoster,50)}}}
 function gxL2RBreed(dam){return typeof gxHerdEweBreed==="function"?gxHerdEweBreed(dam):""}
+/* v79: All Lambs pedigree line reads Sire x Dam's Sire (Dam), dam's sire looked up on the Herd Roster */
+function gxDamSire(dam){var n=gxNorm(dam);if(!n)return"";var all=[].concat(gxHd.herd||[],gxHd.sold||[]);for(var i=0;i<all.length;i++){var s=all[i];if(s&&gxNorm(s.name)===n&&s.sire)return s.sire}return""}
+function gxLambPed(l){var ds=gxDamSire(l.dam);if(ds&&l.dam)return(l.sire||"?")+" x "+ds+" ("+l.dam+")";return(l.sire||"?")+" x "+(l.dam||"?")}
 function gxUseLambsToRoster(lambing){ge.useEffect(function(){var t=setTimeout(gxLambsToRoster,300);return function(){clearTimeout(t)}},[lambing])}
 /* v78: Lambing Records <-> Lamb Roster stay in sync both ways (tag, nickname, sex, sire, dam, DOB, sold to).
    Each linked Lamb Roster entry keeps the last synced values (lsync); whichever side changed since then wins.
