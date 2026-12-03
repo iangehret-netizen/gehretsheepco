@@ -338,7 +338,7 @@ function gxExhibitorData(name,sheep,results,shows){
 function gxExhibitorPdf(o){
   var ex=o.exhibitor||{name:o.name},nm=ex.name||o.name,d=gxExhibitorData(nm,o.sheep,o.results,o.shows);
   var blocks=[];
-  blocks.push({heading:"Lambs",headers:["Name","Sex","Breed","Sire x Dam","Tag","Latest","ADG"],widths:[70,45,45,120,60,45,35],bold:[0],rows:d.lambs.map(function(l){var ws=(o.weights||{})[l.id]||[],lw=gxLast(ws);return[l.name,l.sex,l.breed,[l.sire,l.dam].filter(Boolean).join(" x "),l.rEar||l.lEar,lw?lw.weight+" lb":"",gxAdg(ws)||""]})});
+  blocks.push({heading:"Lambs",headers:["Name","Sex","Breed","Sire x Dam","Tag","Latest","ADG"],widths:[70,45,45,120,60,45,35],bold:[0],rows:d.lambs.map(function(l){var ws=(o.weights||{})[l.id]||[],lw=gxLast(ws);return[l.name,l.sex,l.breed,gxPedLine(l.sire,l.dam),l.rEar||l.lEar,lw?lw.weight+" lb":"",gxAdg(ws)||""]})});
   var wr=[];d.lambs.forEach(function(l){((o.weights||{})[l.id]||[]).forEach(function(w){wr.push([l.name,gxFmt(w.date),w.weight+" lb"])})});
   blocks.push({heading:"Weigh-ins",headers:["Lamb","Date","Weight"],widths:[150,100,100],bold:[0],rows:wr});
   var pr=[];d.byLamb.forEach(function(g){g.res.forEach(function(r){pr.push([g.lamb.name,r.showName,gxFmt(d.showDate[r.showName]),r.showedAs,r.placing])})});
@@ -1592,11 +1592,11 @@ function gxSameSire(a,b,bucks){var A=gxBuckKeys(a,bucks),B=gxBuckKeys(b,bucks);i
 function gxSibOpen(sib){gxS.vals["gx:sibpop"]=sib;gxNotify("gx:sibpop")}
 function GxSibPop(){var sib=useGx("gx:sibpop",null);if(!sib)return null;var close=function(){gxS.vals["gx:sibpop"]=null;gxNotify("gx:sibpop")},me=sib.me||{};
   function lamb(b,i){var r=b.ref||{};return ofCard(b.uid+i,[gxE("div",{key:"a",className:"text-sm",style:{color:Ge,fontWeight:700}},(b.tag?"Tag "+b.tag:"No tag")+(r.nickname?" “"+r.nickname+"”":"")+(b.sex?" · "+b.sex:"")),
-    gxE("div",{key:"b",className:"text-[11px] text-neutral-500"},[b.year?b.year:"",b.sire?"Sire "+b.sire:"",b.dam?"Dam "+b.dam:"",b.from].filter(Boolean).join(" · ")),
+    gxE("div",{key:"b",className:"text-[11px] text-neutral-500"},[b.year?b.year:"",gxPedLine(b.sire,b.dam),b.from].filter(Boolean).join(" · ")),
     r.notes||r.comments?gxE("div",{key:"c",className:"text-[11px]",style:{color:"#666",whiteSpace:"pre-wrap",marginTop:2}},String(r.notes||r.comments).slice(0,160)):null],{padding:"8px 12px",marginBottom:6})}
   function grp(t,l){return l&&l.length?gxE("div",{className:"mb-3"},gxE("div",{className:"gx-sub text-[11px] uppercase tracking-wider mb-1",style:{color:Qe,fontWeight:700}},t+" ("+l.length+")"),gxE("div",null,l.map(lamb))):null}
   return gxE(GxModal,{onClose:close,width:560},gxE("div",{className:"flex items-center justify-between mb-1"},gxE(mn,null,"Sibs of "+(me.tag?"Tag "+me.tag:"this lamb")),gxBtn("Close",close)),
-    gxE("div",{className:"text-xs text-neutral-500 mb-3"},[me.year,me.sire?"Sire "+me.sire:"",me.dam?"Dam "+me.dam:""].filter(Boolean).join(" · ")),
+    gxE("div",{className:"text-xs text-neutral-500 mb-3"},[me.year,gxPedLine(me.sire,me.dam)].filter(Boolean).join(" · ")),
     grp("Same year ("+ofLitterName((sib.litL||[]).length+1)+")",sib.litL),grp("Full sibs, earlier years",sib.fullL),grp("Half sibs, earlier years (same dam, other sire)",sib.halfL),
     sib.goEwe?gxE("div",{className:"flex justify-end mt-2"},gxBtn(sib.goLabel||"Open the dam",function(){close();sib.goEwe(sib.damKey)})):null)}
 /* ---- breed sub-tabs ---- */
@@ -2070,8 +2070,10 @@ async function gxLambsToRoster(){var L=(gxHd.lambing||[]).filter(function(l){ret
   finally{gxL2R_busy=!1;if(gxL2R_again){gxL2R_again=!1;setTimeout(gxLambsToRoster,50)}}}
 function gxL2RBreed(dam){return typeof gxHerdEweBreed==="function"?gxHerdEweBreed(dam):""}
 /* v79: All Lambs pedigree line reads Sire x Dam's Sire (Dam), dam's sire looked up on the Herd Roster */
-function gxDamSire(dam){var n=gxNorm(dam);if(!n)return"";var all=[].concat(gxHd.herd||[],gxHd.sold||[]);for(var i=0;i<all.length;i++){var s=all[i];if(s&&gxNorm(s.name)===n&&s.sire)return s.sire}return""}
+function gxHerdAll(){var h=gxHd.herd,s=gxHd.sold;if(!h||!h.length){try{var d=JSON.parse(localStorage.getItem("gsc:sheepwrld:herd")||"null")||{};h=d.herdSheep||[];s=s&&s.length?s:(d.soldEwes||[])}catch(e){h=[]}}return[].concat(h||[],s||[])}
+function gxDamSire(dam){var n=gxNorm(dam);if(!n)return"";var all=gxHerdAll();for(var i=0;i<all.length;i++){var s=all[i];if(s&&gxNorm(s.name)===n&&s.sire)return s.sire}return""}
 function gxLambPed(l){var ds=gxDamSire(l.dam);if(ds&&l.dam)return(l.sire||"?")+" x "+ds+" ("+l.dam+")";return(l.sire||"?")+" x "+(l.dam||"?")}
+function gxPedLine(sire,dam){if(!sire&&!dam)return"";var ds=gxDamSire(dam);if(ds&&dam)return(sire||"?")+" x "+ds+" ("+dam+")";return[sire,dam].filter(Boolean).join(" x ")}
 function gxUseLambsToRoster(lambing){ge.useEffect(function(){var t=setTimeout(gxLambsToRoster,300);return function(){clearTimeout(t)}},[lambing])}
 /* v78: Lambing Records <-> Lamb Roster stay in sync both ways (tag, nickname, sex, sire, dam, DOB, sold to).
    Each linked Lamb Roster entry keeps the last synced values (lsync); whichever side changed since then wins.
