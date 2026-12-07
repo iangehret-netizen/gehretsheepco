@@ -1070,7 +1070,7 @@ function GxWinField(p){var s=ge.useState(p.value||""),v=s[0],setV=s[1];ge.useEff
 /* ---------- header pieces ---------- */
 function GxYearSelect(p){var ys=p.years.filter(function(y){return!gxSM||y!=="All Time"});if(p.cur&&ys.indexOf(p.cur)<0)ys.unshift(p.cur);
   return gxE("select",{"aria-label":"Year",value:p.cur||"",onChange:function(e){p.onPick(e.target.value)},className:"px-3 py-2 text-sm min-h-[40px] outline-none",style:gxHdrSel()},ys.map(function(y){return gxE("option",{key:y,value:y},y)}))}
-function GxFarmNameLine(){useGx(GXOF.list,[]);useGx(GXOF.cur,"");useGx(WF_KEY,{});var f=gxOfCur(),wn=f?wfCount(f.id):0;return f?gxE("div",{className:"text-lg md:text-2xl",style:{color:He,fontFamily:"'Cormorant Garamond', serif",fontStyle:"italic",marginTop:2}},f.name||"Unnamed farm",wn?gxE("span",{style:{marginLeft:8,fontFamily:"inherit",fontStyle:"normal",fontSize:12,fontWeight:700,background:"#C0392B",color:"#FFFFFF",borderRadius:999,padding:"2px 8px",verticalAlign:"middle"}},wn+" waiting"):null):null}
+function GxFarmNameLine(){useGx(GXOF.list,[]);useGx(GXOF.cur,"");useGx(WF_KEY,{});var f=gxOfCur(),wn=f?wfCount(f.id):0;return f?gxE("div",{className:"text-lg md:text-2xl",style:{color:He,fontFamily:"'Cormorant Garamond', serif",fontStyle:"italic",marginTop:2}},f.name||"Unnamed farm",wn?gxE("span",{style:{marginLeft:8,fontFamily:"inherit",fontStyle:"normal",fontSize:12,fontWeight:700,background:"#C0392B",color:"#FFFFFF",borderRadius:999,padding:"2px 8px",verticalAlign:"middle"}},wn+" waiting — see Settings"):null):null}
 function GxFarmPicker(){var l=useGx(GXOF.list,[]);useGx(WF_KEY,{});useGx(GXOF.cur,"");var c=gxOfCur(),a=ge.useState(!1),add=a[0],setAdd=a[1];
   return gxE("div",{className:"flex items-center gap-1.5 w-full md:w-auto"},
     l.length?gxE("select",{"aria-label":"Farm",value:c?c.id:"",onChange:function(e){gxOfPick(e.target.value)},className:"px-3 py-2 text-sm min-h-[40px] outline-none",style:gxHdrSel()},l.map(function(f){return gxE("option",{key:f.id,value:f.id},(f.name||"Unnamed farm")+wfBadgeTxt(f.id))})):null,
@@ -1244,7 +1244,7 @@ function GxOfSettings(p){var f=p.farm,d=p.data,ns=ge.useState(f.name||""),name=n
     gxSection("Colors",gxE("div",null,gxNote("Colors used only while you're in this farm. Uploading a logo picks them automatically; tap a swatch to change one."),
       gxE("div",{className:"grid grid-cols-2 md:grid-cols-4 gap-3 mb-3"},COLS.map(function(x){return gxE(Fe,{key:x[0],label:x[1]},gxE("label",{className:"flex items-center gap-2 text-xs",style:{color:Ge}},gxE("input",{type:"color",value:c[x[0]],onChange:function(e){setC(x[0],e.target.value)},style:{width:44,height:34,border:"1px solid #DDD8CC",borderRadius:"8px",padding:2,background:"#FFFFFF"}}),c[x[0]]))})),
       gxE("div",{className:"flex gap-2 flex-wrap"},gxBtn("Match colors to logo",rematch),gxBtn("Use Gehret colors",function(){gxOfSetFarm(f.id,{colors:null})})))),
-    gxE(WfSettings,{farm:f}),gxE(GxExportSection,null),
+    gxE(WfSettings,{farm:f,data:d}),gxE(GxExportSection,null),
     gxSection("Delete Farm",gxE("div",null,gxNote("Removes this farm and all of its roster, sales, ewes, results and notes from every synced device."),gxBtn("Delete "+(f.name||"farm"),delFarm,{danger:!0}))))}
 
 /* ---------- Other Farms: main ---------- */
@@ -1261,7 +1261,7 @@ function GxOtherFarms(){useGx(GXOF.list,[]);useGx(GXOF.cur,"");var nn=ge.useStat
   return gxE("div",{className:"pb-16"},
     d.logo?gxE("div",{className:"flex items-center gap-3 mb-4 p-3",style:{background:f.logoLight?Ge:"#FFFFFF",border:"1px solid "+He,borderRadius:"10px"}},gxE("img",{src:d.logo,alt:"",style:{maxHeight:56,maxWidth:120,objectFit:"contain"}}),gxE("div",{style:{fontFamily:"'Playfair Display', serif",fontSize:20,fontWeight:600,color:f.logoLight?He:Ge}},f.name)):null,
     gxE("div",{className:"gx-tabs flex gap-2 mb-6 flex-wrap"},vtabs.map(function(t){var on=tab===t[0];return gxE("button",{key:t[0],"data-tab":t[0],type:"button",onClick:function(){setTab(t[0])},className:"px-3 py-2.5 text-sm min-h-[42px]",style:{background:on?Ge:"#FFFFFF",color:on?He:"#555",border:"1px solid "+(on?Qe:"#DDD8CC"),borderRadius:"10px",fontWeight:on?600:400}},t[1])})),
-    gxE(WfPanel,{key:"wf"+f.id,farm:f,data:d}),tools,body)}
+    gxE(WfAuto,{key:"wa"+f.id,farm:f,data:d}),tools,body)}
 
 /* ===================== v82: Wallen app feed — Wallen's changes wait for your approval in Other Farms → Wallen ===================== */
 /* One way only: this app reads Wallen's Firebase with a read-only login and never writes to it.
@@ -1397,6 +1397,8 @@ function WfPanel(p){var st=useGx(WF_KEY,{})||{},ui=useGx("gx:wfui",{})||{},os=ge
         (z.ch||[]).length?gxE("div",{style:{color:"#888"}},(z.ch||[]).map(function(c){return c[0]+": "+(c[1]?c[1]+" → ":"")+c[2]}).join(" · ")):null)})):null):null)}
 
 /* ---- Settings → Wallen App Feed (per farm) ---- */
+/* checks Wallen quietly when the linked farm is opened; the list and log live in Settings */
+function WfAuto(p){var on=useGx(WF_KEY,{})&&wfOnFor(p.farm.id);ge.useEffect(function(){if(on)wfCheck()},[on,p.farm.id,!!p.data]);return null}
 function WfSettings(p){var st=useGx(WF_KEY,{})||{},f=p.farm,on=wfOnFor(f.id),other=st.on&&st.farm&&st.farm!==f.id?(gxOfList().filter(function(z){return z.id===st.farm})[0]||{}).name||"another farm":"";
   function turnOn(){var same=st.farm===f.id&&st.loaded;
     if(!same&&!confirm("Turn on the Wallen App Feed for "+(f.name||"this farm")+"?\n\nThe first check wipes this farm's Roster, Sales and Ewes and loads them from the Wallen app. Notes, Results, Bucks and the logo stay. After that, every change made in the Wallen app waits here for your approval."))return;
@@ -1408,7 +1410,8 @@ function WfSettings(p){var st=useGx(WF_KEY,{})||{},f=p.farm,on=wfOnFor(f.id),oth
     gxE("div",{className:"flex items-center gap-3 flex-wrap"},
       gxE("button",{type:"button",role:"switch","aria-checked":on,onClick:on?turnOff:turnOn,style:{width:56,height:30,borderRadius:999,background:on?Qe:"#CFCFCF",position:"relative",border:"none",flexShrink:0}},gxE("span",{style:{position:"absolute",top:3,left:on?29:3,width:24,height:24,borderRadius:999,background:"#FFFFFF",transition:"left .15s",boxShadow:"0 1px 3px rgba(0,0,0,.3)"}})),
       gxE("div",{className:"text-sm",style:{color:Ge,fontWeight:600}},on?"On — "+(st.loaded?"updated "+wfAgo(st.lastOk):"waiting for first load"):"Off"+(other?" (on for "+other+")":""))),
-    on?gxE("div",{className:"flex gap-2 flex-wrap mt-3"},gxBtn("Check now",function(){wfCheck()}),gxBtn("Sign this device out of Wallen",function(){if(confirm("Sign this device out of the Wallen reader? You'll type the reader passcode again next check."))wfSignOut().then(function(){wfUi({needPass:!0})})})):null))}
+    on?gxE("div",{className:"mt-3"},gxE(WfPanel,{key:"wf"+f.id,farm:f,data:p.data})):null,
+    on?gxE("div",{className:"flex gap-2 flex-wrap mt-1"},gxBtn("Sign this device out of Wallen",function(){if(confirm("Sign this device out of the Wallen reader? You'll type the reader passcode again next check."))wfSignOut().then(function(){wfUi({needPass:!0})})})):null))}
 function wfMyNotesF(){var c=gxOfCur();return c&&wfLive(c.id)?[{k:"myNotes",l:"My Notes (yours — Wallen never changes it)",t:"area",wide:1}]:[]}
 function wfBadgeTxt(id){var n=wfCount(id);return n?" ("+n+" waiting)":""}
 
