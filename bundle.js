@@ -994,7 +994,7 @@ function gxOfData(id){if(!id)return null;var k=gxOfKey(id);if(Object.prototype.h
   if(!gxOfReq[k]){gxOfReq[k]=1;window.storage.get(k).then(function(r){return r&&r.value?JSON.parse(r.value):null}).catch(function(){return null}).then(function(v){if(!Object.prototype.hasOwnProperty.call(gxS.vals,k))gxS.vals[k]=Object.assign(gxOfBlank(),v||{});gxNotify(k)})}
   return null}
 function useOf(id){useGx(id?gxOfKey(id):"gx:none",null);return gxOfData(id)}
-function gxOfSave(id,fn){var cur=Object.assign(gxOfBlank(),gxOfData(id)||{}),c=JSON.parse(JSON.stringify(cur)),n=fn(c)||c;gxOfSoldSync(cur,n);ofSalesToRoster(n);ofFillEweDob(n);gxSet(gxOfKey(id),n)}
+function gxOfSave(id,fn){var cur=Object.assign(gxOfBlank(),gxOfData(id)||{}),c=JSON.parse(JSON.stringify(cur)),n=fn(c)||c;n=wfGuard(id,cur,n);gxOfSoldSync(cur,n);if(!wfOnFor(id))ofSalesToRoster(n);ofFillEweDob(n);gxSet(gxOfKey(id),n)}
 /* v61: sale lots are copied into the Roster year of the sale (one way, add-only) */
 function ofLotYear(s,l){var sy=gxYear(s.date),m=/^(\d{2})\d{2,}/.exec(String(l.tag||"").trim()),ty=m?String(2000+ +m[1]):"";if(sy&&ty&&Math.abs(+ty-+sy)<=1)return ty;return sy||gxYear(l.dob)||""}
 function ofSalesToRoster(x){var added=0;x.roster=x.roster||[];x.years=x.years||[];
@@ -1070,10 +1070,10 @@ function GxWinField(p){var s=ge.useState(p.value||""),v=s[0],setV=s[1];ge.useEff
 /* ---------- header pieces ---------- */
 function GxYearSelect(p){var ys=p.years.filter(function(y){return!gxSM||y!=="All Time"});if(p.cur&&ys.indexOf(p.cur)<0)ys.unshift(p.cur);
   return gxE("select",{"aria-label":"Year",value:p.cur||"",onChange:function(e){p.onPick(e.target.value)},className:"px-3 py-2 text-sm min-h-[40px] outline-none",style:gxHdrSel()},ys.map(function(y){return gxE("option",{key:y,value:y},y)}))}
-function GxFarmNameLine(){useGx(GXOF.list,[]);useGx(GXOF.cur,"");var f=gxOfCur();return f?gxE("div",{className:"text-lg md:text-2xl",style:{color:He,fontFamily:"'Cormorant Garamond', serif",fontStyle:"italic",marginTop:2}},f.name||"Unnamed farm"):null}
-function GxFarmPicker(){var l=useGx(GXOF.list,[]);useGx(GXOF.cur,"");var c=gxOfCur(),a=ge.useState(!1),add=a[0],setAdd=a[1];
+function GxFarmNameLine(){useGx(GXOF.list,[]);useGx(GXOF.cur,"");useGx(WF_KEY,{});var f=gxOfCur(),wn=f?wfCount(f.id):0;return f?gxE("div",{className:"text-lg md:text-2xl",style:{color:He,fontFamily:"'Cormorant Garamond', serif",fontStyle:"italic",marginTop:2}},f.name||"Unnamed farm",wn?gxE("span",{style:{marginLeft:8,fontFamily:"inherit",fontStyle:"normal",fontSize:12,fontWeight:700,background:"#C0392B",color:"#FFFFFF",borderRadius:999,padding:"2px 8px",verticalAlign:"middle"}},wn+" waiting"):null):null}
+function GxFarmPicker(){var l=useGx(GXOF.list,[]);useGx(WF_KEY,{});useGx(GXOF.cur,"");var c=gxOfCur(),a=ge.useState(!1),add=a[0],setAdd=a[1];
   return gxE("div",{className:"flex items-center gap-1.5 w-full md:w-auto"},
-    l.length?gxE("select",{"aria-label":"Farm",value:c?c.id:"",onChange:function(e){gxOfPick(e.target.value)},className:"px-3 py-2 text-sm min-h-[40px] outline-none",style:gxHdrSel()},l.map(function(f){return gxE("option",{key:f.id,value:f.id},f.name||"Unnamed farm")})):null,
+    l.length?gxE("select",{"aria-label":"Farm",value:c?c.id:"",onChange:function(e){gxOfPick(e.target.value)},className:"px-3 py-2 text-sm min-h-[40px] outline-none",style:gxHdrSel()},l.map(function(f){return gxE("option",{key:f.id,value:f.id},(f.name||"Unnamed farm")+wfBadgeTxt(f.id))})):null,
     gxE("button",{type:"button",onClick:function(){setAdd(!0)},className:"px-3 py-2 min-h-[40px] flex items-center gap-1 text-sm",style:{color:He,border:"1px solid "+He,borderRadius:"10px",whiteSpace:"nowrap"}},gxE(Xr,{size:16})," Add Farm"),
     add&&gxE(GxAddFarm,{onClose:function(){setAdd(!1)}}))}
 function GxAddFarm(p){var n=ge.useState(""),name=n[0],setName=n[1],f=ge.useState(null),file=f[0],setFile=f[1],b=ge.useState(!1),busy=b[0],setBusy=b[1];
@@ -1087,7 +1087,7 @@ function GxAddFarm(p){var n=ge.useState(""),name=n[0],setName=n[1],f=ge.useState
     gxE("div",{className:"flex justify-end gap-2 mt-4"},gxE(tt,{variant:"outline",onClick:p.onClose},"Cancel"),gxE(tt,{onClick:save,disabled:busy},busy?"Adding…":"Add Farm")))}
 
 /* ---------- Other Farms: Roster ---------- */
-function ofRosterFields(d){return[{k:"farmTag",l:"Farm Tag"},{k:"nickname",l:"Nickname"},{k:"scrapieTag",l:"Scrapie Tag"},{k:"sex",l:"Sex",t:"select",o:OF_SEX},{k:"breed",l:"Breed",list:ofBreeds(d)},{k:"sire",l:"Sire",list:ofSires(d)},{k:"dam",l:"Dam",list:ofEweOpts(d)},{k:"soldTo",l:"Sold To"},{k:"showmen",l:"Showmen",t:"showmen",wide:1},{k:"notes",l:"Additional Notes",t:"area",wide:1}]}
+function ofRosterFields(d){return[{k:"farmTag",l:"Farm Tag"},{k:"nickname",l:"Nickname"},{k:"scrapieTag",l:"Scrapie Tag"},{k:"sex",l:"Sex",t:"select",o:OF_SEX},{k:"breed",l:"Breed",list:ofBreeds(d)},{k:"sire",l:"Sire",list:ofSires(d)},{k:"dam",l:"Dam",list:ofEweOpts(d)},{k:"soldTo",l:"Sold To"},{k:"showmen",l:"Showmen",t:"showmen",wide:1},{k:"notes",l:"Additional Notes",t:"area",wide:1}].concat(wfMyNotesF())}
 function GxOfRoster(p){var d=p.data,ys=ge.useState(function(){var v=gxS.vals["gx:ofyr"]||null;gxS.vals["gx:ofyr"]=null;return v}),yr=ys[0],setYr=ys[1],es=ge.useState(null),edit=es[0],setEdit=es[1],ns=ge.useState(""),newYr=ns[0],setNewYr=ns[1],as=ge.useState(!1),adding=as[0],setAdding=as[1],irs=ge.useState(!1),impR=irs[0],setImpR=irs[1];
   var years=(d.years||[]).slice();(d.roster||[]).forEach(function(r){if(r.year&&years.indexOf(r.year)<0)years.push(r.year)});years.sort(function(a,b){return ofCmp(b,a)});
   function addYear(){var y=newYr.trim();if(!y)return;p.save(function(x){if(x.years.indexOf(y)<0)x.years.push(y);return x});setNewYr("");setAdding(!1);setYr(y)}
@@ -1106,10 +1106,10 @@ function GxOfRoster(p){var d=p.data,ys=ge.useState(function(){var v=gxS.vals["gx
     gxE("div",{className:"flex items-center justify-between mb-4 gap-2 flex-wrap"},ofBig(yr+" Roster"),gxE("div",{className:"flex gap-2 flex-wrap"},gxBtn("Rename",function(){renYear(yr)}),gxBtn("Delete",function(){delYear(yr)},{danger:!0}),gxE(tt,{variant:"outline",onClick:function(){setImpR(!0)}},"Import PDF / Photos"),gxE(tt,{onClick:function(){setEdit({year:yr,showmen:[]})}},"+ Add Lamb"))),
     list.length===0?ofEmpty("No lambs in "+yr+" yet."):gxE("div",{className:"grid grid-cols-1 md:grid-cols-2 gap-2"},list.map(function(r){var ew=ofEweFor(d,r.dam);
       return ofCard(r.id,[gxE("div",{key:"h",className:"flex items-start justify-between gap-2"},gxE("div",null,ofBig((r.farmTag?"Tag "+r.farmTag:"No farm tag")+(r.nickname?" “"+r.nickname+"”":"")),r.scrapieTag?gxE("div",{className:"text-[11px] text-neutral-500"},"Scrapie "+r.scrapieTag):null),gxE("div",{className:"flex gap-1"},gxBtn("Copy",function(){gxClipCopy(r,d.__herd?"Lamb Roster":"Other Farms")}),gxBtn("Edit",function(){setEdit(r)}),gxBtn("✕",function(){del(r)},{danger:!0,title:"Delete"}))),ofSibBadges(ofSibs(rbab,ofRosterUid(d,r)),p.goEwe),
-        gxE("div",{key:"b",className:"mt-1 space-y-0.5"},ofKV("Sex",r.sex),ofKV("Breed",r.breed),ofKV("Sire",r.sire),ofKV("Dam",r.dam&&(r.dam+(ew&&ew.name&&gxNorm(ew.name)!==gxNorm(r.dam)?" ("+ew.name+")":""))),ofKV("Winnings",r.winnings),ofKV("Sold To",r.soldTo),r.notes?gxE("div",{className:"text-xs mt-1",style:{color:"#555",whiteSpace:"pre-wrap"}},r.notes):null,ofChips(r.showmen))])})),form,impR&&gxE(GxOfImport,{mode:"roster",year:yr,data:d,save:p.save,onClose:function(){setImpR(!1)}}))}
+        gxE("div",{key:"b",className:"mt-1 space-y-0.5"},ofKV("Sex",r.sex),ofKV("Breed",r.breed),ofKV("Sire",r.sire),ofKV("Dam",r.dam&&(r.dam+(ew&&ew.name&&gxNorm(ew.name)!==gxNorm(r.dam)?" ("+ew.name+")":""))),ofKV("Winnings",r.winnings),ofKV("Sold To",r.soldTo),ofKV("My Notes",r.myNotes),r.notes?gxE("div",{className:"text-xs mt-1",style:{color:"#555",whiteSpace:"pre-wrap"}},r.notes):null,ofChips(r.showmen))])})),form,impR&&gxE(GxOfImport,{mode:"roster",year:yr,data:d,save:p.save,onClose:function(){setImpR(!1)}}))}
 
 /* ---------- Other Farms: Sales ---------- */
-function ofLotFields(d,sale){return[{k:"lot",l:"Lot Number",im:"numeric"},{k:"tag",l:"Tag Number"},{k:"nickname",l:"Nickname"},{k:"sex",l:"Sex",t:"select",o:OF_SEX},{k:"breed",l:"Breed",list:ofBreeds(d)},{k:"dob",l:"DOB",t:"date"},{k:"sire",l:"Sire",list:ofSires(d)},{k:"damTag",l:"Dam Tag",list:ofEweOpts(d)},{k:"damSire",l:"Dam Sire",list:ofSires(d)},{k:"myPrice",l:"My Price",im:"decimal",ph:"$"},{k:"finalPrice",l:"Final Sale Price",im:"decimal",ph:"$"},{k:"soldTo",l:"Sold To"},{k:"comments",l:"Comments",t:"area",wide:1},{k:"showmen",l:"Showmen",t:"showmen",wide:1}]}
+function ofLotFields(d,sale){return[{k:"lot",l:"Lot Number",im:"numeric"},{k:"tag",l:"Tag Number"},{k:"nickname",l:"Nickname"},{k:"sex",l:"Sex",t:"select",o:OF_SEX},{k:"breed",l:"Breed",list:ofBreeds(d)},{k:"dob",l:"DOB",t:"date"},{k:"sire",l:"Sire",list:ofSires(d)},{k:"damTag",l:"Dam Tag",list:ofEweOpts(d)},{k:"damSire",l:"Dam Sire",list:ofSires(d)},{k:"myPrice",l:"My Price",im:"decimal",ph:"$"},{k:"finalPrice",l:"Final Sale Price",im:"decimal",ph:"$"},{k:"soldTo",l:"Sold To"},{k:"comments",l:"Comments",t:"area",wide:1},{k:"showmen",l:"Showmen",t:"showmen",wide:1}].concat(wfMyNotesF())}
 function ofLotField(d){return function(k,x,n,o){if(k==="damTag"){var e=ofEweFor(d,x),old=ofEweFor(d,o.damTag);if(e&&e.sire&&(!o.damSire||(old&&old.sire===o.damSire)))n.damSire=e.sire}return n}}
 function GxOfSales(p){var d=p.data,ns=ge.useState(function(){var v=gxS.vals["gx:ofsale"]||{y:null,s:null};gxS.vals["gx:ofsale"]=null;return v}),nav=ns[0],setNav=ns[1],fv=ge.useState(!1),fav=fv[0],setFav=fv[1],es=ge.useState(null),editSale=es[0],setEditSale=es[1],el=ge.useState(null),editLot=el[0],setEditLot=el[1],ims=ge.useState(!1),imp=ims[0],setImp=ims[1];
   var sales=(d.sales||[]).filter(function(s){return!ofBF()||s.id===nav.s||(s.lots||[]).some(function(l){return ofMatch(d,l.breed,l.damTag)})}).slice().sort(function(a,b){return String(b.date||"").localeCompare(String(a.date||""))||ofCmp(a.name,b.name)}),babies=ofBabies(d);
@@ -1136,7 +1136,7 @@ function GxOfSales(p){var d=p.data,ns=ge.useState(function(){var v=gxS.vals["gx:
         return ofCard(l.id,[gxE("div",{key:"h",className:"flex items-start justify-between gap-2"},gxE("div",null,ofBig((l.lot?"Lot "+l.lot:"Lot —")+(l.tag?"  ·  Tag "+l.tag:"")+(l.nickname?" “"+l.nickname+"”":""))),
             gxE("button",{type:"button","aria-label":"Favorite",onClick:function(){star(l)},style:{fontSize:26,lineHeight:1,color:l.fav?Qe:"#C9C4B8",padding:"0 2px"}},l.fav?"★":"☆")),
           ofSibBadges(sib,p.goEwe),
-          gxE("div",{key:"b",className:"mt-1 grid grid-cols-2 gap-1"},ofKV("Sex",l.sex),ofKV("Breed",l.breed),ofKV("DOB",gxFmt(l.dob)),ofKV("Sire",l.sire),ofKV("Dam Tag",l.damTag),ofKV("Dam Sire",l.damSire),ofKV("My Price",l.myPrice&&ofMoney(l.myPrice)),ofKV("Final",l.finalPrice&&ofMoney(l.finalPrice)),ofKV("Sold To",l.soldTo)),
+          gxE("div",{key:"b",className:"mt-1 grid grid-cols-2 gap-1"},ofKV("Sex",l.sex),ofKV("Breed",l.breed),ofKV("DOB",gxFmt(l.dob)),ofKV("Sire",l.sire),ofKV("Dam Tag",l.damTag),ofKV("Dam Sire",l.damSire),ofKV("My Price",l.myPrice&&ofMoney(l.myPrice)),ofKV("My Notes",l.myNotes),ofKV("Final",l.finalPrice&&ofMoney(l.finalPrice)),ofKV("Sold To",l.soldTo)),
           l.comments?gxE("div",{key:"c",className:"text-xs mt-1",style:{color:"#555",whiteSpace:"pre-wrap"}},l.comments):null,gxE(gxF,{key:"sm"},ofChips(l.showmen)),
           gxE("div",{key:"a",className:"flex gap-1 justify-end mt-2"},gxBtn("Copy",function(){gxClipCopy(l,"Sale Lot")}),gxBtn("Edit",function(){setEditLot(l)}),gxBtn("Delete",function(){delLot(l)},{danger:!0}))])})),lotForm,saleForm,imp&&gxE(GxOfImport,{mode:"lots",__pre:imp&&imp.pre,data:d,sale:sale,save:p.save,onClose:function(){setImp(!1)}}))}
   var groups={};sales.forEach(function(s){(groups[sy(s)]=groups[sy(s)]||[]).push(s)});
@@ -1153,7 +1153,7 @@ function GxOfSales(p){var d=p.data,ns=ge.useState(function(){var v=gxS.vals["gx:
       return gxE("button",{key:y,type:"button",onClick:function(){setNav({y:y,s:null})},className:"p-3 text-left flex items-center justify-between",style:{background:$t,border:"1px solid "+He,borderRadius:"10px"}},ofBig(y),gxE("span",{className:"text-xs text-right",style:{color:Qe,fontWeight:600}},g.length+" sale"+(g.length===1?"":"s")+" · "+lots+" lots"+(f?" · ★"+f:"")+" ›"))})),saleForm)}
 
 /* ---------- Other Farms: Ewes ---------- */
-function ofEweFields(d){return[{k:"tag",l:"Tag"},{k:"name",l:"Name"},{k:"nickname",l:"Nickname"},{k:"breed",l:"Breed",list:ofBreeds(d)},{k:"sire",l:"Sire"},{k:"damSire",l:"Dam Sire"},{k:"dob",l:"DOB",t:"date"},{k:"notes",l:"Notes",t:"area",wide:1}]}
+function ofEweFields(d){return[{k:"tag",l:"Tag"},{k:"name",l:"Name"},{k:"nickname",l:"Nickname"},{k:"breed",l:"Breed",list:ofBreeds(d)},{k:"sire",l:"Sire"},{k:"damSire",l:"Dam Sire"},{k:"dob",l:"DOB",t:"date"},{k:"notes",l:"Notes",t:"area",wide:1}].concat(wfMyNotesF())}
 function GxOfEwes(p){var d=p.data,ss=ge.useState(p.focus?p.focus.k:null),sel=ss[0],setSel=ss[1],es=ge.useState(null),edit=es[0],setEdit=es[1],bs=ge.useState(null),editBaby=bs[0],setEditBaby=bs[1],ies=ge.useState(!1),impE=ies[0],setImpE=ies[1];
   ge.useEffect(function(){if(p.focus)setSel(p.focus.k)},[p.focus&&p.focus.n]);
   var babies=ofBabies(d),res=d.results||[];
@@ -1169,7 +1169,7 @@ function GxOfEwes(p){var d=p.data,ss=ge.useState(p.focus?p.focus.k:null),sel=ss[
     var babyForm=editBaby&&gxE(GxOfForm,{title:editBaby.id?"Edit Baby":"Add Baby",value:editBaby,onClose:function(){setEditBaby(null)},onSave:saveBaby,fields:[{k:"tag",l:"Tag"},{k:"nickname",l:"Nickname"},{k:"sex",l:"Sex",t:"select",o:OF_SEX},{k:"breed",l:"Breed",list:ofBreeds(d)},{k:"dob",l:"DOB",t:"date"},{k:"year",l:"Year (if no DOB)",im:"numeric"},{k:"sire",l:"Sire",list:ofSires(d)},{k:"winnings",l:"Notable Winnings",wide:1},{k:"notes",l:"Notes",t:"area",wide:1}]});
     return gxE(Gn,null,ofBack("All ewes",function(){setSel(null)}),
       ewe?gxE("div",{className:"flex items-start justify-between gap-2 flex-wrap mb-3"},gxE("div",null,ofBig(((ewe.tag?"Tag "+ewe.tag:"")+(ewe.name?(ewe.tag?"  ·  ":"")+ewe.name:"")||"Ewe")+(ewe.nickname?" “"+ewe.nickname+"”":"")),
-          gxE("div",{className:"mt-1 space-y-0.5"},ofKV("Breed",ewe.breed),ofKV("Sire",ewe.sire),ofKV("Dam Sire",ewe.damSire),ofKV("DOB",gxFmt(ewe.dob)),ewe.notes?gxE("div",{className:"text-xs",style:{color:"#555",whiteSpace:"pre-wrap"}},ewe.notes):null)),
+          gxE("div",{className:"mt-1 space-y-0.5"},ofKV("Breed",ewe.breed),ofKV("Sire",ewe.sire),ofKV("Dam Sire",ewe.damSire),ofKV("My Notes",ewe.myNotes),ofKV("DOB",gxFmt(ewe.dob)),ewe.notes?gxE("div",{className:"text-xs",style:{color:"#555",whiteSpace:"pre-wrap"}},ewe.notes):null)),
         gxE("div",{className:"flex gap-2 flex-wrap"},gxBtn("Copy",function(){gxClipCopy(ewe,"Other Farms Ewes")}),gxBtn("Edit",function(){setEdit(ewe)}),gxBtn("Delete",function(){delEwe(ewe)},{danger:!0}),gxE(tt,{onClick:function(){setEditBaby({})}},"+ Add Baby")))
       :gxE("div",{className:"flex items-start justify-between gap-2 flex-wrap mb-3"},gxE("div",null,ofBig("Dam "+(mine[0]&&mine[0].dam||sel.slice(2))),gxE("div",{className:"text-[11px] text-neutral-500"},"No ewe record for this dam yet.")),gxE(tt,{onClick:function(){setEdit({tag:mine[0]&&mine[0].dam||""})}},"+ Create Ewe Record")),
       gxE(mn,null,"Babies ("+mine.length+")"),
@@ -1244,14 +1244,14 @@ function GxOfSettings(p){var f=p.farm,d=p.data,ns=ge.useState(f.name||""),name=n
     gxSection("Colors",gxE("div",null,gxNote("Colors used only while you're in this farm. Uploading a logo picks them automatically; tap a swatch to change one."),
       gxE("div",{className:"grid grid-cols-2 md:grid-cols-4 gap-3 mb-3"},COLS.map(function(x){return gxE(Fe,{key:x[0],label:x[1]},gxE("label",{className:"flex items-center gap-2 text-xs",style:{color:Ge}},gxE("input",{type:"color",value:c[x[0]],onChange:function(e){setC(x[0],e.target.value)},style:{width:44,height:34,border:"1px solid #DDD8CC",borderRadius:"8px",padding:2,background:"#FFFFFF"}}),c[x[0]]))})),
       gxE("div",{className:"flex gap-2 flex-wrap"},gxBtn("Match colors to logo",rematch),gxBtn("Use Gehret colors",function(){gxOfSetFarm(f.id,{colors:null})})))),
-    gxE(GxExportSection,null),
+    gxE(WfSettings,{farm:f}),gxE(GxExportSection,null),
     gxSection("Delete Farm",gxE("div",null,gxNote("Removes this farm and all of its roster, sales, ewes, results and notes from every synced device."),gxBtn("Delete "+(f.name||"farm"),delFarm,{danger:!0}))))}
 
 /* ---------- Other Farms: main ---------- */
 var OF_TABS=[["roster","Roster"],["sales","Sales"],["ewes","Ewes"],["bucks","Bucks"],["results","Results"],["notes","Notes"],["settings","Settings"]];
 function GxOtherFarms(){useGx(GXOF.list,[]);useGx(GXOF.cur,"");var nn=ge.useState(0),nonce=nn[0],setNonce=nn[1],f=gxOfCur(),ts=ge.useState(function(){var v=gxS.vals["gx:oftab"]||"roster";gxS.vals["gx:oftab"]=null;return v}),tab=ts[0],setTab=ts[1],fs=ge.useState(null),focus=fs[0],setFocus=fs[1],as=ge.useState(!1),adding=as[0],setAdding=as[1];
   var d=useOf(f&&f.id);
-  ge.useEffect(function(){if(f&&d&&(ofNeedsRoster(d)||ofNeedsDob(d)))gxOfSave(f.id,function(x){return x})},[f&&f.id,!!d]);useGx(GXK.tabvis,{});useGx("gx:ofbf","");var vtabs=gxTabVis("of",OF_TABS);if(!vtabs.some(function(t){return t[0]===tab}))setTimeout(function(){setTab(vtabs[0][0])},0);
+  ge.useEffect(function(){if(f&&d&&!wfOnFor(f.id)&&(ofNeedsRoster(d)||ofNeedsDob(d)))gxOfSave(f.id,function(x){return x})},[f&&f.id,!!d]);useGx(GXK.tabvis,{});useGx("gx:ofbf","");var vtabs=gxTabVis("of",OF_TABS);if(!vtabs.some(function(t){return t[0]===tab}))setTimeout(function(){setTab(vtabs[0][0])},0);
   if(!f)return gxE(Gn,null,gxE(mn,null,"Other Farms"),gxE("div",{className:"text-sm text-neutral-500 mb-4"},"Keep notes on lambs and sales at other farms. Each farm gets its own roster, sales, ewes, results and notes — and its own colors from its logo."),gxE(tt,{onClick:function(){setAdding(!0)}},"+ Add Your First Farm"),adding&&gxE(GxAddFarm,{onClose:function(){setAdding(!1)}}));
   if(!d)return gxE("div",{className:"text-sm text-neutral-400 text-center py-16"},"Loading…");
   var props={farm:f,data:d,save:function(fn){gxOfSave(f.id,fn)},goEwe:function(k){setFocus({k:k,n:Date.now()});setTab("ewes")},focus:focus};
@@ -1261,7 +1261,156 @@ function GxOtherFarms(){useGx(GXOF.list,[]);useGx(GXOF.cur,"");var nn=ge.useStat
   return gxE("div",{className:"pb-16"},
     d.logo?gxE("div",{className:"flex items-center gap-3 mb-4 p-3",style:{background:f.logoLight?Ge:"#FFFFFF",border:"1px solid "+He,borderRadius:"10px"}},gxE("img",{src:d.logo,alt:"",style:{maxHeight:56,maxWidth:120,objectFit:"contain"}}),gxE("div",{style:{fontFamily:"'Playfair Display', serif",fontSize:20,fontWeight:600,color:f.logoLight?He:Ge}},f.name)):null,
     gxE("div",{className:"gx-tabs flex gap-2 mb-6 flex-wrap"},vtabs.map(function(t){var on=tab===t[0];return gxE("button",{key:t[0],"data-tab":t[0],type:"button",onClick:function(){setTab(t[0])},className:"px-3 py-2.5 text-sm min-h-[42px]",style:{background:on?Ge:"#FFFFFF",color:on?He:"#555",border:"1px solid "+(on?Qe:"#DDD8CC"),borderRadius:"10px",fontWeight:on?600:400}},t[1])})),
-    tools,body)}
+    gxE(WfPanel,{key:"wf"+f.id,farm:f,data:d}),tools,body)}
+
+/* ===================== v82: Wallen app feed — Wallen's changes wait for your approval in Other Farms → Wallen ===================== */
+/* One way only: this app reads Wallen's Firebase with a read-only login and never writes to it.
+   sheepwrld:wlfeed (synced on your devices) = {on, farm, loaded, lastOk, lastErr, pending:[], denied:{}, log:[]} */
+var WF_KEY="sheepwrld:wlfeed",WF_EMAIL="ian+gehretreader@gmail.com",
+  WF_CFG={apiKey:"AIzaSyBqwGqWivFLuGX4qcUyDYcW93knoxaNV_4",authDomain:"wallen-club-lambs.firebaseapp.com",projectId:"wallen-club-lambs",storageBucket:"wallen-club-lambs.firebasestorage.app",messagingSenderId:"231680998708",appId:"1:231680998708:web:0aa964301fc0db5f1e7961"};
+GXK.wlfeed=WF_KEY;
+var WF_OWN={ewe:["myNotes","babies"],roster:["myNotes"],lot:["myPrice","myNotes"],sale:[]},WF_SKIP=["id","lsync","fromLot","fromLambing","barnSort","__lots","__sold"];
+var WF_FL={tag:"Tag",farmTag:"Farm Tag",nickname:"Nickname",scrapieTag:"Scrapie Tag",sex:"Sex",breed:"Breed",sire:"Sire",dam:"Dam",damTag:"Dam Tag",damSire:"Dam Sire",dob:"DOB",year:"Year",soldTo:"Sold To",notes:"Notes",winnings:"Winnings",lot:"Lot",finalPrice:"Final Price",name:"Name",date:"Date",showmen:"Showmen",keeper:"Keeper"};
+function wfS(){var v=gxGet(WF_KEY,{});return v&&typeof v==="object"?v:{}}
+function wfSet(patch){gxSet(WF_KEY,Object.assign({},wfS(),patch))}
+function wfUi(patch){gxS.vals["gx:wfui"]=Object.assign({},gxS.vals["gx:wfui"]||{},patch);gxNotify("gx:wfui")}
+function wfOnFor(id){var s=wfS();return!!(s.on&&s.farm&&s.farm===id)}
+function wfLive(id){var s=wfS();return wfOnFor(id)&&!!s.loaded}
+function wfKind(k){return k[0]==="e"?"ewe":k[0]==="r"?"roster":k[0]==="s"?"sale":"lot"}
+function wfJ(v){if(Array.isArray(v))return"["+v.map(wfJ).join(",")+"]";if(v&&typeof v==="object")return"{"+Object.keys(v).sort().map(function(k){return JSON.stringify(k)+":"+wfJ(v[k])}).join(",")+"}";return JSON.stringify(v===undefined?null:v)}
+function wfHash(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return(h>>>0).toString(36)}
+function wfAgo(t){if(!t)return"never";var m=Math.round((Date.now()-t)/60000);if(m<1)return"just now";if(m<60)return m+" min ago";var h=Math.round(m/60);if(h<24)return h+" hr ago";return gxFmt(new Date(t).toISOString().slice(0,10))}
+
+/* ---- Firebase: a second, separate connection to Wallen's project ---- */
+var wfFB=null;
+function wfApp(){var F=window.__fb;if(!F)throw new Error("The sync library didn't load — check your connection.");if(!wfFB){var app=F.initializeApp(WF_CFG,"wallenfeed");wfFB={app:app,auth:F.getAuth(app),db:F.initializeFirestore(app,{})}}return wfFB}
+function wfUser(){var a=wfApp().auth;if(a.currentUser)return Promise.resolve(a.currentUser);return new Promise(function(res){var done=!1,un=null;try{un=window.__fb.onAuthStateChanged(a,function(u){if(done)return;done=!0;try{un&&un()}catch(e){}res(u||null)})}catch(e){res(null)}setTimeout(function(){if(!done){done=!0;res(a.currentUser||null)}},5000)})}
+function wfSignIn(pass){return window.__fb.signInWithEmailAndPassword(wfApp().auth,WF_EMAIL,pass)}
+function wfSignOut(){try{return window.__fb.signOut(wfApp().auth)}catch(e){return Promise.resolve()}}
+function wfRead(key){var F=window.__fb;return F.getDoc(F.doc(wfApp().db,"wallen_sync",key)).then(function(s){if(!s||!s.exists())return null;var v=s.data();if(!v||v.deleted||v.value==null)return null;try{return typeof v.value==="string"?JSON.parse(v.value):v.value}catch(e){return null}})}
+
+/* ---- Wallen's records shaped like an Other Farm ---- */
+function wfEwe(s,sold){var notes=[sold?"Sold / Removed":"",!sold&&s.active===!1?"Out":"",s.dam?"Dam: "+s.dam:"",s.notes||""].filter(Boolean).join("\n");
+  return{id:String(s.id),tag:String(s.name||"").trim(),name:"",nickname:s.nickname||"",breed:s.breed||"",sire:s.sire||"",damSire:s.damSire||"",dob:s.birthdate||"",notes:notes,babies:[]}}
+function wfWallen(herd,of){var W={},seen={};herd=herd||{};of=of||{};
+  (herd.herdSheep||[]).map(function(s){return[s,0]}).concat((herd.soldEwes||[]).map(function(s){return[s,1]})).forEach(function(z){var s=z[0];if(!s||!String(s.name||"").trim()||(s.sex&&s.sex!=="Ewe")||seen[s.id])return;seen[s.id]=1;W["e:"+s.id]=wfEwe(s,z[1])});
+  (of.roster||[]).forEach(function(r){if(r&&r.id){var c=Object.assign({},r);delete c.lsync;W["r:"+r.id]=c}});
+  (of.sales||[]).forEach(function(s){if(!s||!s.id)return;var h=Object.assign({},s);delete h.lots;h.__lots=(s.lots||[]).map(function(l){return l.id});W["s:"+s.id]=h;(s.lots||[]).forEach(function(l){if(l&&l.id)W["l:"+s.id+":"+l.id]=l})});
+  return W}
+function wfGehret(d){var G={};(d.ewes||[]).forEach(function(e){G["e:"+e.id]=e});(d.roster||[]).forEach(function(r){G["r:"+r.id]=r});
+  (d.sales||[]).forEach(function(s){var h=Object.assign({},s);delete h.lots;G["s:"+s.id]=h;(s.lots||[]).forEach(function(l){G["l:"+s.id+":"+l.id]=l})});return G}
+function wfSaleLots(W,k){var s=W[k];return(s&&s.__lots||[]).map(function(id){return W["l:"+k.slice(2)+":"+id]}).filter(Boolean)}
+function wfSaleOut(W,k){var s=Object.assign({},W[k]);delete s.__lots;s.lots=wfSaleLots(W,k);return s}
+function wfCmp(k,o,w){var c=Object.assign({},o||{});(WF_OWN[wfKind(k)]||[]).concat(WF_SKIP).forEach(function(f){delete c[f]});
+  if(wfKind(k)==="ewe"&&w&&!String(w.dob||"").trim())delete c.dob;
+  Object.keys(c).forEach(function(f){var v=c[f];if(v===""||v==null||v===!1||(Array.isArray(v)&&!v.length))delete c[f]});return c}
+function wfShow(v){if(v==null||v===""||v===!1)return"blank";if(v===!0)return"yes";if(Array.isArray(v))return v.join(", ")||"blank";if(typeof v==="object")return"(changed)";if(/^\d{4}-\d{2}-\d{2}/.test(String(v)))return gxFmt(v);return String(v)}
+function wfDiff(a,b){var ks={},out=[];Object.keys(a).concat(Object.keys(b)).forEach(function(f){ks[f]=1});Object.keys(ks).forEach(function(f){if(wfJ(a[f])!==wfJ(b[f]))out.push([WF_FL[f]||f,wfShow(a[f]),wfShow(b[f])])});return out}
+function wfLabel(k,o,W){var t=wfKind(k);o=o||{};if(t==="ewe")return"Ewe "+(o.tag||"?");if(t==="roster")return"Lamb "+(o.farmTag||"(no tag)")+(o.year?" · Roster "+o.year:"");
+  if(t==="sale")return"Sale: "+(o.name||"Sale")+(o.date?" ("+gxFmt(o.date)+")":"");var s=W&&W["s:"+k.split(":")[1]];return"Lot "+(o.lot||"?")+(o.tag?" · Tag "+o.tag:"")+(s?" · "+(s.name||"Sale"):"")}
+function wfAddLines(k,w,W){var t=wfKind(k),f=t==="ewe"?["breed","sire","dob"]:t==="roster"?["sex","breed","sire","dam"]:t==="lot"?["sex","sire","damTag","finalPrice","soldTo"]:["date"];
+  var out=f.filter(function(x){return w[x]}).map(function(x){return[WF_FL[x]||x,"",wfShow(x==="finalPrice"?ofMoney(w[x]):w[x])]});if(t==="sale")out.push(["Lots","",String(wfSaleLots(W,k).length)]);return out}
+
+/* ---- view-only guard: on the linked farm, Wallen's records only change through approvals ---- */
+var wfApplying=!1,wfWarnAt=0;
+function wfGuard(id,cur,n){if(wfApplying||!wfLive(id))return n;var blocked=!1;
+  function keep(oldA,newA,t,kp){var by={};(newA||[]).forEach(function(z){if(z&&z.id!=null)by[z.id]=z});if((newA||[]).length!==(oldA||[]).length)blocked=!0;
+    return(oldA||[]).map(function(o){var m=by[o.id];if(!m){blocked=!0;return o}var r=JSON.parse(JSON.stringify(o));(WF_OWN[t]||[]).forEach(function(f){if(m[f]!==undefined)r[f]=m[f]});
+      if(wfJ(wfCmp(kp,m))!==wfJ(wfCmp(kp,o)))blocked=!0;return r})}
+  n.ewes=keep(cur.ewes,n.ewes,"ewe","e:");n.roster=keep(cur.roster,n.roster,"roster","r:");
+  var ns={};(n.sales||[]).forEach(function(s){ns[s.id]=s});if((n.sales||[]).length!==(cur.sales||[]).length)blocked=!0;
+  n.sales=(cur.sales||[]).map(function(s){var m=ns[s.id];if(!m){blocked=!0;return s}var h=Object.assign({},s),mh=Object.assign({},m);delete h.lots;delete mh.lots;if(wfJ(wfCmp("s:",mh))!==wfJ(wfCmp("s:",h)))blocked=!0;
+    return Object.assign({},s,{lots:keep(s.lots,m.lots,"lot","l:")})});
+  if(blocked&&Date.now()-wfWarnAt>8000){wfWarnAt=Date.now();setTimeout(function(){alert("Wallen's records come from the Wallen app, so they're view-only here. Make the change in the Wallen app and approve it here. My Price and My Notes are yours to change.")},30)}
+  return n}
+function wfApply(fid,fn){wfApplying=!0;try{gxOfSave(fid,fn)}finally{wfApplying=!1}}
+
+/* ---- check Wallen and build the approval list ---- */
+var wfBusy=!1;
+async function wfCheck(){var st=wfS(),fid=st.farm;if(!st.on||!fid||wfBusy)return;if(!gxOfData(fid))return;wfBusy=!0;wfUi({checking:!0});
+  try{var u=await wfUser();if(!u){wfUi({checking:!1,needPass:!0});return}wfUi({needPass:!1});
+    var herd=await wfRead("sheepwrld:herd"),of=await wfRead("sheepwrld:of:wallen");if(!herd&&!of)throw new Error("Nothing came back from the Wallen app yet.");
+    var W=wfWallen(herd,of);st=wfS();if(!st.on||st.farm!==fid)return;
+    if(!st.loaded){var ne=0,nr=0,nl=0;
+      wfApply(fid,function(x){x.ewes=Object.keys(W).filter(function(k){return k[0]==="e"}).map(function(k){ne++;return W[k]});
+        x.roster=Object.keys(W).filter(function(k){return k[0]==="r"}).map(function(k){nr++;return W[k]});
+        x.sales=Object.keys(W).filter(function(k){return k[0]==="s"}).map(function(k){var s=wfSaleOut(W,k);nl+=s.lots.length;return s});
+        var ys=(of&&of.years||[]).slice();x.roster.forEach(function(r){if(r.year&&ys.indexOf(r.year)<0)ys.push(r.year)});x.years=ys;return x});
+      wfSet({loaded:Date.now(),lastOk:Date.now(),lastErr:"",pending:[],denied:{},log:[{at:Date.now(),label:"First load from the Wallen app",act:"loaded",ch:[["Ewes","",String(ne)],["Roster lambs","",String(nr)],["Sale lots","",String(nl)]]}].concat(wfLogTrim(st.log))});return}
+    var d=Object.assign(gxOfBlank(),gxOfData(fid)||{}),G=wfGehret(d),keys={},newS={},goneS={},old={};(st.pending||[]).forEach(function(p){old[p.k+"|"+p.h]=p.at});
+    Object.keys(W).concat(Object.keys(G)).forEach(function(k){keys[k]=1});
+    Object.keys(keys).forEach(function(k){if(k[0]==="s"){if(W[k]&&!G[k])newS[k.slice(2)]=1;if(!W[k]&&G[k])goneS[k.slice(2)]=1}});
+    var items=[];Object.keys(keys).forEach(function(k){var t=wfKind(k);if(t==="lot"){var sid=k.split(":")[1];if(newS[sid]||goneS[sid])return}
+      var w=W[k],g=G[k],op,ch;
+      if(w&&g){var a=wfCmp(k,g,w),b=wfCmp(k,w,w);if(wfJ(a)===wfJ(b))return;op="change";ch=wfDiff(a,b)}else if(w){op="add";ch=wfAddLines(k,w,W)}else{op="remove";ch=[]}
+      var h=op==="remove"?"removed":wfHash(wfJ(wfCmp(k,w,w))+(t==="sale"&&op==="add"?wfJ(wfSaleLots(W,k).map(function(l){return wfCmp("l:",l)})):""));
+      if(st.denied&&st.denied[k]===h)return;
+      items.push({k:k,op:op,h:h,label:wfLabel(k,w||g,W),ch:ch,after:w?(t==="sale"?(op==="add"?wfSaleOut(W,k):Object.assign({},w,{__lots:void 0})):w):null,at:old[k+"|"+h]||Date.now()})});
+    var ord={e:0,s:1,l:2,r:3};items.sort(function(a,b){return ord[a.k[0]]-ord[b.k[0]]||ofCmp(a.label,b.label)});
+    wfSet({pending:items,lastOk:Date.now(),lastErr:""})}
+  catch(e){var c=e&&e.code||"",msg=/permission|unauth/i.test(c)?"Wallen said no — the reader login or Wallen's Firebase rules need a look.":/network|unavailable/i.test(c)||navigator.onLine===!1?"Couldn't reach the Wallen app — no signal?":(e&&e.message)||"Couldn't reach the Wallen app.";
+    if(/permission|unauth/i.test(c))wfUi({needPass:!0});wfSet({lastErr:msg,lastErrAt:Date.now()})}
+  finally{wfBusy=!1;wfUi({checking:!1})}}
+function wfLogTrim(l){var cut=Date.now()-90*864e5;return(l||[]).filter(function(z){return z&&z.at>=cut}).slice(0,1500)}
+
+/* ---- approve / deny ---- */
+function wfPut(arr,rec,t){var i=arr.findIndex(function(z){return String(z.id)===String(rec.id)}),own={};if(i>=0)(WF_OWN[t]||[]).forEach(function(f){if(arr[i][f]!==undefined)own[f]=arr[i][f]});
+  var n=Object.assign({},rec,own);delete n.__lots;delete n.lsync;if(t==="ewe"&&!n.babies)n.babies=[];if(i>=0)arr[i]=n;else arr.push(n)}
+function wfDo(it,x){var t=wfKind(it.k),p=it.k.split(":"),w=it.after,rm=it.op==="remove";
+  if(t==="ewe"){x.ewes=x.ewes||[];if(rm)x.ewes=x.ewes.filter(function(z){return String(z.id)!==p[1]});else wfPut(x.ewes,w,t)}
+  else if(t==="roster"){x.roster=x.roster||[];if(rm)x.roster=x.roster.filter(function(z){return String(z.id)!==p[1]});else{wfPut(x.roster,w,t);x.years=x.years||[];if(w.year&&x.years.indexOf(w.year)<0)x.years.push(w.year)}}
+  else if(t==="sale"){x.sales=x.sales||[];var si=x.sales.findIndex(function(s){return String(s.id)===p[1]});
+    if(rm)x.sales=x.sales.filter(function(s){return String(s.id)!==p[1]});else if(si>=0){var h=Object.assign({},w);delete h.__lots;delete h.lots;x.sales[si]=Object.assign({},x.sales[si],h,{lots:x.sales[si].lots||[]})}else{var ns=Object.assign({},w);delete ns.__lots;ns.lots=(ns.lots||[]).slice();x.sales.push(ns)}}
+  else{var s=(x.sales||[]).filter(function(z){return String(z.id)===p[1]})[0];if(!s)return;s.lots=s.lots||[];if(rm)s.lots=s.lots.filter(function(l){return String(l.id)!==p[2]});else wfPut(s.lots,w,"lot")}}
+function wfDecide(list,ok){var st=wfS();if(!list.length||!st.farm)return;var ks={};list.forEach(function(it){ks[it.k]=1});
+  if(ok)wfApply(st.farm,function(x){list.forEach(function(it){wfDo(it,x)});return x});
+  var den=Object.assign({},st.denied||{});list.forEach(function(it){if(ok)delete den[it.k];else den[it.k]=it.h});
+  var lg=list.map(function(it){return{at:Date.now(),label:it.label,op:it.op,act:ok?"approved":"denied",ch:it.ch}});
+  st=wfS();wfSet({pending:(st.pending||[]).filter(function(it){return!ks[it.k]}),denied:den,log:wfLogTrim(lg.concat(st.log||[]))})}
+function wfCount(id){var s=wfS();return wfOnFor(id)&&s.loaded?(s.pending||[]).length:0}
+
+/* ---- the panel at the top of Other Farms → Wallen ---- */
+function WfPanel(p){var st=useGx(WF_KEY,{})||{},ui=useGx("gx:wfui",{})||{},os=ge.useState(!1),open=os[0],setOpen=os[1],ls=ge.useState(!1),showLog=ls[0],setShowLog=ls[1],ps=ge.useState(""),pass=ps[0],setPass=ps[1],tk=ge.useState(0),setTk=tk[1],on=wfOnFor(p.farm.id);
+  ge.useEffect(function(){if(!on)return;wfCheck();var t=setInterval(function(){setTk(function(n){return n+1})},30000);return function(){clearInterval(t)}},[on,p.farm.id,!!p.data]);
+  if(!on)return null;
+  var pend=st.pending||[],box={background:"#FFFFFF",border:"1px solid "+He,borderRadius:"12px",padding:"10px 12px",marginBottom:12};
+  function unlock(){var v=pass.trim();if(!v)return;wfUi({checking:!0});wfSignIn(v).then(function(){setPass("");wfUi({needPass:!1});wfCheck()}).catch(function(e){wfUi({checking:!1});alert(/wrong-password|invalid-credential|user-not-found/i.test(e&&e.code||"")?"That Wallen reader passcode didn't work.":"Couldn't sign in to the Wallen app: "+(e&&e.code||e&&e.message||"error"))})}
+  var status=gxE("div",{className:"flex items-center justify-between gap-2 flex-wrap"},
+    gxE("div",{className:"text-xs",style:{color:"#555"}},ui.checking?"Checking the Wallen app…":st.loaded?"Updated from Wallen "+wfAgo(st.lastOk):"Waiting for the first load from Wallen"),
+    gxBtn(ui.checking?"Checking…":"Check now",function(){wfCheck()},{disabled:!!ui.checking}));
+  return gxE("div",{style:box},status,
+    st.lastErr&&(!st.lastOk||st.lastErrAt>st.lastOk)?gxE("div",{className:"text-xs mt-2 px-2 py-1",style:{background:"#FFF1F0",border:"1px solid #E8B4AE",borderRadius:"8px",color:"#8C2F25"}},"⚠ "+st.lastErr+" Last good update: "+wfAgo(st.lastOk)+"."):null,
+    ui.needPass?gxE("div",{className:"mt-2"},gxE("div",{className:"text-xs mb-1",style:{color:Ge,fontWeight:600}},"Type the Wallen reader passcode once on this device:"),
+      gxE("div",{className:"flex gap-2"},gxE(Re,{type:"password",value:pass,onChange:function(e){setPass(e.target.value)},placeholder:"Wallen reader passcode",onKeyDown:function(e){if(e.key==="Enter")unlock()}}),gxE(tt,{onClick:unlock},"Unlock"))):null,
+    st.loaded?gxE("div",{className:"mt-2"},
+      gxE("button",{type:"button",onClick:function(){setOpen(!open)},className:"w-full text-left text-sm py-1",style:{color:pend.length?Qe:"#777",fontWeight:700}},(open?"▾ ":"▸ ")+"Waiting for Your Approval ("+pend.length+")"),
+      open?gxE("div",{className:"mt-1"},pend.length===0?gxE("div",{className:"text-xs text-neutral-400 py-1"},"Nothing waiting — Gehret matches the Wallen app."):
+        gxE(gxF,null,gxE("div",{className:"flex gap-2 mb-2"},gxBtn("✓ Approve all ("+pend.length+")",function(){if(confirm("Approve all "+pend.length+" changes from the Wallen app?"))wfDecide(pend,!0)}),gxBtn("✕ Deny all",function(){if(confirm("Deny all "+pend.length+" changes? They stay denied unless Wallen changes them again."))wfDecide(pend,!1)},{danger:!0})),
+          pend.map(function(it){return gxE("div",{key:it.k,className:"py-2",style:{borderTop:"1px solid #EEE"}},
+            gxE("div",{className:"flex items-start justify-between gap-2"},gxE("div",null,gxE("div",{className:"text-sm",style:{color:Ge,fontWeight:700}},it.label),
+                gxE("div",{className:"text-[10px] uppercase tracking-wider",style:{color:it.op==="remove"?"#A33":it.op==="add"?"#2F6A2F":Qe,fontWeight:700}},it.op==="remove"?"Removed in Wallen":it.op==="add"?"New in Wallen":"Changed in Wallen")),
+              gxE("div",{className:"flex gap-1"},gxBtn("✓",function(){wfDecide([it],!0)},{title:"Approve"}),gxBtn("✕",function(){wfDecide([it],!1)},{danger:!0,title:"Deny"}))),
+            (it.ch||[]).map(function(c,i){return gxE("div",{key:i,className:"text-xs",style:{color:"#555"}},c[0]+": ",it.op==="change"?gxE(gxF,null,gxE("span",{style:{color:"#999",textDecoration:"line-through"}},c[1])," → "):null,gxE("b",{style:{color:Ge}},c[2]))}))}))):null,
+      gxE("button",{type:"button",onClick:function(){setShowLog(!showLog)},className:"w-full text-left text-xs py-1 mt-1",style:{color:"#777"}},(showLog?"▾ ":"▸ ")+"Log — last 90 days ("+(st.log||[]).length+")"),
+      showLog?gxE("div",{style:{maxHeight:260,overflowY:"auto"}},(st.log||[]).map(function(z,i){return gxE("div",{key:i,className:"text-[11px] py-1",style:{borderTop:"1px solid #F2F2F2",color:"#555"}},
+        gxE("b",{style:{color:z.act==="denied"?"#A33":z.act==="approved"?"#2F6A2F":Ge}},z.act==="denied"?"Denied":z.act==="approved"?"Approved":"Loaded")," · "+z.label+" · "+wfAgo(z.at),
+        (z.ch||[]).length?gxE("div",{style:{color:"#888"}},(z.ch||[]).map(function(c){return c[0]+": "+(c[1]?c[1]+" → ":"")+c[2]}).join(" · ")):null)})):null):null)}
+
+/* ---- Settings → Wallen App Feed (per farm) ---- */
+function WfSettings(p){var st=useGx(WF_KEY,{})||{},f=p.farm,on=wfOnFor(f.id),other=st.on&&st.farm&&st.farm!==f.id?(gxOfList().filter(function(z){return z.id===st.farm})[0]||{}).name||"another farm":"";
+  function turnOn(){var same=st.farm===f.id&&st.loaded;
+    if(!same&&!confirm("Turn on the Wallen App Feed for "+(f.name||"this farm")+"?\n\nThe first check wipes this farm's Roster, Sales and Ewes and loads them from the Wallen app. Notes, Results, Bucks and the logo stay. After that, every change made in the Wallen app waits here for your approval."))return;
+    if(other&&!confirm("The feed is on for "+other+" right now. Move it to "+(f.name||"this farm")+"?"))return;
+    wfSet(same?{on:!0}:{on:!0,farm:f.id,loaded:0,pending:[],denied:{},lastOk:0,lastErr:""});setTimeout(wfCheck,50)}
+  function turnOff(){if(!confirm("Turn off the Wallen App Feed? Records already here stay, and Wallen's changes stop coming in until you turn it back on."))return;wfSet({on:!1})}
+  return gxSection("Wallen App Feed",gxE("div",null,
+    gxNote("Pull Wallen's ewes, Lamb Roster and Sales from the Wallen app into this farm. Gehret only reads — it never changes anything in the Wallen app. Every change waits for your approval at the top of this farm. While it's on, Wallen's records here are view-only except My Price and My Notes."),
+    gxE("div",{className:"flex items-center gap-3 flex-wrap"},
+      gxE("button",{type:"button",role:"switch","aria-checked":on,onClick:on?turnOff:turnOn,style:{width:56,height:30,borderRadius:999,background:on?Qe:"#CFCFCF",position:"relative",border:"none",flexShrink:0}},gxE("span",{style:{position:"absolute",top:3,left:on?29:3,width:24,height:24,borderRadius:999,background:"#FFFFFF",transition:"left .15s",boxShadow:"0 1px 3px rgba(0,0,0,.3)"}})),
+      gxE("div",{className:"text-sm",style:{color:Ge,fontWeight:600}},on?"On — "+(st.loaded?"updated "+wfAgo(st.lastOk):"waiting for first load"):"Off"+(other?" (on for "+other+")":""))),
+    on?gxE("div",{className:"flex gap-2 flex-wrap mt-3"},gxBtn("Check now",function(){wfCheck()}),gxBtn("Sign this device out of Wallen",function(){if(confirm("Sign this device out of the Wallen reader? You'll type the reader passcode again next check."))wfSignOut().then(function(){wfUi({needPass:!0})})})):null))}
+function wfMyNotesF(){var c=gxOfCur();return c&&wfLive(c.id)?[{k:"myNotes",l:"My Notes (yours — Wallen never changes it)",t:"area",wide:1}]:[]}
+function wfBadgeTxt(id){var n=wfCount(id);return n?" ("+n+" waiting)":""}
 
 /* ---------- Other Farms: export sections ---------- */
 function gxOfSections(f,d){var out=[],nm=f.name||"Farm",bab=ofBabies(d),res=d.results||[];
