@@ -22,6 +22,7 @@
   var TYPES = ["Walking", "Running/Sprints", "Treadmill", "Bracing Box", "Showmanship"];
   var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var NB_TAGS = ["General", "Reminder", "To-do"];
+  var VIEW_EYE = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 
   function lsGet(k) { try { var v = localStorage.getItem(LS + k); return v == null ? null : JSON.parse(v); } catch (e) { return null; } }
   function rid() { return Math.random().toString(36).slice(2, 10); }
@@ -479,7 +480,28 @@
         }) : h("div", { style: { padding: 12, color: "#6B6457" } }, "Nothing logged in the last 90 days."));
     }
 
-    return { Exercise: Exercise, Weekly: Weekly, Notebook: Notebook, AuditLog: AuditLog, ExGoalsEdit: ExGoalsEdit, ExGoalsCard: ExGoalsCard, notebookDue: function () { return nbDue(K.gxGet(K.GXK.notebook, null) || lsGet(K_NB) || {}); } };
+    // ------------------------------------------------------------------ View + "More" menu for a row
+    function ExRowActions(p) {
+      var os = useState(false), open = os[0], setOpen = os[1], ref = ge.useRef(null);
+      ge.useEffect(function () {
+        if (!open) return;
+        function off(e) { if (ref.current && !ref.current.contains(e.target)) setOpen(false); }
+        document.addEventListener("pointerdown", off, true);
+        return function () { document.removeEventListener("pointerdown", off, true); };
+      }, [open]);
+      var pill = { display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 12px", border: "1px solid " + LINE, borderRadius: 999, background: "#FFFFFF", color: GOLD, fontSize: 12, fontWeight: 600, whiteSpace: "nowrap" };
+      var items = (p.items || []).filter(function (it) { return !(isSM() && (it.label === "Edit" || it.label === "Delete")); });
+      return h("div", { ref: ref, "data-gsc-noview": "1", style: { position: "relative", display: "flex", gap: 6, alignItems: "center", flexShrink: 0 } },
+        h("button", { type: "button", onClick: p.onView, style: pill, dangerouslySetInnerHTML: { __html: VIEW_EYE + "<span>View</span>" } }),
+        items.length ? h("button", { type: "button", "aria-haspopup": "menu", "aria-expanded": open, onClick: function () { setOpen(!open); }, style: Object.assign({}, pill, { color: INK, background: "linear-gradient(180deg,#E4CC96,#B8963F)", border: "none" }) }, "More \u25BE") : null,
+        open ? h("div", { role: "menu", style: { position: "absolute", right: 0, top: "calc(100% + 6px)", zIndex: 50, background: "#FFFFFF", border: "1px solid " + LINE, borderRadius: 12, boxShadow: "0 8px 22px rgba(0,0,0,.18)", minWidth: 190, padding: 4 } },
+          items.map(function (it, i) {
+            return h("button", { key: i, type: "button", role: "menuitem", onClick: function () { setOpen(false); it.onClick && it.onClick(); },
+              style: { display: "block", width: "100%", textAlign: "left", padding: "9px 12px", border: "none", background: "none", borderRadius: 8, fontSize: 14, fontWeight: 600, color: it.danger ? "#8C4A4A" : INK, borderTop: i && it.danger ? "1px solid #EFEAE0" : "none" } }, it.label);
+          })) : null);
+    }
+
+    return { ExRowActions: ExRowActions, Exercise: Exercise, Weekly: Weekly, Notebook: Notebook, AuditLog: AuditLog, ExGoalsEdit: ExGoalsEdit, ExGoalsCard: ExGoalsCard, notebookDue: function () { return nbDue(K.gxGet(K.GXK.notebook, null) || lsGet(K_NB) || {}); } };
   };
 
   // =====================================================================================
@@ -786,7 +808,7 @@
       b.style.cssText = gold ? "background:linear-gradient(180deg,#E4CC96,#B8963F);color:#1B1B1B;border:none;border-radius:999px;padding:7px 16px;font-weight:700;" : "background:#fff;color:#B8963F;border:1px solid #D9C089;border-radius:999px;padding:7px 16px;font-weight:700;";
       b.onclick = fn; return b;
     }
-    if (editBtn && !isSM()) bar.appendChild(mk("Edit", false, function () { closePop(); if (editBtn.isConnected) editBtn.click(); else alert("Tap the pencil on that record to edit it."); }));
+    if (editBtn && !isSM()) bar.appendChild(mk("Edit", false, function () { closePop(); if (typeof editBtn === "function") editBtn(); else if (editBtn.isConnected) editBtn.click(); else alert("Tap the pencil on that record to edit it."); }));
     bar.appendChild(mk("Close", true, closePop));
     box.appendChild(bar);
     wrap.appendChild(box);
@@ -794,10 +816,10 @@
     document.body.appendChild(wrap);
   }
   function openView(editBtn) {
-    var before = fieldsNow(), seen = new Set(before);
-    var row = editBtn.closest("tr") || editBtn.parentElement && editBtn.parentElement.parentElement;
+    var before = fieldsNow(), seen = new Set(before), fn = typeof editBtn === "function";
+    var row = fn ? null : (editBtn.closest("tr") || editBtn.parentElement && editBtn.parentElement.parentElement);
     var rowText = row ? String(row.innerText || row.textContent || "").trim() : "";
-    editBtn.click();
+    if (fn) editBtn(); else editBtn.click();
     setTimeout(function () {
       var fresh = fieldsNow().filter(function (f) { return !seen.has(f) && visible(f) && f.type !== "hidden" && f.type !== "file"; });
       var pairs = fresh.map(function (f) { return { label: labelOf(f), value: valueOf(f) }; });
@@ -815,6 +837,7 @@
       showPop(pairs, linkedFor(pairs), editBtn, rowText);
     }, 80);
   }
+  window.gscOpenView = function (opener) { openView(opener); };
   function addViewButtons() {
     var btns = document.querySelectorAll("button");
     for (var i = 0; i < btns.length; i++) {
