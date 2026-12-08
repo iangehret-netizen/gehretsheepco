@@ -775,9 +775,9 @@ function gxSSNodeFor(name){var r=gxSSRecFor(name);return r?r.node:null}
 function gxSSPar(node){var X=gxSSIdx();if(!X.ok||node==null||node<0)return{s:null,d:null};var s=X.db.S[node],d=X.db.D[node];return{s:s>=0?s:null,d:d>=0?d:null}}
 function gxSSName(node){var X=gxSSIdx();return X.ok&&node!=null&&node>=0?X.db.N[node]:""}
 /* one entry: {n:name,k:SheepStats node or null}; parents come from SheepStats first, then the herd/catalog */
-function gxTreePar(e,herd){if(!e||!e.n)return[{n:"",k:null},{n:"",k:null}];
+function gxTreePar(e,herd){if(!e||(!e.n&&e.k==null))return[{n:"",k:null},{n:"",k:null}];
   if(e.k!=null){var p=gxSSPar(e.k);if(p.s!=null||p.d!=null)return[{n:gxSSName(p.s),k:p.s},{n:gxSSName(p.d),k:p.d}]}
-  var q=gxParentsBase(e.n,herd);return[{n:q.sire,k:q.sire?gxSSNodeFor(q.sire):null},{n:q.dam,k:null}]}
+  if(!e.n)return[{n:"",k:null},{n:"",k:null}];var q=gxParentsBase(e.n,herd);return[{n:q.sire,k:q.sire?gxSSNodeFor(q.sire):null},{n:q.dam,k:null}]}
 function gxTree(name,gens,herd,node){var root={n:name,k:node!=null?node:gxSSNodeFor(name)},lv=[[root]];
   for(var g=1;g<=gens;g++){var row=[];lv[g-1].forEach(function(e){var p=gxTreePar(e,herd);row.push(p[0],p[1])});lv.push(row)}return lv}
 function gxOpenTree(name,node){window.dispatchEvent(new CustomEvent("gsc-tree",{detail:{name:name,node:node}}))}
@@ -806,7 +806,7 @@ function GxTreeHost(){var s=ge.useState(null),t=s[0],setT=s[1];
   ge.useEffect(function(){var f=function(e){setT({name:e.detail.name,node:e.detail.node,key:Date.now()})};window.addEventListener("gsc-tree",f);return function(){window.removeEventListener("gsc-tree",f)}},[]);
   return t?gxE(GxModal,{width:860,onClose:function(){setT(null)}},gxE(GxTreeView,{key:t.key,name:t.name,node:t.node,onClose:function(){setT(null)}})):null}
 /* Ref. Sires: active vs reference split */
-function gxSireStatus(s){if(s.__custom||s.cat==="gehret")return"active";if(s.ssStatus)return s.ssStatus;
+function gxSireStatus(s){if(s.__custom||s.cat==="gehret")return"active";if(s.ssStatus)return s.ssStatus;if(s.cat==="ss")return parseInt(s.year,10)>=2024?"active":"reference";
   if(s.cat==="cd"){var y=parseInt(String(s.listed||"").replace(/\D*(\d{4}).*/,"$1"),10);return y>=2024?"active":"reference"}
   return"active"}
 function gxSireLink(name){if(!name)return name;return gxE("span",{onClick:function(ev){ev.stopPropagation();gxOpenTree(name)},title:"Open "+name+"'s pedigree tree",style:{cursor:"pointer",textDecoration:"underline dotted",textUnderlineOffset:2}},name)}
@@ -820,7 +820,7 @@ var GX_SS_SIRES=[],GX_SS_DONE=false;
 function gxSSApply(){if(GX_SS_DONE)return;GX_SS_DONE=true;var X=gxSSIdx();if(!X.ok)return;var M=X.db.M||{};
   function each(arr,cat){(arr||[]).forEach(function(c){var m=M[cat+"|"+c.name];if(!m)return;if(m[0]){c.ssSlug=m[0];var r=gxSSRec(X.bySlug[m[0]]);if(r&&r.status)c.ssStatus=r.status}else c.ssNone=1;if(m[1]&&m[1]!==c.lineage){c.prevLineage=c.lineage;c.lineage=m[1]}})}
   try{each(typeof RSG_SIRES!=="undefined"?RSG_SIRES:[],"RSG");each(typeof CD_SIRES!=="undefined"?CD_SIRES:[],"cd");each(typeof SD_SIRES!=="undefined"?SD_SIRES:[],"sd")}catch(e){console.error(e)}
-  (X.db.A||[]).forEach(function(a){var r=gxSSRec(a[0]);if(!r)return;GX_SS_SIRES.push({name:a[1],lineage:a[2],cat:"ss",ssSlug:r.slug,ssStatus:r.status,breeder:r.breeder,owner:r.owner})})}
+  (X.db.A||[]).forEach(function(a){var r=gxSSRec(a[0]);if(!r)return;GX_SS_SIRES.push({name:a[1],lineage:a[2],cat:"ss",ssSlug:r.slug,ssStatus:r.status,breeder:r.breeder,owner:r.owner,year:r.year})})}
 
 function gxParents(name,herd){if(!name)return{sire:"",dam:""};var n=gxNorm(name);var h=(herd||[]).find(function(a){return gxNorm(a.name)===n});if(h&&(h.sire||h.dam))return{sire:h.sire||"",dam:h.dam||""};var k=gxSSNodeFor(name);if(k!=null){var p=gxSSPar(k);if(p.s!=null||p.d!=null)return{sire:gxSSName(p.s),dam:gxSSName(p.d)}}return gxParentsBase(name,herd)}
 function gxParentsBase(name,herd){
