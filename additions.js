@@ -480,12 +480,16 @@
         }) : h("div", { style: { padding: 12, color: "#6B6457" } }, "Nothing logged in the last 90 days."));
     }
 
-    // ------------------------------------------------------------------ Show Calendar events (v88)
+    // ------------------------------------------------------------------ Show Calendar events (v88/v89)
     // An event (e.g. Madison County Fair) holds several shows. Each show stays a normal record in the
     // year's `shows` list (so results, weigh breaks and weighbacks keep working) and carries eventId,
     // showType, ring and time. Event info lives in sheepwrld:events {year:[event]}.
-    var EV_OPEN = {};
+    // v89: events are listed INSIDE the Show Calendar, mixed with single shows by date.
     var SHOW_TYPES = ["Open Show", "Jr Show", "Breeding Show", "Market Show", "Showmanship", "Commercial Ewe"];
+    var EV_OPEN = {};
+    var EV_UI = { ed: null, subs: [] };   // new-event editor shared by the header button and the editor
+    function evUiSet(v) { EV_UI.ed = v; EV_UI.subs.forEach(function (f) { f(); }); }
+    function useEvUi() { var s = useState(0); ge.useEffect(function () { var f = function () { s[1](function (n) { return n + 1; }); }; EV_UI.subs.push(f); return function () { EV_UI.subs = EV_UI.subs.filter(function (x) { return x !== f; }); }; }, []); return EV_UI.ed; }
     function yearData(y) { return lsGet("sheepwrld:showbarn:" + y) || {}; }
     function saveYear(y, d) { writeKey("sheepwrld:showbarn:" + y, d); try { window.dispatchEvent(new Event("gsc-reload-season")); } catch (e) {} }
     function showFullName(ev, sh) { return (ev.name || "Event") + " — " + (sh.showType || "Show") + (sh.ring ? " (Ring " + sh.ring + ")" : ""); }
@@ -493,24 +497,27 @@
       var ds = shows.map(function (s) { return s.date; }).filter(Boolean).sort();
       if (!ds.length) return ""; return ds[0] === ds[ds.length - 1] ? fmt(ds[0]) : fmt(ds[0]) + " – " + fmt(ds[ds.length - 1]);
     }
-    function Events(p) {
-      var year = p.year, sheep = p.sheep || [], allShows = p.shows || [], results = p.results || [], sm = isSM();
-      var evAll = K.useGx(K.GXK.events, {}) || {}, tpls = K.useGx(K.GXK.evtpl, null);
-      if (!tpls) tpls = [{ id: "t-fair", name: "County Fair", shows: ["Open Show", "Jr Show", "Breeding Show", "Showmanship"] }, { id: "t-jack", name: "Jackpot", shows: ["Show 1", "Show 2", "Show 3"] }];
-      var events = sm ? ((lsGet("__smbase:" + year) || {}).events || []) : (evAll[year] || []);
-      // open/closed state survives the season reload that follows every save
-      var os = useState(0), open = EV_OPEN, setOpen = function (o) { EV_OPEN = o; os[1](os[0] + 1); };
-      var es = useState(null), evEd = es[0], setEvEd = es[1];
-      var ss = useState(null), shEd = ss[0], setShEd = ss[1];
-      var rs = useState(null), resEd = rs[0], setResEd = rs[1];
-      var ms = useState(null), moving = ms[0], setMoving = ms[1];
-      function saveEvents(list) { var a = clone(K.gxGet(K.GXK.events, evAll) || {}); a[year] = list; K.gxSet(K.GXK.events, a); }
-      function sheepName(id) { var s = sheep.filter(function (x) { return x.id === id; })[0]; return s ? (s.name || "Unnamed") + (s.showman ? " (" + s.showman + ")" : "") : "?"; }
-      function showsOf(ev) { return allShows.filter(function (s) { return s.eventId === ev.id; }).sort(function (a, b) { return ((a.date || "9999") + (a.time || "")).localeCompare((b.date || "9999") + (b.time || "")) || String(a.ring || "").localeCompare(String(b.ring || "")); }); }
-      // ---- write helpers (year data) ----
-      function putShows(fn) { var d = yearData(year); d.shows = d.shows || []; d.showResults = d.showResults || []; fn(d); saveYear(year, d); }
-      function renameChildren(ev) {
-        putShows(function (d) {
+    function eventsFor(year) { return isSM() ? ((lsGet("__smbase:" + year) || {}).events || []) : ((K.gxGet(K.GXK.events, null) || lsGet("sheepwrld:events") || {})[year] || []); }
+    function eventDate(ev, allShows) { return (allShows || []).filter(function (s) { return s.eventId === ev.id; }).map(function (s) { return s.date; }).filter(Boolean).sort()[0] || ev.weighDate || ""; }
+    function getTpls(v) { return v || [{ id: "t-fair", name: "County Fair", shows: ["Open Show", "Jr Show", "Breeding Show", "Showmanship"] }, { id: "t-jack", name: "Jackpot", shows: ["Show 1", "Show 2", "Show 3"] }]; }
+    var area = { width: "100%", border: "1px solid #DDD8CC", borderRadius: 10, padding: 8, fontSize: 14, boxSizing: "border-box" };
+
+    function evApi(p) {
+      var year = p.year, sheep = p.sheep || [], allShows = p.shows || [];
+      var events = eventsFor(year), tpls = getTpls(K.gxGet(K.GXK.evtpl, null));
+      var api = { events: events, tpls: tpls };
+      api.saveEvents = function (list) { var a = clone(K.gxGet(K.GXK.events, null) || lsGet("sheepwrld:events") || {}); a[year] = list; K.gxSet(K.GXK.events, a); };
+      api.sheepName = function (id) { var s = sheep.filter(function (x) { return x.id === id; })[0]; return s ? (s.name || "Unnamed") + (s.showman ? " (" + s.showman + ")" : "") : "?"; };
+      api.showsOf = function (ev) { return allShows.filter(function (s) { return s.eventId === ev.id; }).sort(function (a, b) { return ((a.date || "9999") + (a.time || "")).localeCompare((b.date || "9999") + (b.time || "")) || String(a.ring || "").localeCompare(String(b.ring || "")); }); };
+      api.putShows = function (fn) { var d = yearData(year); d.shows = d.shows || []; d.showResults = d.showResults || []; fn(d); saveYear(year, d); };
+      api.saveEvent = function (evEd) {
+        var ev = Object.assign({}, evEd); delete ev._new; delete ev._tpl;
+        if (!String(ev.name || "").trim()) { alert("Give the event a name."); return false; }
+        api.saveEvents(events.filter(function (x) { return x.id !== ev.id; }).concat([ev]));
+        if (evEd._new && evEd._tpl) {
+          var t = tpls.filter(function (x) { return x.id === evEd._tpl; })[0];
+          if (t) api.putShows(function (d) { t.shows.forEach(function (nm) { var sh = { id: rid(), eventId: ev.id, showType: nm, ring: "", date: "", time: "", judge: "", attendees: [], notes: "" }; sh.name = showFullName(ev, sh); sh.city = ev.city || ""; sh.state = ev.state || ""; d.shows.push(sh); }); });
+        } else if (!evEd._new) api.putShows(function (d) {
           d.shows.forEach(function (s) {
             if (s.eventId !== ev.id) return;
             var old = s.name, nn = showFullName(ev, s);
@@ -518,27 +525,60 @@
             d.showResults.forEach(function (r) { if (r.showId === s.id || (old && r.showName === old)) { r.showName = nn; r.showId = s.id; } });
           });
         });
-      }
-      function saveEvent() {
-        var ev = Object.assign({}, evEd); delete ev._new; delete ev._tpl;
-        if (!String(ev.name || "").trim()) { alert("Give the event a name."); return; }
-        var list = events.filter(function (x) { return x.id !== ev.id; }).concat([ev]);
-        saveEvents(list);
-        if (evEd._new && evEd._tpl) {
-          var t = tpls.filter(function (x) { return x.id === evEd._tpl; })[0];
-          if (t) putShows(function (d) { t.shows.forEach(function (nm) { var sh = { id: rid(), eventId: ev.id, showType: nm, ring: "", date: "", time: "", judge: "", attendees: [], notes: "" }; sh.name = showFullName(ev, sh); sh.city = ev.city || ""; sh.state = ev.state || ""; d.shows.push(sh); }); });
-        } else if (!evEd._new) renameChildren(ev);
-        var o = Object.assign({}, open); o[ev.id] = true; setOpen(o); setEvEd(null);
-      }
-      function deleteEvent(ev) {
-        putShows(function (d) { d.shows = d.shows.filter(function (s) { return s.eventId !== ev.id; }); });
-        saveEvents(events.filter(function (x) { return x.id !== ev.id; }));
-      }
+        EV_OPEN[ev.id] = true;
+        return true;
+      };
+      return api;
+    }
+
+    function EventEditor(p) {
+      var api = evApi(p), sheep = p.sheep || [], evEd = p.value, setEvEd = p.onChange, tpls = api.tpls;
+      return h("div", { style: Object.assign({}, BOX, { background: CREAM, borderColor: LINE }) },
+        h("div", { style: { fontWeight: 700, marginBottom: 8 } }, evEd._new ? "New Event" : "Edit Event"),
+        row([field("Event name", input({ value: evEd.name || "", placeholder: "e.g. Madison County Fair", onChange: function (e) { setEvEd(Object.assign({}, evEd, { name: e.target.value })); }, style: { width: 240 } })),
+          field("City", input({ value: evEd.city || "", onChange: function (e) { setEvEd(Object.assign({}, evEd, { city: e.target.value })); }, style: { width: 140 } })),
+          field("State", input({ value: evEd.state || "", onChange: function (e) { setEvEd(Object.assign({}, evEd, { state: e.target.value })); }, style: { width: 70 } }))]),
+        row([field("Weigh-in / check-in date", input({ type: "date", value: evEd.weighDate || "", onChange: function (e) { setEvEd(Object.assign({}, evEd, { weighDate: e.target.value })); }, style: { width: 160 } })),
+          field("Time", input({ type: "time", value: evEd.weighTime || "", onChange: function (e) { setEvEd(Object.assign({}, evEd, { weighTime: e.target.value })); }, style: { width: 120 } }))], { marginTop: 8 }),
+        h("div", { style: { marginTop: 8 } }, field("Sheep going to this event", sheep.length ? h("div", null,
+          row([h("span", { key: "a" }, btn("Select all", function () { setEvEd(Object.assign({}, evEd, { going: sheep.map(function (s) { return s.id; }) })); })), h("span", { key: "n" }, btn("Clear", function () { setEvEd(Object.assign({}, evEd, { going: [] })); }))], { marginBottom: 6 }),
+          row(sheep.map(function (s) { var on = (evEd.going || []).indexOf(s.id) >= 0; return h("span", { key: s.id }, chip((s.name || "Unnamed") + (s.showman ? " (" + s.showman + ")" : ""), on, function () { var g = evEd.going || []; setEvEd(Object.assign({}, evEd, { going: on ? g.filter(function (x) { return x !== s.id; }) : g.concat([s.id]) })); })); }), { gap: 4 })) : note("No sheep on the roster yet."))),
+        evEd._new ? h("div", { style: { marginTop: 8 } }, field("Start from a template", row([h("span", { key: "none" }, chip("None", !evEd._tpl, function () { setEvEd(Object.assign({}, evEd, { _tpl: null })); }))].concat(tpls.map(function (t) {
+          return h("span", { key: t.id }, chip(t.name + " (" + t.shows.length + ")", evEd._tpl === t.id, function () { setEvEd(Object.assign({}, evEd, { _tpl: t.id })); }));
+        })), { gap: 4 }))) : null,
+        evEd._new && tpls.length ? h("div", { style: { marginTop: 6 } }, field("Remove a saved template", row(tpls.map(function (t) {
+          return h("span", { key: t.id }, chip(t.name + " ✕", false, function () { if (confirm("Remove template “" + t.name + "”?")) K.gxSet(K.GXK.evtpl, tpls.filter(function (x) { return x.id !== t.id; })); }, { fontWeight: 500 }));
+        }), { gap: 4 }))) : null,
+        h("div", { style: { marginTop: 8 } }, field("Event notes", h("textarea", { value: evEd.notes || "", rows: 3, onChange: function (e) { setEvEd(Object.assign({}, evEd, { notes: e.target.value })); }, style: area }))),
+        row([h(tt, { key: "c", variant: "outline", onClick: p.onCancel }, "Cancel"), h(tt, { key: "s", onClick: function () { if (api.saveEvent(evEd)) p.onDone(); } }, "Save Event")], { marginTop: 10, justifyContent: "flex-end" }));
+    }
+    // "+ Add Event" button that sits next to "Add Show" in the Show Calendar header
+    function EventAddBtn() {
+      if (isSM()) return null;
+      return h(tt, { variant: "outline", onClick: function () { evUiSet({ _new: true, id: rid(), name: "", city: "", state: "", going: [], notes: "", _tpl: null }); } }, "+ Add Event");
+    }
+    // the new-event form, shown under the Show Calendar header while you're adding one
+    function EventNew(p) {
+      K.useGx(K.GXK.evtpl, null);
+      var ed = useEvUi();
+      if (!ed) return null;
+      return h(EventEditor, { year: p.year, sheep: p.sheep, shows: p.shows, value: ed, onChange: evUiSet, onCancel: function () { evUiSet(null); }, onDone: function () { evUiSet(null); } });
+    }
+    // one event inside the Show Calendar list
+    function EventCard(p) {
+      var ev = p.ev, year = p.year, sheep = p.sheep || [], allShows = p.shows || [], results = p.results || [], sm = isSM();
+      K.useGx(K.GXK.events, {}); K.useGx(K.GXK.evtpl, null);
+      var api = evApi(p), events = api.events, sheepName = api.sheepName;
+      var os = useState(0), isOpen = !!EV_OPEN[ev.id], toggle = function () { EV_OPEN[ev.id] = !isOpen; os[1](os[0] + 1); };
+      var es = useState(null), evEd = es[0], setEvEd = es[1];
+      var ss = useState(null), shEd = ss[0], setShEd = ss[1];
+      var rs = useState(null), resEd = rs[0], setResEd = rs[1];
+      var ms = useState(false), moving = ms[0], setMoving = ms[1];
+      var shows = api.showsOf(ev), loose = allShows.filter(function (s) { return !s.eventId; });
       function saveShow() {
-        var ev = events.filter(function (x) { return x.id === shEd.eventId; })[0] || {};
         var sh = Object.assign({}, shEd); delete sh._new;
         if (!String(sh.showType || "").trim()) { alert("Pick or type the show name."); return; }
-        putShows(function (d) {
+        api.putShows(function (d) {
           var i = d.shows.findIndex(function (x) { return x.id === sh.id; }), old = i >= 0 ? d.shows[i].name : null;
           sh.name = showFullName(ev, sh); sh.city = ev.city || ""; sh.state = ev.state || "";
           if (i >= 0) d.shows[i] = Object.assign({}, d.shows[i], sh); else d.shows.push(sh);
@@ -547,8 +587,7 @@
         setShEd(null);
       }
       function splitRings(sh) {
-        var ev = events.filter(function (x) { return x.id === sh.eventId; })[0] || {};
-        putShows(function (d) {
+        api.putShows(function (d) {
           var i = d.shows.findIndex(function (x) { return x.id === sh.id; }); if (i < 0) return;
           var a = Object.assign({}, d.shows[i], { ring: "A" }), b = clone(d.shows[i]); b.id = rid(); b.ring = "B";
           var old = d.shows[i].name; a.name = showFullName(ev, a); b.name = showFullName(ev, b);
@@ -556,21 +595,26 @@
           d.showResults.forEach(function (r) { if (r.showId === a.id || r.showName === old) { r.showName = a.name; r.showId = a.id; } });
         });
       }
-      function removeShow(sh) { putShows(function (d) { d.shows = d.shows.filter(function (x) { return x.id !== sh.id; }); }); }
-      function moveIn(sh, ev) {
-        putShows(function (d) {
-          var s = d.shows.filter(function (x) { return x.id === sh.id; })[0]; if (!s) return;
-          s.eventId = ev.id; s.showType = s.showType || s.name || "Show"; s.ring = s.ring || "";
-          var old = s.name; s.name = showFullName(ev, s); s.city = ev.city || s.city || ""; s.state = ev.state || s.state || "";
+      function removeShow(sh) { api.putShows(function (d) { d.shows = d.shows.filter(function (x) { return x.id !== sh.id; }); }); }
+      function deleteEvent() {
+        api.putShows(function (d) { d.shows = d.shows.filter(function (s) { return s.eventId !== ev.id; }); });
+        api.saveEvents(events.filter(function (x) { return x.id !== ev.id; }));
+      }
+      function moveIn(s0) {
+        var e2 = clone(ev);
+        api.putShows(function (d) {
+          var s = d.shows.filter(function (x) { return x.id === s0.id; })[0]; if (!s) return;
+          s.eventId = e2.id; s.showType = s.showType || s.name || "Show"; s.ring = s.ring || "";
+          var old = s.name; s.name = showFullName(e2, s); s.city = e2.city || s.city || ""; s.state = e2.state || s.state || "";
           d.showResults.forEach(function (r) { if (r.showName === old) { r.showName = s.name; r.showId = s.id; } });
-          ev.going = (ev.going || []).concat((s.attendees || []).filter(function (id) { return (ev.going || []).indexOf(id) < 0; }));
+          e2.going = (e2.going || []).concat((s.attendees || []).filter(function (id) { return (e2.going || []).indexOf(id) < 0; }));
         });
-        saveEvents(events.map(function (x) { return x.id === ev.id ? ev : x; }));
-        setMoving(null);
+        api.saveEvents(events.map(function (x) { return x.id === e2.id ? e2 : x; }));
+        setMoving(false);
       }
       function saveResults() {
         var sh = resEd.show;
-        putShows(function (d) {
+        api.putShows(function (d) {
           Object.keys(resEd.rows).forEach(function (sid) {
             var r = resEd.rows[sid], s = sheep.filter(function (x) { return x.id === sid; })[0] || {};
             var ex = d.showResults.filter(function (x) { return x.sheepId === sid && (x.showId === sh.id || x.showName === sh.name); })[0];
@@ -581,53 +625,39 @@
         });
         setResEd(null);
       }
-      function saveTemplate(ev) {
+      function saveTemplate() {
         var nm = prompt("Name this template (e.g. Madison Co. Fair):", ev.name || ""); if (!nm) return;
-        var shows = showsOf(ev).map(function (s) { return s.showType + (s.ring ? " (Ring " + s.ring + ")" : ""); });
-        K.gxSet(K.GXK.evtpl, tpls.concat([{ id: rid(), name: nm, shows: shows.map(function (x) { return x.replace(/ \(Ring ([AB])\)$/, ""); }).filter(function (v, i, a) { return a.indexOf(v) === i; }) }]));
+        var names = shows.map(function (s) { return s.showType; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; });
+        K.gxSet(K.GXK.evtpl, api.tpls.concat([{ id: rid(), name: nm, shows: names }]));
         alert("Saved template “" + nm + "”.");
       }
-      var area = { width: "100%", border: "1px solid #DDD8CC", borderRadius: 10, padding: 8, fontSize: 14, boxSizing: "border-box" };
+      var wrap = function (kids) { return h("div", { "data-gsc-noview": "1", style: { background: CREAM, borderRadius: 10, padding: 12, border: "1px solid " + LINE } }, kids); };
 
-      // ---- editors ----
-      if (evEd) {
-        return card(evEd._new ? "New Event" : "Edit Event", h("div", null,
-          row([field("Event name", input({ value: evEd.name || "", placeholder: "e.g. Madison County Fair", onChange: function (e) { setEvEd(Object.assign({}, evEd, { name: e.target.value })); }, style: { width: 240 } })),
-            field("City", input({ value: evEd.city || "", onChange: function (e) { setEvEd(Object.assign({}, evEd, { city: e.target.value })); }, style: { width: 140 } })),
-            field("State", input({ value: evEd.state || "", onChange: function (e) { setEvEd(Object.assign({}, evEd, { state: e.target.value })); }, style: { width: 70 } }))]),
-          row([field("Weigh-in / check-in date", input({ type: "date", value: evEd.weighDate || "", onChange: function (e) { setEvEd(Object.assign({}, evEd, { weighDate: e.target.value })); }, style: { width: 160 } })),
-            field("Time", input({ type: "time", value: evEd.weighTime || "", onChange: function (e) { setEvEd(Object.assign({}, evEd, { weighTime: e.target.value })); }, style: { width: 120 } }))], { marginTop: 8 }),
-          h("div", { style: { marginTop: 8 } }, field("Sheep going to this event", sheep.length ? h("div", null,
-            row([h("span", { key: "a" }, btn("Select all", function () { setEvEd(Object.assign({}, evEd, { going: sheep.map(function (s) { return s.id; }) })); })), h("span", { key: "n" }, btn("Clear", function () { setEvEd(Object.assign({}, evEd, { going: [] })); }))], { marginBottom: 6 }),
-            row(sheep.map(function (s) { var on = (evEd.going || []).indexOf(s.id) >= 0; return h("span", { key: s.id }, chip((s.name || "Unnamed") + (s.showman ? " (" + s.showman + ")" : ""), on, function () { var g = evEd.going || []; setEvEd(Object.assign({}, evEd, { going: on ? g.filter(function (x) { return x !== s.id; }) : g.concat([s.id]) })); })); }), { gap: 4 })) : note("No sheep on the roster yet."))),
-          evEd._new ? h("div", { style: { marginTop: 8 } }, field("Start from a template", row([h("span", { key: "none" }, chip("None", !evEd._tpl, function () { setEvEd(Object.assign({}, evEd, { _tpl: null })); }))].concat(tpls.map(function (t) {
-            return h("span", { key: t.id }, chip(t.name + " (" + t.shows.length + ")", evEd._tpl === t.id, function () { setEvEd(Object.assign({}, evEd, { _tpl: t.id })); }));
-          })), { gap: 4 }))) : null,
-          h("div", { style: { marginTop: 8 } }, field("Event notes", h("textarea", { value: evEd.notes || "", rows: 3, onChange: function (e) { setEvEd(Object.assign({}, evEd, { notes: e.target.value })); }, style: area }))),
-          row([h(tt, { key: "c", variant: "outline", onClick: function () { setEvEd(null); } }, "Cancel"), h(tt, { key: "s", onClick: saveEvent }, "Save Event")], { marginTop: 10, justifyContent: "flex-end" })));
-      }
+      if (evEd) return h(EventEditor, { year: year, sheep: sheep, shows: allShows, value: evEd, onChange: setEvEd, onCancel: function () { setEvEd(null); }, onDone: function () { setEvEd(null); } });
       if (shEd) {
-        var evS = events.filter(function (x) { return x.id === shEd.eventId; })[0] || {}, going = sheep.filter(function (s) { return (evS.going || []).indexOf(s.id) >= 0; });
+        var going = sheep.filter(function (s) { return (ev.going || []).indexOf(s.id) >= 0; });
         var isOther = shEd.showType && SHOW_TYPES.indexOf(shEd.showType) < 0;
-        return card((shEd._new ? "Add Show to " : "Edit Show — ") + (evS.name || "Event"), h("div", null,
-          field("Show", row(SHOW_TYPES.map(function (t) { return h("span", { key: t }, chip(t, shEd.showType === t, function () { setShEd(Object.assign({}, shEd, { showType: t })); })); }).concat([
-            h("span", { key: "o" }, input({ value: isOther ? shEd.showType : "", placeholder: "Other name", onChange: function (e) { setShEd(Object.assign({}, shEd, { showType: e.target.value })); }, style: { width: 150 } }))]), { gap: 4 })),
+        return wrap([
+          h("div", { key: "t", style: { fontWeight: 700, marginBottom: 8 } }, (shEd._new ? "Add Show to " : "Edit Show — ") + ev.name),
+          h("div", { key: "f" }, field("Show", row(SHOW_TYPES.map(function (t) { return h("span", { key: t }, chip(t, shEd.showType === t, function () { setShEd(Object.assign({}, shEd, { showType: t })); })); }).concat([
+            h("span", { key: "o" }, input({ value: isOther ? shEd.showType : "", placeholder: "Other name", onChange: function (e) { setShEd(Object.assign({}, shEd, { showType: e.target.value })); }, style: { width: 150 } }))]), { gap: 4 }))),
           row([field("Date", input({ type: "date", value: shEd.date || "", onChange: function (e) { setShEd(Object.assign({}, shEd, { date: e.target.value })); }, style: { width: 160 } })),
             field("Start time", input({ type: "time", value: shEd.time || "", onChange: function (e) { setShEd(Object.assign({}, shEd, { time: e.target.value })); }, style: { width: 120 } })),
             field("Judge", input({ value: shEd.judge || "", onChange: function (e) { setShEd(Object.assign({}, shEd, { judge: e.target.value })); }, style: { width: 180 } })),
-            field("Ring", row(["", "A", "B"].map(function (r) { return h("span", { key: r || "none" }, chip(r ? "Ring " + r : "None", (shEd.ring || "") === r, function () { setShEd(Object.assign({}, shEd, { ring: r })); })); }), { gap: 4 }))], { marginTop: 8 }),
-          h("div", { style: { marginTop: 8 } }, field("Sheep showing", going.length ? h("div", null,
+            field("Ring", row(["", "A", "B"].map(function (r) { return h("span", { key: r || "none" }, chip(r ? "Ring " + r : "None", (shEd.ring || "") === r, function () { setShEd(Object.assign({}, shEd, { ring: r })); })); }), { gap: 4 }))], { marginTop: 8, key: "r1" }),
+          h("div", { key: "sh", style: { marginTop: 8 } }, field("Sheep showing", going.length ? h("div", null,
             row([h("span", { key: "a" }, btn("Select all going", function () { setShEd(Object.assign({}, shEd, { attendees: going.map(function (s) { return s.id; }) })); })), h("span", { key: "n" }, btn("Clear", function () { setShEd(Object.assign({}, shEd, { attendees: [] })); }))], { marginBottom: 6 }),
             row(going.map(function (s) { var on = (shEd.attendees || []).indexOf(s.id) >= 0; return h("span", { key: s.id }, chip((s.name || "Unnamed") + (s.showman ? " (" + s.showman + ")" : ""), on, function () { var g = shEd.attendees || []; setShEd(Object.assign({}, shEd, { attendees: on ? g.filter(function (x) { return x !== s.id; }) : g.concat([s.id]) })); })); }), { gap: 4 })) : note("Pick the sheep going on the event first (Edit Event)."))),
-          K.GxWbShowFields ? h("div", { style: { marginTop: 8 } }, h(K.GxWbShowFields, { draft: shEd, setDraft: setShEd, sheep: sheep })) : null,
-          K.GxShowWeighs ? h("div", { style: { marginTop: 8 } }, h(K.GxShowWeighs, { draft: shEd, setDraft: setShEd, sheep: sheep, weights: p.weights || {} })) : null,
-          h("div", { style: { marginTop: 8 } }, field("Show notes", h("textarea", { value: shEd.notes || "", rows: 2, onChange: function (e) { setShEd(Object.assign({}, shEd, { notes: e.target.value })); }, style: area }))),
-          row([h(tt, { key: "c", variant: "outline", onClick: function () { setShEd(null); } }, "Cancel"), h(tt, { key: "s", onClick: saveShow }, "Save Show")], { marginTop: 10, justifyContent: "flex-end" })));
+          K.GxWbShowFields ? h("div", { key: "wb", style: { marginTop: 8 } }, h(K.GxWbShowFields, { draft: shEd, setDraft: setShEd, sheep: sheep })) : null,
+          K.GxShowWeighs ? h("div", { key: "ww", style: { marginTop: 8 } }, h(K.GxShowWeighs, { draft: shEd, setDraft: setShEd, sheep: sheep, weights: p.weights || {} })) : null,
+          h("div", { key: "n", style: { marginTop: 8 } }, field("Show notes", h("textarea", { value: shEd.notes || "", rows: 2, onChange: function (e) { setShEd(Object.assign({}, shEd, { notes: e.target.value })); }, style: area }))),
+          row([h(tt, { key: "c", variant: "outline", onClick: function () { setShEd(null); } }, "Cancel"), h(tt, { key: "s", onClick: saveShow }, "Save Show")], { marginTop: 10, justifyContent: "flex-end", key: "b" })]);
       }
       if (resEd) {
         var shR = resEd.show;
-        return card("Results — " + shR.name, h("div", null,
-          note("One line per sheep showing. Leave a line blank to skip it. These go straight into Show Results."),
+        return wrap([
+          h("div", { key: "t", style: { fontWeight: 700, marginBottom: 6 } }, "Results — " + shR.name),
+          h("div", { key: "n" }, note("One line per sheep showing. Leave a line blank to skip it. These go straight into Show Results.")),
           (shR.attendees || []).map(function (sid) {
             var r = resEd.rows[sid] || {};
             function up(k, v) { var rows = Object.assign({}, resEd.rows); rows[sid] = Object.assign({}, r); rows[sid][k] = v; setResEd(Object.assign({}, resEd, { rows: rows })); }
@@ -635,58 +665,42 @@
               row([field("Placing", input({ value: r.placing || "", placeholder: "e.g. 2nd in class", onChange: function (e) { up("placing", e.target.value); }, style: { width: 180 } })),
                 field("Showed as", input({ value: r.showedAs || "", placeholder: "e.g. Crossbred Wether", onChange: function (e) { up("showedAs", e.target.value); }, style: { width: 200 } }))]));
           }),
-          !(shR.attendees || []).length ? note("No sheep marked as showing in this show yet. Edit the show first.") : null,
-          row([h(tt, { key: "c", variant: "outline", onClick: function () { setResEd(null); } }, "Cancel"), h(tt, { key: "s", onClick: saveResults }, "Save Results")], { marginTop: 10, justifyContent: "flex-end" })));
+          !(shR.attendees || []).length ? h("div", { key: "e" }, note("No sheep marked as showing in this show yet. Edit the show first.")) : null,
+          row([h(tt, { key: "c", variant: "outline", onClick: function () { setResEd(null); } }, "Cancel"), h(tt, { key: "s", onClick: saveResults }, "Save Results")], { marginTop: 10, justifyContent: "flex-end", key: "b" })]);
       }
 
-      // ---- list ----
-      var loose = allShows.filter(function (s) { return !s.eventId; });
-      var sorted = events.slice().sort(function (a, b) {
-        var da = showsOf(a).map(function (s) { return s.date; }).filter(Boolean).sort()[0] || a.weighDate || "9999";
-        var db = showsOf(b).map(function (s) { return s.date; }).filter(Boolean).sort()[0] || b.weighDate || "9999";
-        return da.localeCompare(db);
-      });
-      return h(Gn, null,
-        row([h("div", { key: "t", style: { flex: 1 } }, h(mn, null, "Events (" + events.length + ")")),
-          sm ? null : h("span", { key: "a" }, h(tt, { onClick: function () { setEvEd({ _new: true, id: rid(), name: "", city: "", state: "", going: [], notes: "", _tpl: null }); } }, "+ Add Event"))]),
-        note(sm ? "Tap an event to see its shows." : "An event holds all its shows (Open, Jr, Breeding, Showmanship, Ring A/B). Tap an event to open it."),
-        sorted.length ? sorted.map(function (ev) {
-          var shows = showsOf(ev), isOpen = !!open[ev.id];
-          return h("div", { key: ev.id, "data-gsc-noview": "1", style: Object.assign({}, BOX, { background: CREAM, marginTop: 8 }) },
-            h("button", { type: "button", onClick: function () { var o = Object.assign({}, open); o[ev.id] = !isOpen; setOpen(o); }, style: { display: "block", width: "100%", textAlign: "left", background: "none", border: "none", padding: 0 } },
-              row([h("span", { key: "c", style: { color: GOLD, fontWeight: 700, width: 14 } }, isOpen ? "▾" : "▸"),
-                h("span", { key: "n", style: { fontWeight: 700, fontSize: 15, color: INK } }, ev.name),
-                h("span", { key: "s", style: SMALL }, [ [ev.city, ev.state].filter(Boolean).join(", "), evDates(shows), shows.length + " show" + (shows.length === 1 ? "" : "s"), (ev.going || []).length + " going"].filter(Boolean).join(" · "))])),
-            isOpen ? h("div", { style: { marginTop: 8 } },
-              ev.weighDate || ev.weighTime ? h("div", { style: { fontSize: 13 } }, h("span", { style: { color: GOLD, fontWeight: 600 } }, "Weigh-in: "), [fmt(ev.weighDate), ev.weighTime].filter(Boolean).join(" at ")) : null,
-              (ev.going || []).length ? h("div", { style: Object.assign({ marginTop: 4 }, SMALL) }, "Going: " + ev.going.map(sheepName).join(", ")) : null,
-              ev.notes ? h("div", { style: { marginTop: 4, fontSize: 13, whiteSpace: "pre-wrap" } }, ev.notes) : null,
-              shows.map(function (sh) {
-                var res = results.filter(function (r) { return r.showId === sh.id || r.showName === sh.name; });
-                return h("div", { key: sh.id, style: Object.assign({}, BOX, { marginTop: 8 }) },
-                  row([h("strong", { key: "n", style: { color: INK } }, (sh.showType || sh.name) + (sh.ring ? " · Ring " + sh.ring : "")),
-                    h("span", { key: "d", style: SMALL }, [fmt(sh.date), sh.time, sh.judge ? "Judge: " + sh.judge : ""].filter(Boolean).join(" · "))]),
-                  (sh.attendees || []).length ? h("div", { style: Object.assign({ marginTop: 4 }, SMALL) }, "Showing: " + sh.attendees.map(sheepName).join(", ")) : null,
-                  sh.notes ? h("div", { style: { marginTop: 4, fontSize: 13 } }, sh.notes) : null,
-                  res.length ? h("div", { style: { marginTop: 6 } }, res.map(function (r) { return h("div", { key: r.id, style: { fontSize: 13 } }, h("span", null, sheepName(r.sheepId) + ": "), h("span", { style: { color: GOLD, fontWeight: 700 } }, r.placing || "—"), r.showedAs ? h("span", { style: SMALL }, " · " + r.showedAs) : null); })) : null,
-                  sm ? null : row([
-                    h("span", { key: "r" }, btn("Results", function () { var rows = {}; (sh.attendees || []).forEach(function (sid) { var r = res.filter(function (x) { return x.sheepId === sid; })[0]; rows[sid] = r ? { placing: r.placing || "", showedAs: r.showedAs || "" } : {}; }); setResEd({ show: sh, rows: rows }); })),
-                    h("span", { key: "e" }, btn("Edit", function () { setShEd(clone(sh)); })),
-                    sh.ring ? null : h("span", { key: "sp" }, btn("Split into Ring A / B", function () { splitRings(sh); })),
-                    h("span", { key: "x" }, delBtn("Delete show", function () { removeShow(sh); }))], { marginTop: 8, gap: 6 }));
-              }),
+      return wrap([
+        h("button", { key: "hd", type: "button", onClick: toggle, style: { display: "block", width: "100%", textAlign: "left", background: "none", border: "none", padding: 0 } },
+          row([h("span", { key: "c", style: { color: GOLD, fontWeight: 700, width: 14 } }, isOpen ? "▾" : "▸"),
+            h("span", { key: "n", style: { fontWeight: 700, fontSize: 15, color: INK } }, ev.name),
+            h("span", { key: "tag", style: { fontSize: 10, fontWeight: 700, color: GOLD, border: "1px solid " + LINE, borderRadius: 999, padding: "1px 8px", textTransform: "uppercase", letterSpacing: ".05em" } }, "Event")]),
+          h("div", { style: Object.assign({ marginTop: 2, marginLeft: 22 }, SMALL) }, [[ev.city, ev.state].filter(Boolean).join(", "), evDates(shows), shows.length + " show" + (shows.length === 1 ? "" : "s"), (ev.going || []).length + " going"].filter(Boolean).join(" · "))),
+        isOpen ? h("div", { key: "body", style: { marginTop: 8 } },
+          ev.weighDate || ev.weighTime ? h("div", { style: { fontSize: 13 } }, h("span", { style: { color: GOLD, fontWeight: 600 } }, "Weigh-in: "), [fmt(ev.weighDate), ev.weighTime].filter(Boolean).join(" at ")) : null,
+          (ev.going || []).length ? h("div", { style: Object.assign({ marginTop: 4 }, SMALL) }, "Going: " + ev.going.map(sheepName).join(", ")) : null,
+          ev.notes ? h("div", { style: { marginTop: 4, fontSize: 13, whiteSpace: "pre-wrap" } }, ev.notes) : null,
+          shows.map(function (sh) {
+            var res = results.filter(function (r) { return r.showId === sh.id || r.showName === sh.name; });
+            return h("div", { key: sh.id, style: Object.assign({}, BOX, { marginTop: 8 }) },
+              row([h("strong", { key: "n", style: { color: INK } }, (sh.showType || sh.name) + (sh.ring ? " · Ring " + sh.ring : "")),
+                h("span", { key: "d", style: SMALL }, [fmt(sh.date), sh.time, sh.judge ? "Judge: " + sh.judge : ""].filter(Boolean).join(" · "))]),
+              (sh.attendees || []).length ? h("div", { style: Object.assign({ marginTop: 4 }, SMALL) }, "Showing: " + sh.attendees.map(sheepName).join(", ")) : null,
+              sh.notes ? h("div", { style: { marginTop: 4, fontSize: 13 } }, sh.notes) : null,
+              res.length ? h("div", { style: { marginTop: 6 } }, res.map(function (r) { return h("div", { key: r.id, style: { fontSize: 13 } }, h("span", null, sheepName(r.sheepId) + ": "), h("span", { style: { color: GOLD, fontWeight: 700 } }, r.placing || "—"), r.showedAs ? h("span", { style: SMALL }, " · " + r.showedAs) : null); })) : null,
               sm ? null : row([
-                h("span", { key: "a" }, h(tt, { onClick: function () { setShEd({ _new: true, id: rid(), eventId: ev.id, showType: "", ring: "", date: (shows[shows.length - 1] || {}).date || ev.weighDate || "", time: "", judge: "", attendees: [], notes: "" }); } }, "+ Add Show")),
-                loose.length ? h("span", { key: "m" }, btn("Move an existing show in", function () { setMoving(moving === ev.id ? null : ev.id); })) : null,
-                h("span", { key: "e" }, btn("Edit Event", function () { setEvEd(clone(ev)); })),
-                shows.length ? h("span", { key: "t" }, btn("Save as template", function () { saveTemplate(ev); })) : null,
-                h("span", { key: "x" }, delBtn("Delete event", function () { deleteEvent(ev); }))], { marginTop: 10, gap: 6 }),
-              moving === ev.id ? h("div", { style: Object.assign({}, BOX, { marginTop: 8 }) }, h("div", { style: SMALL }, "Tap a show to move it into " + ev.name + ":"),
-                loose.map(function (s) { return h("div", { key: s.id, style: { marginTop: 4 } }, btn((s.name || "Unnamed") + (s.date ? " · " + fmt(s.date) : ""), function () { moveIn(s, clone(ev)); })); })) : null) : null);
-        }) : h("div", { style: { padding: "10px 0", color: "#6B6457" } }, sm ? "No events yet." : "No events yet. Tap + Add Event."),
-        !sm && tpls.length ? h("div", { style: { marginTop: 10 } }, field("Saved templates", row(tpls.map(function (t) {
-          return h("span", { key: t.id }, chip(t.name + " ✕", false, function () { if (confirm("Remove template “" + t.name + "”?")) K.gxSet(K.GXK.evtpl, tpls.filter(function (x) { return x.id !== t.id; })); }, { fontWeight: 500 }));
-        }), { gap: 4 }))) : null);
+                h("span", { key: "r" }, btn("Results", function () { var rows = {}; (sh.attendees || []).forEach(function (sid) { var r = res.filter(function (x) { return x.sheepId === sid; })[0]; rows[sid] = r ? { placing: r.placing || "", showedAs: r.showedAs || "" } : {}; }); setResEd({ show: sh, rows: rows }); })),
+                h("span", { key: "e" }, btn("Edit", function () { setShEd(clone(sh)); })),
+                sh.ring ? null : h("span", { key: "sp" }, btn("Split into Ring A / B", function () { splitRings(sh); })),
+                h("span", { key: "x" }, delBtn("Delete show", function () { removeShow(sh); }))], { marginTop: 8, gap: 6 }));
+          }),
+          sm ? null : row([
+            h("span", { key: "a" }, h(tt, { onClick: function () { setShEd({ _new: true, id: rid(), eventId: ev.id, showType: "", ring: "", date: (shows[shows.length - 1] || {}).date || ev.weighDate || "", time: "", judge: "", attendees: [], notes: "" }); } }, "+ Add Show")),
+            loose.length ? h("span", { key: "m" }, btn("Move an existing show in", function () { setMoving(!moving); })) : null,
+            h("span", { key: "e" }, btn("Edit Event", function () { setEvEd(clone(ev)); })),
+            shows.length ? h("span", { key: "t" }, btn("Save as template", saveTemplate)) : null,
+            h("span", { key: "x" }, delBtn("Delete event", deleteEvent))], { marginTop: 10, gap: 6 }),
+          moving ? h("div", { style: Object.assign({}, BOX, { marginTop: 8 }) }, h("div", { style: SMALL }, "Tap a show to move it into " + ev.name + ":"),
+            loose.map(function (s) { return h("div", { key: s.id, style: { marginTop: 4 } }, btn((s.name || "Unnamed") + (s.date ? " · " + fmt(s.date) : ""), function () { moveIn(s); })); })) : null) : null]);
     }
 
     // ------------------------------------------------------------------ View + "More" menu for a row
@@ -710,7 +724,7 @@
           })) : null);
     }
 
-    return { Events: Events, ExRowActions: ExRowActions, Exercise: Exercise, Weekly: Weekly, Notebook: Notebook, AuditLog: AuditLog, ExGoalsEdit: ExGoalsEdit, ExGoalsCard: ExGoalsCard, notebookDue: function () { return nbDue(K.gxGet(K.GXK.notebook, null) || lsGet(K_NB) || {}); } };
+    return { EventCard: EventCard, EventNew: EventNew, EventAddBtn: EventAddBtn, eventsFor: eventsFor, eventDate: eventDate, ExRowActions: ExRowActions, Exercise: Exercise, Weekly: Weekly, Notebook: Notebook, AuditLog: AuditLog, ExGoalsEdit: ExGoalsEdit, ExGoalsCard: ExGoalsCard, notebookDue: function () { return nbDue(K.gxGet(K.GXK.notebook, null) || lsGet(K_NB) || {}); } };
   };
 
   // =====================================================================================
