@@ -156,7 +156,11 @@
       }),
       showResults: hid("results") ? [] : (d.showResults || []).filter(function (r) { return ids[r.sheepId]; }),
       // v85: exercise programs for their lambs (view only), follows the Feeds permission
-      exercise: hid("feeds") ? {} : pick((lsGet("sheepwrld:exercise") || {})[y] || {})
+      exercise: hid("feeds") ? {} : pick((lsGet("sheepwrld:exercise") || {})[y] || {}),
+      // v88: events that hold shows
+      events: hid("calendar") ? [] : ((lsGet("sheepwrld:events") || {})[y] || []).map(function (ev) {
+        var c = Object.assign({}, ev); c.going = (ev.going || []).filter(function (i) { return ids[i]; }); return c;
+      })
     };
   }
   function schedulePublish() { if (!owner) return; clearTimeout(pubTimer); pubTimer = setTimeout(publishAll, 2000); }
@@ -282,7 +286,7 @@
   };
   window.__gscSMOwnerTouch = function (key) {
     if (!owner) return;
-    if (key === "*" || /^sheepwrld:(showbarn:|showman$|healthproducts$|years$|exercise$)/.test(key)) schedulePublish();
+    if (key === "*" || /^sheepwrld:(showbarn:|showman$|healthproducts$|years$|exercise$|events$)/.test(key)) schedulePublish();
   };
   // UI helpers for Settings > Showman Codes
   function decide(ids, approve) {
