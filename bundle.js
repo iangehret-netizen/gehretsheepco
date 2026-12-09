@@ -864,7 +864,7 @@ function gxTreePar(e,herd){if(!e||(!e.n&&e.k==null))return[{n:"",k:null},{n:"",k
 function gxTree(name,gens,herd,node){var root={n:name,k:node!=null?node:gxSSNodeFor(name)},lv=[[root]];
   for(var g=1;g<=gens;g++){var row=[];lv[g-1].forEach(function(e){var p=gxTreePar(e,herd);row.push(p[0],p[1])});lv.push(row)}return lv}
 function gxOpenTree(name,node){window.dispatchEvent(new CustomEvent("gsc-tree",{detail:{name:name,node:node}}))}
-window.gscTreeLv=function(n,g){try{return gxTree(n,g||2,gxHerdAll())}catch(e){return null}};window.gscOpenTree=function(n){if(n)gxOpenTree(n)};
+window.gscTreeLv=function(n,g){try{var H=gxHerdAll(),k=gxNorm(n),me=H.filter(function(a){return a&&gxNorm(a.name)===k})[0];return gxTree(n,g||2,H,me&&(me.sire||me.dam)?-1:void 0)}catch(e){return null}};window.gscOpenTree=function(n){if(n)gxOpenTree(n)};
 function gxTreeBtn(name,label){if(!name)return null;return gxE("button",{type:"button",onClick:function(ev){ev.stopPropagation();gxOpenTree(name)},className:"text-[11px] px-2 py-0.5",title:"Pedigree tree (SheepStats)",style:{color:Qe,border:"1px solid "+He,borderRadius:"999px",fontWeight:600,whiteSpace:"nowrap"}},label||"Tree")}
 function GxTreeView(p){
   var st=ge.useState({n:p.name,k:p.node}),cur=st[0],setCur=st[1],hs=ge.useState([]),hist=hs[0],setHist=hs[1];

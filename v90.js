@@ -864,7 +864,7 @@
       if (lab) b.appendChild(el("div", "font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#9A7A2E;font-weight:700;", esc(lab)));
       b.appendChild(el("div", "font-weight:" + (big || lab ? 700 : 500) + ";color:" + (has ? INK : "#B5AFA3") + ";overflow-wrap:anywhere;", esc(has ? e.n : "—")));
       if (big && (r.rEar || r.lEar || r.birthdate)) b.appendChild(el("div", "font-size:11px;color:" + SOFT + ";margin-top:2px;", esc([r.rEar || r.lEar, r.birthdate ? String(r.birthdate).slice(0, 4) : ""].filter(Boolean).join(" · "))));
-      if (has) b.onclick = function () { closePop(); setTimeout(function () { window.gscOpenTree && window.gscOpenTree(e.n); }, 60); };
+      if (has) b.onclick = function () { closePop(); var vp = document.getElementById("gsc-view-pop"); if (vp) vp.remove(); setTimeout(function () { window.gscOpenTree && window.gscOpenTree(e.n); }, 60); };
       return b;
     }
     var wrap = el("div", "margin:0 0 12px;");
@@ -880,6 +880,7 @@
     wrap.appendChild(el("div", "font-size:11px;color:#B0A890;margin-top:5px;", "Tap any name to open its full 4-generation tree"));
     return wrap;
   }
+  window.gscTreeBracket = function (r) { try { return treeBracket(r); } catch (e) { return null; } };
   function popHerd(it) {
     var r = it.rec, pairs = [];
     Object.keys(LABELS).forEach(function (k) { var v = r[k]; if (v == null || v === "" || typeof v === "object") return; if (/date|dob|birthdate/i.test(k)) v = fmt(v); pairs.push([LABELS[k], v]); });

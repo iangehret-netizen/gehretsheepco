@@ -1030,6 +1030,15 @@
     box.style.cssText = "background:#FFFFFF;border:1px solid #D9C089;border-radius:14px;max-width:560px;width:100%;padding:16px;font:14px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1B1B1B;box-shadow:0 10px 30px rgba(0,0,0,.35);";
     var h = document.createElement("div"); h.textContent = "View"; h.style.cssText = "font-weight:700;color:#B8963F;text-transform:uppercase;letter-spacing:.06em;font-size:12px;margin-bottom:10px;";
     box.appendChild(h);
+    // v106: Herd View Roster → pedigree bracket on top
+    try {
+      if (/^hd:roster/.test(window.__gscTab || "") && window.gscTreeBracket) {
+        var nmV = ""; pairs.forEach(function (p) { if (!nmV && /^name$/i.test(p.label)) nmV = p.value; });
+        var HH = lsGet("sheepwrld:herd") || {}, recV = (HH.herdSheep || []).concat(HH.soldEwes || []).filter(function (x) { return norm(x.name) === norm(nmV); })[0];
+        var tb = recV ? window.gscTreeBracket(recV) : null;
+        if (tb) box.appendChild(tb);
+      }
+    } catch (e) {}
     if (pairs.length) {
       var tbl = document.createElement("div"); tbl.style.cssText = "display:grid;grid-template-columns:minmax(90px,38%) 1fr;gap:6px 12px;";
       pairs.forEach(function (p) {
