@@ -1,4 +1,4 @@
-const CACHE_NAME = "gsc-app-v95";
+const CACHE_NAME = "gsc-app-v96";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
