@@ -297,6 +297,21 @@
     }
   }
   window.gscFL = { layout: layout, shown: shown, isOn: isOn, nameOf: nameOf };
+  // v95: Lambing Records — Tag first or Nickname first (table columns + Add/Edit Lamb form).
+  // One setting: whichever of Tag / Nickname sits first in the Lambing table layout.
+  function lambNameFirst() {
+    try { var ids = layout("hd.lambing").map(function (f) { return f.id; }); var n = ids.indexOf("nickname"), t = ids.indexOf("tag"); return n >= 0 && t >= 0 && n < t; } catch (e) { return false; }
+  }
+  function setLambNameFirst(on) {
+    var lay = layout("hd.lambing").slice(), ti = -1, ni = -1;
+    lay.forEach(function (f, i) { if (f.id === "tag") ti = i; if (f.id === "nickname") ni = i; });
+    if (ti < 0 || ni < 0 || (ni < ti) === !!on) return;
+    var a = lay[ti], b = lay[ni]; lay[ti] = b; lay[ni] = a;
+    if (on) lay = lay.map(function (f) { return f.id === "nickname" ? Object.assign({}, f, { on: true }) : f; });
+    setGroup("hd.lambing", lay);
+  }
+  window.gscLambNameFirst = lambNameFirst;
+  window.gscSetLambNameFirst = setLambNameFirst;
 
   // ---- tables: hide / reorder / rename cells right in the page (works on every table) ----
   function curSec() { var t = window.__gscTab || ""; return t.split(":")[0]; }
@@ -1130,6 +1145,15 @@
       Object.keys(seen).forEach(function (gid) { var s = seen[gid]; if (s.sec === sec && s.tab === tab && !regFor(gid) && !gs.some(function (g) { return g.id === gid; })) gs.push({ id: gid, label: titleCase(s.cols[0] || "Table") + " table", kind: "table" }); });
       return gs;
     }
+    function LambOrderCard() {
+      useFL();
+      var nf = lambNameFirst();
+      return h(Gn, { className: "mt-4" }, h(mn, null, "Lambing Records: Tag or Nickname first"),
+        h("div", { className: "text-[11px] text-neutral-400 mb-3" }, "Pick which comes first in the Lambing table and in the Add / Edit Lamb form. A lamb can be saved with just a nickname and get its tag later."),
+        h("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" } },
+          pill("Tag first", !nf, function () { setLambNameFirst(false); }),
+          pill("Nickname first", nf, function () { setLambNameFirst(true); })));
+    }
     function FieldLayoutCards(p) {
       useFL();
       var sec = p.sec, s = useState(0), rr = function () { s[1](s[0] + 1); };
@@ -1208,7 +1232,7 @@
         h("input", { type: "checkbox", checked: !!d.lastShow, onChange: function () { p.setDraft(Object.assign({}, d, { lastShow: !d.lastShow })); }, style: { width: 18, height: 18, accentColor: GOLD } }),
         "Last show of the season", h("span", { style: { fontWeight: 400, fontSize: 12, color: SOFT } }, "(weigh-in reminders stop once each lamb's results are in)"));
     }
-    return { GxNull: GxNull, isReorder: isReorder, toggleReorder: toggleReorder, ReorderToggle: ReorderToggle, InlineBar: InlineBar, inlineOpen: inlineGate, ShowCardText: ShowCardText, ResultCardText: ResultCardText, LastShowBox: LastShowBox, feedView: feedView, setFeedView: setFeedView, DragList: DragList, ReorderBtn: ReorderBtn, ReorderExhibitors: ReorderExhibitors, ReorderSheep: ReorderSheep, ReorderHerd: ReorderHerd, ExCardBody: ExCardBody, LambSub: LambSub, hideWithdraw: hideWithdraw, ResultText: ResultText, resultParts: resultParts, ShowLine: ShowLine, showGoingOn: showGoingOn, AmountInput: AmountInput, FeedsByExhibitor: FeedsByExhibitor, FeedsViewToggle: FeedsViewToggle, FieldLayoutCards: FieldLayoutCards, FieldEditor: FieldEditor, weeklyOn: weeklyOn, useFL: useFL };
+    return { GxNull: GxNull, isReorder: isReorder, toggleReorder: toggleReorder, ReorderToggle: ReorderToggle, InlineBar: InlineBar, inlineOpen: inlineGate, ShowCardText: ShowCardText, ResultCardText: ResultCardText, LastShowBox: LastShowBox, feedView: feedView, setFeedView: setFeedView, DragList: DragList, ReorderBtn: ReorderBtn, ReorderExhibitors: ReorderExhibitors, ReorderSheep: ReorderSheep, ReorderHerd: ReorderHerd, ExCardBody: ExCardBody, LambSub: LambSub, hideWithdraw: hideWithdraw, ResultText: ResultText, resultParts: resultParts, ShowLine: ShowLine, showGoingOn: showGoingOn, AmountInput: AmountInput, FeedsByExhibitor: FeedsByExhibitor, FeedsViewToggle: FeedsViewToggle, FieldLayoutCards: FieldLayoutCards, LambOrderCard: LambOrderCard, FieldEditor: FieldEditor, weeklyOn: weeklyOn, useFL: useFL };
   };
 
   // ---- the phone ⚙ sheet: the same field list as Settings (turn on/off, ↑ ↓ to move) ----
