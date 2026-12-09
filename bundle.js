@@ -337,6 +337,15 @@ function gxTagNameCol(cols){var ti=-1,ni=-1;cols.forEach(function(c,i){if(c[0]==
     gxE("span",{style:{display:"block",fontSize:16,fontWeight:700,lineHeight:1.15,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",color:a?void 0:"#B5AFA3"}},a||b||"—"),
     a&&b?gxE("span",{style:{display:"block",fontSize:8,fontWeight:500,lineHeight:1.2,color:"#8A8270",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}},b):null)};
   var out=cols.slice();out[f]=[A[0],A[1]+" / "+B[1],A[2]+B[2],get];out.splice(s,1);return out}
+/* ---- v105: Lamb Roster cards follow Settings → Fields on Each Tab → Lamb Roster (on/off, order, labels) ---- */
+function gxLRCard(r,d,ew,rbab,p,setEdit,del){var lay=[];try{lay=window.gscFL.layout("hd.lambroster")}catch(e){}
+  var damTxt=r.dam&&(r.dam+(ew&&ew.name&&gxNorm(ew.name)!==gxNorm(r.dam)?" ("+ew.name+")":""));
+  var mk={scrapieTag:function(l){return r.scrapieTag?ofKV(l,r.scrapieTag):null},sibs:function(){return ofSibBadges(ofSibs(rbab,ofRosterUid(d,r)),p.goEwe)},sex:function(l){return ofKV(l,r.sex)},breed:function(l){return ofKV(l,r.breed)},
+    sire:function(l){return ofKV(l,r.sire&&gxSireLink(r.sire))},dam:function(l){return ofKV(l,damTxt)},dob:function(l){return ofKV(l,r.dob)},winnings:function(l){return ofKV(l,r.winnings)},soldTo:function(l){return ofKV(l,r.soldTo)},myNotes:function(l){return ofKV(l,r.myNotes)},
+    notes:function(){return r.notes?gxE("div",{className:"text-xs mt-1",style:{color:"#555",whiteSpace:"pre-wrap"}},r.notes):null},showmen:function(){return ofChips(r.showmen)}};
+  var body=lay.filter(function(f){return f.on&&mk[f.id]}).map(function(f){var x=mk[f.id](f.label);return x?gxE(gxF,{key:f.id},x):null});
+  return ofCard(r.id,[gxE("div",{key:"h",className:"flex items-start justify-between gap-2"},gxE("div",null,ofBig((r.farmTag?"Tag "+r.farmTag:"No farm tag")+(r.nickname?" “"+r.nickname+"”":""))),gxE("div",{className:"flex gap-1"},gxBtn("Copy",function(){gxClipCopy(r,"Lamb Roster")}),gxBtn("Edit",function(){setEdit(r)}),gxBtn("✕",function(){del(r)},{danger:!0,title:"Delete"}))),
+    gxE("div",{key:"b",className:"mt-1 space-y-0.5"},body)])}
 function gxBrand(){return String(document.title||"Sheep Records").replace(/\s+(Demo|TEST)$/i,"")}
 function gxNorm(s){return String(s==null?"":s).trim().toLowerCase()}
 function gxYear(d){var m=/^(\d{4})/.exec(d||"");return m?m[1]:""}
@@ -1244,7 +1253,7 @@ function GxOfRoster(p){var d=p.data,ys=ge.useState(function(){var v=gxS.vals["gx
   return gxE(Gn,null,ofBack("All years",function(){setYr(null)}),
     gxE("div",{className:"flex items-center justify-between mb-4 gap-2 flex-wrap"},ofBig(yr+" Roster"),gxE("div",{className:"flex gap-2 flex-wrap"},gxBtn("Rename",function(){renYear(yr)}),gxBtn("Delete",function(){delYear(yr)},{danger:!0}),gxE(tt,{variant:"outline",onClick:function(){setImpR(!0)}},"Import PDF / Photos"),gxE(tt,{onClick:function(){setEdit({year:yr,showmen:[]})}},"+ Add Lamb"))),
     list.length===0?ofEmpty("No lambs in "+yr+" yet."):gxE("div",{className:"grid grid-cols-1 md:grid-cols-2 gap-2"},list.map(function(r){var ew=ofEweFor(d,r.dam);
-      return ofCard(r.id,[gxE("div",{key:"h",className:"flex items-start justify-between gap-2"},gxE("div",null,ofBig((r.farmTag?"Tag "+r.farmTag:"No farm tag")+(r.nickname?" “"+r.nickname+"”":"")),r.scrapieTag?gxE("div",{className:"text-[11px] text-neutral-500"},"Scrapie "+r.scrapieTag):null),gxE("div",{className:"flex gap-1"},gxBtn("Copy",function(){gxClipCopy(r,d.__herd?"Lamb Roster":"Other Farms")}),gxBtn("Edit",function(){setEdit(r)}),gxBtn("✕",function(){del(r)},{danger:!0,title:"Delete"}))),ofSibBadges(ofSibs(rbab,ofRosterUid(d,r)),p.goEwe),
+      if(d.__herd&&window.gscFL)return gxLRCard(r,d,ew,rbab,p,setEdit,del);return ofCard(r.id,[gxE("div",{key:"h",className:"flex items-start justify-between gap-2"},gxE("div",null,ofBig((r.farmTag?"Tag "+r.farmTag:"No farm tag")+(r.nickname?" “"+r.nickname+"”":"")),r.scrapieTag?gxE("div",{className:"text-[11px] text-neutral-500"},"Scrapie "+r.scrapieTag):null),gxE("div",{className:"flex gap-1"},gxBtn("Copy",function(){gxClipCopy(r,d.__herd?"Lamb Roster":"Other Farms")}),gxBtn("Edit",function(){setEdit(r)}),gxBtn("✕",function(){del(r)},{danger:!0,title:"Delete"}))),ofSibBadges(ofSibs(rbab,ofRosterUid(d,r)),p.goEwe),
         gxE("div",{key:"b",className:"mt-1 space-y-0.5"},ofKV("Sex",r.sex),ofKV("Breed",r.breed),ofKV("Sire",r.sire&&gxSireLink(r.sire)),ofKV("Dam",r.dam&&(r.dam+(ew&&ew.name&&gxNorm(ew.name)!==gxNorm(r.dam)?" ("+ew.name+")":""))),ofKV("Winnings",r.winnings),ofKV("Sold To",r.soldTo),ofKV("My Notes",r.myNotes),r.notes?gxE("div",{className:"text-xs mt-1",style:{color:"#555",whiteSpace:"pre-wrap"}},r.notes):null,ofChips(r.showmen))])})),form,impR&&gxE(GxOfImport,{mode:"roster",year:yr,data:d,save:p.save,onClose:function(){setImpR(!1)}}))}
 
 /* ---------- Other Farms: Sales ---------- */
