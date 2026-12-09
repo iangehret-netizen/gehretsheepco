@@ -814,12 +814,40 @@
   }
   var LABELS = { name: "Name", tag: "Tag", farmTag: "Farm tag", nickname: "Nickname", sex: "Sex", breed: "Breed", sire: "Sire", dam: "Dam", damTag: "Dam tag", dob: "DOB", birthdate: "Birthdate", breeder: "Breeder", ownedWith: "Owned with", soldTo: "Sold to", price: "Price", finalPrice: "Final price", myPrice: "My price", showedBy: "Showed by", lineage: "Lineage", notes: "Notes", ewe: "Ewe", eweTag: "Tag", breedingDate: "Bred", via: "Via", buck: "Buck", buckLineage: "Sire lineage", ultrasound: "Ultrasound", actualLambing: "Actual lambing", bornAlive: "Born alive", males: "Males", females: "Females", lEar: "L ear", rEar: "R ear", date: "Date", year: "Year", lot: "Lot", placing: "Placing", show: "Show", winnings: "Winnings", product: "Product", dose: "Dose", born: "Born", reared: "Reared", status: "Status", owner: "Owner", text: "Note" };
   var SKIP = /^(id|_.*|ts|breedingId|sheepId|showId|eventId|lots|photo|logo|img|image|rows|years|pinned)$/;
+  // v103: Herd Roster pop-up — pedigree bracket (option 1): animal | sire, dam | 4 grandparents. Tap any name for the full tree.
+  function treeBracket(r) {
+    var lv = window.gscTreeLv ? window.gscTreeLv(r.name, 2) : null;
+    if (!lv || lv.length < 3) return null;
+    var par = lv[1], gp = lv[2];
+    if (!par[0].n && !par[1].n) return null;
+    function box(e, lab, big) {
+      var has = e && e.n, b = el("div", "border:1px solid " + LINE + ";border-radius:8px;padding:5px 7px;background:" + (big ? "#FBF6E9" : "#fff") + ";min-width:0;font-size:" + (big ? 13 : 12) + "px;line-height:1.25;" + (has ? "cursor:pointer;" : ""));
+      if (lab) b.appendChild(el("div", "font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#9A7A2E;font-weight:700;", esc(lab)));
+      b.appendChild(el("div", "font-weight:" + (big || lab ? 700 : 500) + ";color:" + (has ? INK : "#B5AFA3") + ";overflow-wrap:anywhere;", esc(has ? e.n : "—")));
+      if (big && (r.rEar || r.lEar || r.birthdate)) b.appendChild(el("div", "font-size:11px;color:" + SOFT + ";margin-top:2px;", esc([r.rEar || r.lEar, r.birthdate ? String(r.birthdate).slice(0, 4) : ""].filter(Boolean).join(" · "))));
+      if (has) b.onclick = function () { closePop(); setTimeout(function () { window.gscOpenTree && window.gscOpenTree(e.n); }, 60); };
+      return b;
+    }
+    var wrap = el("div", "margin:0 0 12px;");
+    wrap.appendChild(el("div", LBL + "margin:0 0 6px;", "Pedigree"));
+    var g = el("div", "display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center;");
+    var me = box({ n: r.name }, "", true); me.style.gridColumn = "1"; me.style.gridRow = "1 / span 2"; g.appendChild(me);
+    function pair(a, b) { var c = el("div", "display:flex;flex-direction:column;gap:4px;min-width:0;"); c.appendChild(box(a)); c.appendChild(box(b)); return c; }
+    var s = box(par[0], "Sire"); s.style.gridColumn = "2"; s.style.gridRow = "1"; g.appendChild(s);
+    var s2 = pair(gp[0], gp[1]); s2.style.gridColumn = "3"; s2.style.gridRow = "1"; g.appendChild(s2);
+    var dm = box(par[1], "Dam"); dm.style.gridColumn = "2"; dm.style.gridRow = "2"; g.appendChild(dm);
+    var d2 = pair(gp[2], gp[3]); d2.style.gridColumn = "3"; d2.style.gridRow = "2"; g.appendChild(d2);
+    wrap.appendChild(g);
+    wrap.appendChild(el("div", "font-size:11px;color:#B0A890;margin-top:5px;", "Tap any name to open its full 4-generation tree"));
+    return wrap;
+  }
   function popHerd(it) {
     var r = it.rec, pairs = [];
     Object.keys(LABELS).forEach(function (k) { var v = r[k]; if (v == null || v === "" || typeof v === "object") return; if (/date|dob|birthdate/i.test(k)) v = fmt(v); pairs.push([LABELS[k], v]); });
     Object.keys(r).forEach(function (k) { if (LABELS[k] || SKIP.test(k)) return; var v = r[k]; if (v == null || v === "" || typeof v === "object" || typeof v === "boolean") return; pairs.push([k.replace(/([A-Z])/g, " $1").replace(/^./, function (c) { return c.toUpperCase(); }), v]); });
     var nm = r.name || r.ewe || r.tag || r.farmTag || r.lot || "Record";
     var body = [facts(pairs)];
+    if (it.coll === "Herd Roster" && r.name) { var tr = treeBracket(r); if (tr) body.unshift(tr); }
     // most recent linked records, by name/tag
     var H = lsGet("sheepwrld:herd") || {}, key = norm(r.name || r.tag || r.farmTag);
     if (key && curSec() === "hd") {
