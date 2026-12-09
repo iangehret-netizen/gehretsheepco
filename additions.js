@@ -38,6 +38,7 @@
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function norm(s) { return String(s == null ? "" : s).trim().toLowerCase(); }
   function isSM() { return !!window.__gscShowman; }
+  function flOn(g, f) { try { return !window.gscFL || window.gscFL.isOn(g, f); } catch (e) { return true; } }
   function curYear() { return window.__gscYear || String(new Date().getFullYear()); }
 
   // ---------------------------------------------------------------- exercise helpers
@@ -99,6 +100,7 @@
     var ge = K.ge, h = K.h, GOLD = K.gold || "#B8963F", LINE = K.line || "#D9C089", INK = K.ink || "#1B1B1B", CREAM = K.cream || "#FAF8F3";
     var Gn = K.Gn, mn = K.mn, tt = K.tt, Fe = K.Fe, Re = K.Re, Vn = K.Vn, btn = K.gxBtn, note = K.gxNote;
     var useState = ge.useState;
+    function useV90R() { var s = useState(0); ge.useEffect(function () { var f = function () { s[1](function (n) { return n + 1; }); }; var L = window.gscV90Subs || []; L.push(f); return function () { var i = L.indexOf(f); if (i >= 0) L.splice(i, 1); }; }, []); return s[0]; }
     var BOX = { background: "#FFFFFF", border: "1px solid #DDD8CC", borderRadius: "10px", padding: "10px 12px", marginBottom: 8 };
     var SMALL = { fontSize: 11, color: "#6B6457" };
     function row(kids, st) { return h("div", { style: Object.assign({ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }, st || {}) }, kids); }
@@ -143,6 +145,7 @@
         fq ? h("div", { style: SMALL }, fq) : null);
     }
     function Exercise(p) {
+      useV90R();
       var sheep = p.sheep || [], year = p.year, sm = isSM();
       K.useGx(K.GXK.exercise, {}); var lib = K.useGx(K.GXK.exlib, []);
       var progs = exYearPrograms(year);
@@ -180,9 +183,13 @@
       var left = h("div", { style: { background: "#FFFFFF", border: "1px solid " + LINE, borderRadius: 10, maxHeight: 600, overflowY: "auto", minWidth: 220, flex: "1 1 240px" } },
         sheep.map(function (s) {
           var u = exCurrent(progs[s.id]);
-          return h("button", { key: s.id, type: "button", onClick: function () { setAct(s.id); setDraft(null); setCopy(null); }, style: { display: "block", width: "100%", textAlign: "left", padding: "8px 12px", border: "none", borderBottom: "1px solid #EFEAE0", background: act === s.id ? CREAM : "transparent", borderRadius: 0 } },
+          var sub = [];
+          if (flOn("sl.exercise", "program")) sub.push(exSummary(u));
+          if (u && flOn("sl.exercise", "started") && window.gscFL && window.gscFL.isOn("sl.exercise", "started")) sub.push("since " + fmtShort(u.date));
+          if (s.showman && window.gscFL && window.gscFL.isOn("sl.exercise", "showman")) sub.push(s.showman);
+          return h("button", { key: s.id, type: "button", className: "w-full text-left", onClick: function () { setAct(s.id); setDraft(null); setCopy(null); }, style: { display: "block", width: "100%", textAlign: "left", padding: "8px 12px", border: "none", borderBottom: "1px solid #EFEAE0", background: act === s.id ? CREAM : "transparent", borderRadius: 0 } },
             h("div", { style: { fontWeight: 600, color: INK } }, s.name || "Unnamed"),
-            h("div", { style: SMALL }, exSummary(u)));
+            sub.length ? h("div", { style: SMALL }, sub.join(" · ")) : null);
         }));
 
       var right;
@@ -227,6 +234,12 @@
           !sm && cur ? h("div", { style: { marginTop: 8 } }, delBtn("Delete current program", function () { removeUpdate(cur.id); })) : null);
       }
 
+      // v90: the program panel only opens after Edit in the pop-up
+      var V90UI = window.gscV90UI;
+      if (V90UI && !draft && !copy) {
+        if (V90UI.inline.exercise !== act) right = null;
+        else right = h("div", null, h("div", { "data-v90-inline": "1", style: { textAlign: "right", marginBottom: 6 } }, h(tt, { variant: "outline", onClick: function () { V90UI.inline.exercise = null; (window.gscV90Subs || []).forEach(function (f) { f(); }); } }, "Done")), right);
+      }
       var libCard = sm ? null : card("My Exercises", h("div", null,
         note("Add your own exercises. They show up as choices when you set a program."),
         row([input({ key: "i", value: libName, placeholder: "e.g. Hill walk", onChange: function (e) { setLibName(e.target.value); }, style: { width: 200 } }),
@@ -299,7 +312,7 @@
     }
     function feedDaily(u) {
       if (!u) return null; var lbs = 0, any = false;
-      (u.lines || []).forEach(function (l) { if (l.type === "Feed") { any = true; lbs += (num(l.lbs) || 0) + (num(l.oz) || 0) / 16; } });
+      (u.lines || []).forEach(function (l) { if (l.type === "Feed") { var x = window.gscFeedLbs ? window.gscFeedLbs(l) : (num(l.lbs) || 0) + (num(l.oz) || 0) / 16; if (x != null) { any = true; lbs += x; } } });
       return any ? lbs : null;
     }
     function arrow(a, b, dec) {
@@ -309,6 +322,7 @@
     }
     function f2(v, d) { return v == null || isNaN(v) ? "—" : Number(v).toFixed(d == null ? 2 : d); }
     function Weekly(p) {
+      useV90R();
       var sheep = p.sheep || [], weights = p.weights || {}, feedLog = p.feedLog || {}, year = p.year;
       K.useGx(K.GXK.exercise, {});
       var os = useState(0), off = os[0], setOff = os[1];
@@ -318,6 +332,7 @@
       var flags = [];
       sheep.forEach(function (s) {
         var r = cur.per[s.id], w = sortedW(weights[s.id]), last = lastOnOrBefore(w, we), msgs = [];
+        if (window.gscSeasonDone && window.gscSeasonDone(year, s.id)) return;
         if (r.lost) msgs.push("Lost weight this week");
         if (r.adg != null && cur.avg != null && r.adg < cur.avg) msgs.push("Low gain: " + f2(r.adg) + " lb/day vs group " + f2(cur.avg));
         if (!last) msgs.push("No weigh-in yet");
@@ -342,15 +357,15 @@
             h("div", { key: "t", style: { flex: 1, textAlign: "center", fontWeight: 700, fontSize: 15 } }, "Week of " + fmt(ws) + " – " + fmt(we)),
             h("span", { key: "b" }, btn("Next week ▶", function () { if (off > 0) setOff(off - 1); }, { disabled: off === 0 }))]),
           off > 0 ? h("div", { style: { textAlign: "center", marginTop: 4 } }, btn("Back to this week", function () { setOff(0); })) : null),
-        card("Weights (group totals)", h("div", null,
+        !flOn("sl.weekly", "totals") ? null : card("Weights (group totals)", h("div", null,
           row([stat("Lambs weighed", cur.weighed + " of " + sheep.length, arrow(cur.weighed, prv.weighed, 0)),
             stat("Total gained", f2(cur.total, 1) + " lbs", arrow(cur.total, prv.total, 1)),
             stat("Avg daily gain", f2(cur.avg) + " lb", arrow(cur.avg, prv.avg))]),
           h("div", { style: SMALL }, "Arrows compare with the week before (" + fmtShort(pws) + "–" + fmtShort(pwe) + "): " + prv.weighed + " weighed, " + f2(prv.total, 1) + " lbs, " + f2(prv.avg) + " lb/day."))),
-        card("Needs Attention (" + flags.length + ")", flags.length ? h("div", null, flags.map(function (f) {
+        !flOn("sl.weekly", "attention") ? null : card("Needs Attention (" + flags.length + ")", flags.length ? h("div", null, flags.map(function (f) {
           return h("div", { key: f.s.id, style: { padding: "5px 0", borderBottom: "1px solid #EFEAE0" } }, h("strong", null, f.s.name || "Unnamed"), h("div", { style: { fontSize: 13, color: "#8C4A4A" } }, f.msgs.join(" · ")));
         })) : note("Nothing flagged this week.")),
-        card("Feed (per lamb)", h("table", { style: { width: "100%", borderCollapse: "collapse" } },
+        !flOn("sl.weekly", "feed") ? null : card("Feed (per lamb)", h("table", { style: { width: "100%", borderCollapse: "collapse" } },
           h("thead", null, h("tr", null, ["Lamb", "Daily feed", "Program", "Changed"].map(function (x) { return h("th", { key: x, style: th }, x); }))),
           h("tbody", null, sheep.map(function (s) {
             var u = exCurrentFeed(feedLog[s.id], we), pu = exCurrentFeed(feedLog[s.id], pwe), d = feedDaily(u), pd = feedDaily(pu);
@@ -358,7 +373,7 @@
             var ch = u && u.date >= ws && u.date <= we;
             return h("tr", { key: s.id, "data-gsc-noview": "1" }, h("td", { style: td_ }, s.name || "Unnamed"), h("td", { style: td_ }, d == null ? "—" : f2(d) + " lbs" + arrow(d, pd)), h("td", { style: Object.assign({}, td_, { fontSize: 12 }) }, prog), h("td", { style: td_ }, ch ? "Yes, " + fmtShort(u.date) : ""));
           })))),
-        card("Exercise", h("table", { style: { width: "100%", borderCollapse: "collapse" } },
+        !flOn("sl.weekly", "exercise") ? null : card("Exercise", h("table", { style: { width: "100%", borderCollapse: "collapse" } },
           h("thead", null, h("tr", null, ["Lamb", "Current program", "Changed"].map(function (x) { return h("th", { key: x, style: th }, x); }))),
           h("tbody", null, sheep.map(function (s) {
             var u = exCurrent(progs[s.id], we), ch = u && u.date >= ws && u.date <= we;
@@ -549,6 +564,9 @@
         evEd._new && tpls.length ? h("div", { style: { marginTop: 6 } }, field("Remove a saved template", row(tpls.map(function (t) {
           return h("span", { key: t.id }, chip(t.name + " ✕", false, function () { if (confirm("Remove template “" + t.name + "”?")) K.gxSet(K.GXK.evtpl, tpls.filter(function (x) { return x.id !== t.id; })); }, { fontWeight: 500 }));
         }), { gap: 4 }))) : null,
+        h("label", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 10, fontSize: 14, fontWeight: 600, color: INK } },
+          h("input", { type: "checkbox", checked: !!evEd.lastShow, onChange: function () { setEvEd(Object.assign({}, evEd, { lastShow: !evEd.lastShow })); }, style: { width: 18, height: 18, accentColor: GOLD } }),
+          "Last show of the season", h("span", { style: { fontWeight: 400, fontSize: 12, color: "#6B6457" } }, "(weigh-in reminders stop once each lamb's results are in)")),
         h("div", { style: { marginTop: 8 } }, field("Event notes", h("textarea", { value: evEd.notes || "", rows: 3, onChange: function (e) { setEvEd(Object.assign({}, evEd, { notes: e.target.value })); }, style: area }))),
         row([h(tt, { key: "c", variant: "outline", onClick: p.onCancel }, "Cancel"), h(tt, { key: "s", onClick: function () { if (api.saveEvent(evEd)) p.onDone(); } }, "Save Event")], { marginTop: 10, justifyContent: "flex-end" }));
     }
@@ -670,10 +688,11 @@
       }
 
       return wrap([
-        h("button", { key: "hd", type: "button", onClick: toggle, style: { display: "block", width: "100%", textAlign: "left", background: "none", border: "none", padding: 0 } },
+        h("button", { key: "hd", type: "button", onClick: function () { if (!isOpen && window.gscV90OpenRec) window.gscV90OpenRec("event", ev, function () { EV_OPEN[ev.id] = true; os[1](os[0] + 1); }); else toggle(); }, style: { display: "block", width: "100%", textAlign: "left", background: "none", border: "none", padding: 0 } },
           row([h("span", { key: "c", style: { color: GOLD, fontWeight: 700, width: 14 } }, isOpen ? "▾" : "▸"),
             h("span", { key: "n", style: { fontWeight: 700, fontSize: 15, color: INK } }, ev.name),
-            h("span", { key: "tag", style: { fontSize: 10, fontWeight: 700, color: GOLD, border: "1px solid " + LINE, borderRadius: 999, padding: "1px 8px", textTransform: "uppercase", letterSpacing: ".05em" } }, "Event")]),
+            h("span", { key: "tag", style: { fontSize: 10, fontWeight: 700, color: GOLD, border: "1px solid " + LINE, borderRadius: 999, padding: "1px 8px", textTransform: "uppercase", letterSpacing: ".05em" } }, "Event"),
+            ev.lastShow ? h("span", { key: "ls", style: { fontSize: 10, fontWeight: 700, color: "#9A7A2E", border: "1px solid #E4CC96", borderRadius: 999, padding: "1px 8px" } }, "Last show") : null]),
           h("div", { style: Object.assign({ marginTop: 2, marginLeft: 22 }, SMALL) }, [[ev.city, ev.state].filter(Boolean).join(", "), evDates(shows), shows.length + " show" + (shows.length === 1 ? "" : "s"), (ev.going || []).length + " going"].filter(Boolean).join(" · "))),
         isOpen ? h("div", { key: "body", style: { marginTop: 8 } },
           ev.weighDate || ev.weighTime ? h("div", { style: { fontSize: 13 } }, h("span", { style: { color: GOLD, fontWeight: 600 } }, "Weigh-in: "), [fmt(ev.weighDate), ev.weighTime].filter(Boolean).join(" at ")) : null,
