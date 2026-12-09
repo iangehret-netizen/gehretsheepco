@@ -63,6 +63,17 @@
       .gx-body .pb-16 { padding-bottom: 24px !important; }
     }
   </style>
+  <!-- v91: phone fixes - page never scrolls sideways, iPhone date boxes stay in their column -->
+  <style id="gx-v91-fit">
+    html, body { overflow-x: clip; max-width: 100%; }
+    #root { overflow-x: clip; }
+    input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"] {
+      -webkit-appearance: none; appearance: none; min-width: 0 !important; max-width: 100% !important;
+      box-sizing: border-box; display: block; min-height: 34px; line-height: 1.25; text-align: left;
+    }
+    input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+    .gx-body .grid > * { min-width: 0; }
+  </style>
   <!-- v77: phone tables fit the screen (pick columns + auto-shrink text), never run off the page -->
   <style id="gx-pin-ends">
 html.gx-fit .gx-body div:has(>table){overflow-x:visible!important}

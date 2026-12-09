@@ -1,4 +1,4 @@
-// Gehret Sheep Co — v90 (Dec 9, 2026)
+// Gehret Sheep Co — v90 (Dec 9, 2026) · v91 phone fixes
 // Loaded after additions.js, before bundle.js. Readable on purpose.
 //
 //   1. Field layout: Settings → Tabs, Columns & Layout gets one card per tab. Each card holds
@@ -707,9 +707,9 @@
   function programTable(u, fmtLine) {
     var t = el("div", "");
     (u.lines || []).forEach(function (l) {
-      var r = el("div", "display:flex;gap:10px;padding:6px 0;border-bottom:1px solid #F3EEE3;");
+      var r = el("div", "display:flex;gap:10px;align-items:flex-end;padding:6px 0;border-bottom:1px solid #F3EEE3;");
       var p = fmtLine(l);
-      r.appendChild(el("div", "flex:1;min-width:0;", '<span style="' + LBL + 'margin-right:6px">' + esc(l.type || "") + "</span>" + esc(p[0])));
+      r.appendChild(el("div", "flex:1;min-width:0;", (l.type ? '<div style="' + LBL + 'margin-bottom:1px">' + esc(l.type) + "</div>" : "") + '<div style="overflow-wrap:anywhere">' + esc(p[0]) + "</div>"));
       r.appendChild(el("div", "flex:0 0 auto;font-weight:700;", esc(p[1])));
       t.appendChild(r);
     });
