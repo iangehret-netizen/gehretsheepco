@@ -294,7 +294,7 @@
     function sortedW(list) { return (list || []).filter(function (w) { return w && w.date && num(w.weight) != null; }).slice().sort(function (a, b) { return a.date.localeCompare(b.date); }); }
     function lastOnOrBefore(ws, d) { var r = null; ws.forEach(function (w) { if (w.date <= d) r = w; }); return r; }
     function weekStats(sheep, weights, ws, we) {
-      var per = {}, adgs = [], total = 0, weighed = 0;
+      var per = {}, adgs = [], total = 0, weighed = 0, gainN = 0, wSum = 0, wN = 0;
       sheep.forEach(function (s) {
         var w = sortedW(weights[s.id]), inWeek = w.filter(function (x) { return x.date >= ws && x.date <= we; });
         var end = lastOnOrBefore(w, we), start = lastOnOrBefore(w, addDays(ws, -1)) || inWeek[0];
@@ -302,13 +302,14 @@
         if (inWeek.length) weighed++;
         if (end && start && end.date > start.date && end.date >= ws) {
           r.gain = num(end.weight) - num(start.weight); r.adg = r.gain / daysBetween(start.date, end.date);
-          total += r.gain; adgs.push(r.adg);
+          total += r.gain; gainN++; adgs.push(r.adg);
         }
+        if (end && num(end.weight) != null) { wSum += num(end.weight); wN++; }
         var prev = lastOnOrBefore(w, addDays(ws, -1));
         inWeek.forEach(function (x) { if (prev && num(x.weight) < num(prev.weight)) r.lost = true; prev = x; });
         per[s.id] = r;
       });
-      return { per: per, weighed: weighed, total: total, avg: adgs.length ? adgs.reduce(function (a, b) { return a + b; }, 0) / adgs.length : null };
+      return { per: per, weighed: weighed, total: total, avgGain: gainN ? total / gainN : null, avgWt: wN ? wSum / wN : null, avg: adgs.length ? adgs.reduce(function (a, b) { return a + b; }, 0) / adgs.length : null };
     }
     function feedDaily(u) {
       if (!u) return null; var lbs = 0, any = false;
@@ -357,11 +358,12 @@
             h("div", { key: "t", style: { flex: 1, textAlign: "center", fontWeight: 700, fontSize: 15 } }, "Week of " + fmt(ws) + " – " + fmt(we)),
             h("span", { key: "b" }, btn("Next week ▶", function () { if (off > 0) setOff(off - 1); }, { disabled: off === 0 }))]),
           off > 0 ? h("div", { style: { textAlign: "center", marginTop: 4 } }, btn("Back to this week", function () { setOff(0); })) : null),
-        !flOn("sl.weekly", "totals") ? null : card("Weights (group totals)", h("div", null,
+        !flOn("sl.weekly", "totals") ? null : card("Weights (averages)", h("div", null,
           row([stat("Lambs weighed", cur.weighed + " of " + sheep.length, arrow(cur.weighed, prv.weighed, 0)),
-            stat("Total gained", f2(cur.total, 1) + " lbs", arrow(cur.total, prv.total, 1)),
+            stat("Avg weight", f2(cur.avgWt, 1) + " lbs", arrow(cur.avgWt, prv.avgWt, 1)),
+            stat("Avg gain per lamb", f2(cur.avgGain, 1) + " lbs", arrow(cur.avgGain, prv.avgGain, 1)),
             stat("Avg daily gain", f2(cur.avg) + " lb", arrow(cur.avg, prv.avg))]),
-          h("div", { style: SMALL }, "Arrows compare with the week before (" + fmtShort(pws) + "–" + fmtShort(pwe) + "): " + prv.weighed + " weighed, " + f2(prv.total, 1) + " lbs, " + f2(prv.avg) + " lb/day."))),
+          h("div", { style: SMALL }, "Arrows compare with the week before (" + fmtShort(pws) + "–" + fmtShort(pwe) + "): " + prv.weighed + " weighed, avg " + f2(prv.avgWt, 1) + " lbs, avg gain " + f2(prv.avgGain, 1) + " lbs, " + f2(prv.avg) + " lb/day."))),
         !flOn("sl.weekly", "attention") ? null : card("Needs Attention (" + flags.length + ")", flags.length ? h("div", null, flags.map(function (f) {
           return h("div", { key: f.s.id, style: { padding: "5px 0", borderBottom: "1px solid #EFEAE0" } }, h("strong", null, f.s.name || "Unnamed"), h("div", { style: { fontSize: 13, color: "#8C4A4A" } }, f.msgs.join(" · ")));
         })) : note("Nothing flagged this week.")),
