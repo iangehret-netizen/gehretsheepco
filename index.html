@@ -63,7 +63,7 @@
       .gx-body .pb-16 { padding-bottom: 24px !important; }
     }
   </style>
-  <!-- v91: phone fixes - page never scrolls sideways, iPhone date boxes stay in their column -->
+  <!-- v92: phone fixes - page never scrolls sideways, iPhone date boxes stay in their column -->
   <style id="gx-v91-fit">
     html, body { overflow-x: clip; max-width: 100%; }
     #root { overflow-x: clip; }
@@ -73,7 +73,7 @@
     }
     input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
     .gx-body .grid > * { min-width: 0; }
-    /* v91: app runs up under the clock/battery: dark top, no white haze */
+    /* v92: app runs up under the clock/battery: dark top, no white haze */
     html, body { background: #1B1B1B; }
     .gx-hdr { padding-top: calc(24px + env(safe-area-inset-top)) !important; }
     @media (max-width: 767px) { .gx-hdr { padding-top: calc(12px + env(safe-area-inset-top)) !important; } }

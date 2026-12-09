@@ -1,4 +1,4 @@
-// Gehret Sheep Co — v90 (Dec 9, 2026) · v91 phone fixes
+// Gehret Sheep Co — v90 (Dec 9, 2026) · v92 phone fixes
 // Loaded after additions.js, before bundle.js. Readable on purpose.
 //
 //   1. Field layout: Settings → Tabs, Columns & Layout gets one card per tab. Each card holds

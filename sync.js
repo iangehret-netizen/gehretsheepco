@@ -106,7 +106,7 @@
     var m = map[state] || map.offline;
     pillEl.textContent = m[0];
     pillEl.style.background = m[1];
-    // v91: "Synced" shows briefly then fades so it never sits on top of buttons
+    // v92: "Synced" shows briefly then fades so it never sits on top of buttons
     clearTimeout(pillEl._fade);
     pillEl.style.opacity = ".9";
     if (state === "synced") pillEl._fade = setTimeout(function () { pillEl.style.opacity = "0"; }, 2500);
