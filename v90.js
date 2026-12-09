@@ -197,8 +197,8 @@
     { id: "sl.results", sec: "sl", tab: "results", tabLabel: "Show Results", label: "Result rows", kind: "card", fields: [["show", "Show", 1, 1], ["lamb", "Lamb", 1], ["showedAs", "Showed As", 1], ["placing", "Placing", 1], ["exhibitor", "Exhibitor", 0]] },
     { id: "sl.weekly", sec: "sl", tab: "weekly", tabLabel: "Weekly Report", label: "Sections", kind: "card", fields: [["totals", "Weights (group totals)", 1], ["attention", "Needs Attention", 1], ["feed", "Feed table", 1], ["exercise", "Exercise table", 1]] },
     { id: "hd.roster", sec: "hd", tab: "roster", tabLabel: "Roster", label: "Herd Roster", kind: "table", colvis: "sheepwrld:colvis:herdroster", fields: [["name", "Name", 1, 1], ["nickname", "Nickname", 0], ["sex", "Sex", 0], ["lEar", "L Ear", 0], ["rEar", "R Ear", 0], ["birthdate", "Birthdate", 0], ["breed", "Breed", 1], ["sire", "Sire", 0], ["dam", "Dam", 0], ["breeder", "Breeder", 0], ["ownedWith", "Owned With", 0], ["born", "Born (x/generation)", 0], ["reared", "Reared (x/generation)", 0], ["notes", "Additional Notes", 0], ["active", "Active", 1, 0, "ACTIVE"]] },
-    { id: "hd.breeding", sec: "hd", tab: "breeding", tabLabel: "Breeding Records", label: "Breeding table", kind: "table", colvis: "sheepwrld:colvis:breeding", fields: [["ewe", "Ewe", 1, 1], ["eweTag", "Tag", 1], ["breedingDate", "Bred", 1], ["via", "Via", 1], ["buck", "Buck", 1], ["buckLineage", "Sire Lineage", 1], ["expLambing", "Exp. Lambing", 1], ["ultrasound", "Ultrasound", 1], ["actualLambing", "Actual Lambing", 1], ["ctt", "CTT", 1], ["bornAlive", "Born Alive", 1], ["males", "M", 1], ["females", "F", 1], ["rebreed", "Re-breed", 1]] },
-    { id: "hd.lambing", sec: "hd", tab: "lambing", tabLabel: "Lambing Records", label: "Lambing table", kind: "table", colvis: "sheepwrld:colvis:lambing", fields: [["tag", "Tag", 1, 1], ["nickname", "Nickname", 1], ["sex", "Sex", 1], ["sire", "Sire", 1], ["dam", "Dam", 1], ["lineage", "Lineage", 1], ["dob", "DOB", 1], ["soldTo", "Sold To", 1], ["price", "Price", 1], ["showedBy", "Showed By", 1], ["notes", "Notes", 1]] }
+    { id: "hd.breeding", sec: "hd", tab: "breeding", tabLabel: "Breeding Records", label: "Breeding table", kind: "table", colvis: "sheepwrld:colvis:breeding", fields: [["ewe", "Ewe", 1, 1], ["eweTag", "Tag", 0], ["breedingDate", "Bred", 0], ["via", "Via", 0], ["buck", "Buck", 1], ["buckLineage", "Sire Lineage", 0], ["expLambing", "Exp. Lambing", 1], ["ultrasound", "Ultrasound", 0], ["actualLambing", "Actual Lambing", 0], ["ctt", "CTT", 0], ["bornAlive", "Born Alive", 0], ["males", "M", 0], ["females", "F", 0], ["rebreed", "Re-breed", 0]] },
+    { id: "hd.lambing", sec: "hd", tab: "lambing", tabLabel: "Lambing Records", label: "Lambing table", kind: "table", colvis: "sheepwrld:colvis:lambing", fields: [["tag", "Tag", 1, 1], ["nickname", "Nickname", 0], ["sex", "Sex", 1], ["sire", "Sire", 1], ["dam", "Dam", 0], ["lineage", "Lineage", 0], ["dob", "DOB", 0], ["soldTo", "Sold To", 1], ["price", "Price", 1], ["showedBy", "Showed By", 0], ["notes", "Notes", 0]] }
   ];
   var SEC_TABS = {
     sl: [["roster", "Roster"], ["weights", "Weights"], ["feeds", "Feeds"], ["exercise", "Exercise"], ["health", "Health Records"], ["calendar", "Show Calendar"], ["results", "Show Results"], ["weekly", "Weekly Report"]],
@@ -234,7 +234,7 @@
       if (f[3]) on = true;
       else if (hide) on = hide.indexOf(id) < 0;
       else if (ph) on = ph.indexOf((f[4] || f[1]).toUpperCase()) >= 0 || ph.indexOf(String(f[1]).toUpperCase()) >= 0;
-      else if (cv && cv[id] !== undefined) on = id === "ownedWith" ? cv[id] === true : cv[id] !== false;
+      else if (cv && Object.keys(cv).some(function (k) { return cv[k] === false; }) && cv[id] !== undefined) on = id === "ownedWith" ? cv[id] === true : cv[id] !== false;
       else on = !!f[2];
       return { id: id, label: names[id] || f[1], orig: f[1], on: on, locked: !!f[3], fixed: !!f[4] };
     });
@@ -1092,9 +1092,11 @@
           h("div", { className: "gx-v90-two" }, g.lambs.map(mini)));
       }));
     }
+    // short product name for the small cards ("Formula Of Champions – X-Factor Show Lamb Feed" → "X-Factor")
     function abbr(p) {
-      p = String(p || "").replace(/^Formula Of Champions\s*[–-]\s*/i, "").replace(/\s*Show Lamb Feed$/i, "");
-      return p.length > 14 ? p.split(/\s+/).map(function (w) { return w[0]; }).join("").toUpperCase().slice(0, 4) : p;
+      p = String(p || "");
+      var parts = p.split(/\s+[–-]\s+/); if (parts.length > 1) p = parts[parts.length - 1];
+      return p.replace(/\s*Show Lamb Feed$/i, "").trim();
     }
     function FeedsViewToggle() {
       useFL();
