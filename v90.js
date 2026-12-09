@@ -814,6 +814,44 @@
   }
   var LABELS = { name: "Name", tag: "Tag", farmTag: "Farm tag", nickname: "Nickname", sex: "Sex", breed: "Breed", sire: "Sire", dam: "Dam", damTag: "Dam tag", dob: "DOB", birthdate: "Birthdate", breeder: "Breeder", ownedWith: "Owned with", soldTo: "Sold to", price: "Price", finalPrice: "Final price", myPrice: "My price", showedBy: "Showed by", lineage: "Lineage", notes: "Notes", ewe: "Ewe", eweTag: "Tag", breedingDate: "Bred", via: "Via", buck: "Buck", buckLineage: "Sire lineage", ultrasound: "Ultrasound", actualLambing: "Actual lambing", bornAlive: "Born alive", males: "Males", females: "Females", lEar: "L ear", rEar: "R ear", date: "Date", year: "Year", lot: "Lot", placing: "Placing", show: "Show", winnings: "Winnings", product: "Product", dose: "Dose", born: "Born", reared: "Reared", status: "Status", owner: "Owner", text: "Note" };
   var SKIP = /^(id|_.*|ts|breedingId|sheepId|showId|eventId|lots|photo|logo|img|image|rows|years|pinned)$/;
+  // v104: Lambing Records → tap a ewe: all her lambs (option 5): summary on top, compact rows by year
+  function babiesView(lambs, herd) {
+    var w = el("div", "margin-top:12px;");
+    var money = function (n) { return "$" + Math.round(n).toLocaleString(); };
+    var priceN = function (p) { var n = parseFloat(String(p || "").replace(/[^0-9.]/g, "")); return isNaN(n) ? null : n; };
+    var ewes = lambs.filter(function (l) { return /^f|ewe/i.test(l.sex || ""); }).length, rams = lambs.filter(function (l) { return /^m|ram/i.test(l.sex || ""); }).length;
+    var pr = lambs.map(function (l) { return l.soldTo || l.price ? priceN(l.price) : null; }).filter(function (n) { return n != null && n > 0; });
+    var sold = lambs.filter(function (l) { return l.soldTo; }).length;
+    var tile = function (lab, big, small) { var t = el("div", "background:#FAF8F3;border:1px solid #EFE7D6;border-radius:10px;padding:8px 10px;min-width:0;"); t.appendChild(el("div", LBL, esc(lab))); var b = el("div", "font-size:20px;font-weight:700;color:" + INK + ";line-height:1.2;", esc(big)); if (small) b.appendChild(el("span", "font-size:12px;font-weight:500;color:" + SOFT + ";margin-left:6px;", esc(small))); t.appendChild(b); return t; };
+    var g = el("div", "display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px;");
+    g.appendChild(tile("Lambs", String(lambs.length), lambs.length ? ewes + "E · " + rams + "R" : ""));
+    g.appendChild(tile("Sold avg", pr.length ? money(pr.reduce(function (a, b) { return a + b; }, 0) / pr.length) : "—", sold ? sold + " sold" : ""));
+    w.appendChild(g);
+    if (!lambs.length) { w.appendChild(el("div", "font-size:13px;color:" + SOFT + ";", "No lambs recorded yet.")); return w; }
+    var inHerd = {}; (herd || []).forEach(function (e) { if (e && e.fromLambId) inHerd[e.fromLambId] = 1; });
+    var nameFirst = window.gscLambNameFirst && window.gscLambNameFirst();
+    var groups = {}; lambs.forEach(function (l) { var y = String(l.dob || "").slice(0, 4) || "No date"; (groups[y] = groups[y] || []).push(l); });
+    Object.keys(groups).sort().reverse().forEach(function (y) {
+      var list = groups[y].slice().sort(function (a, b) { return String(a.dob || "").localeCompare(String(b.dob || "")) || String(a.tag || "").localeCompare(String(b.tag || ""), void 0, { numeric: true }); });
+      var h = el("div", "display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid " + LINE + ";padding:8px 0 3px;margin-top:4px;");
+      h.appendChild(el("div", "font-weight:700;color:#9A7A2E;letter-spacing:.06em;font-size:13px;", esc(y)));
+      h.appendChild(el("div", "font-size:11px;color:" + SOFT + ";", esc(list.length + " lamb" + (list.length === 1 ? "" : "s"))));
+      w.appendChild(h);
+      list.forEach(function (l) {
+        var a = String((nameFirst ? l.nickname : l.tag) || "").trim(), b = String((nameFirst ? l.tag : l.nickname) || "").trim();
+        if (!a) { a = b; b = ""; }
+        var row = el("div", "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #F3EEE3;");
+        var left = el("div", "min-width:0;");
+        left.appendChild(el("span", "font-weight:700;font-size:15px;color:" + INK + ";", esc(a || "—")));
+        if (b) left.appendChild(el("span", "font-size:12px;color:" + SOFT + ";margin-left:6px;", esc(b)));
+        var sx = /^f|ewe/i.test(l.sex || "") ? "E" : /^m|ram/i.test(l.sex || "") ? "R" : "";
+        var st = inHerd[l.id] || l.herdEweId ? "In Herd" : l.price ? (priceN(l.price) ? money(priceN(l.price)) : l.price) : l.soldTo ? "Sold" : "";
+        var right = el("div", "font-size:12px;color:" + SOFT + ";text-align:right;flex:0 1 auto;min-width:0;overflow-wrap:anywhere;", esc([sx, l.sire, st].filter(Boolean).join(" · ")));
+        row.appendChild(left); row.appendChild(right); w.appendChild(row);
+      });
+    });
+    return w;
+  }
   // v103: Herd Roster pop-up — pedigree bracket (option 1): animal | sire, dam | 4 grandparents. Tap any name for the full tree.
   function treeBracket(r) {
     var lv = window.gscTreeLv ? window.gscTreeLv(r.name, 2) : null;
@@ -854,6 +892,11 @@
       var lam = (H.lambing || []).filter(function (x) { return norm(x.dam) === key; }).sort(function (a, b) { return (b.dob || "").localeCompare(a.dob || ""); })[0];
       var br = (H.breeding || []).filter(function (x) { return norm(x.ewe) === key || norm(x.eweTag) === key; }).sort(function (a, b) { return (b.breedingDate || "").localeCompare(a.breedingDate || ""); })[0];
       var res = (H.herdShowResults || []).filter(function (x) { return norm(x.name || x.tag) === key; }).slice(-1)[0];
+      if (curTab() === "lambing" && it.coll === "Herd Roster") {
+        var mine = (H.lambing || []).filter(function (x) { return norm(x.dam) === key; });
+        body = [babiesView(mine, H.herdSheep || [])];
+        return { title: nm, sub: [it.coll, r.breed, r.sex].filter(Boolean).join(" · "), body: body, editLabel: "Open her lambing records" };
+      }
       if (lam || br || res) body.push(section("Most recent"));
       if (br) body.push(foldRow("Bred", fmt(br.breedingDate) + (br.buck ? " to " + br.buck : ""), function (b) { b.appendChild(facts([["Bred", fmt(br.breedingDate)], ["Via", br.via], ["Buck", br.buck], ["Exp. lambing", fmt(br.expLambing)]])); }));
       if (lam) body.push(foldRow("Lamb", (lam.tag || "") + " · " + fmt(lam.dob), function (b) { b.appendChild(facts([["Tag", lam.tag], ["Sex", lam.sex], ["Sire", lam.sire], ["DOB", fmt(lam.dob)], ["Sold to", lam.soldTo], ["Price", lam.price]])); }));
@@ -886,7 +929,7 @@
     try { st = buildPop(hit, idx); } catch (e) { console.error("[GSC v90] pop-up", e); return false; }
     st.list = list; st.pos = pos; st.idx = idx; idx = st.idx;
     var canEdit = !isSM() || ["weights", "feeds", "health"].indexOf(idx[hit.key].type) >= 0;
-    st.buttons = canEdit ? [{ label: st.addLabel ? "Edit / " + st.addLabel : "Edit", fn: function () { closePop(); doEdit(hit, idx); } }] : [];
+    st.buttons = canEdit ? [{ label: st.editLabel || (st.addLabel ? "Edit / " + st.addLabel : "Edit"), fn: function () { closePop(); doEdit(hit, idx); } }] : [];
     showPop(st);
     return true;
   }
