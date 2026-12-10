@@ -512,6 +512,7 @@
       });
       document.body.appendChild(bar);
     }
+    [].forEach.call(bar.children, function (b) { var r = b.getAttribute("data-k"); if (r === "herd" || r === "otherfarms" || r === "showbarn") { var has = !!rootBtn(r) || !document.querySelector(".gx-rootbar"); b.style.display = has ? "" : "none"; } });
     var k = document.documentElement.classList.contains("rd-today") ? "today" : isSettingsTab() ? "settings" : activeRoot();
     [].forEach.call(bar.children, function (b) { b.classList.toggle("on", b.getAttribute("data-k") === k); });
   }
@@ -677,7 +678,7 @@
     var tabs = tabBtns().filter(function (b) { return !b.classList.contains("rd-allbtn"); });
     var curT = tabLabel();
     var h = '<div class="rd-grab"></div><h2 class="rd-sttl">Jump to a section</h2><div class="rd-search">' + icon("search", 18) + '<input type="search" placeholder="Search everything" autocomplete="off" enterkeyhint="search"></div>';
-    var qa = qaOn().filter(function (k) { return QA[k]; });
+    var qa = isSM() ? [] : qaOn().filter(function (k) { return QA[k]; });
     if (qa.length) { h += '<div class="rd-qhead"><span class="rd-grp" style="margin:0">Quick add</span><button type="button" data-qset="1">Edit in Settings</button></div><div class="rd-qa">'; qa.forEach(function (k) { h += '<button type="button" data-qa="' + k + '">+ ' + esc(QA[k].short || QA[k].label) + "</button>"; }); h += "</div>"; }
     h += '<div class="rd-res"></div><div class="rd-tilesbox"><div class="rd-grp">Sections · ' + esc((ROOTS[activeRoot()] || ROOTS.showbarn).label) + '</div><div class="rd-grid">';
     tabs.forEach(function (b, i) { var t = b.textContent.trim(); h += '<button type="button" class="rd-gt' + (t === curT ? " on" : "") + '" data-ti="' + i + '">' + icon(TABICON[t] || "grid", 26) + "<span>" + esc(t) + "</span></button>"; });
@@ -884,7 +885,7 @@
     var close = function () { bd.remove(); sh.remove(); }; pushLayer(close); bd.onclick = function () { closeTop(); };
     var h = '<div class="rd-grab"></div><div class="rd-acts" style="padding:4px 0 6px">';
     var hasEdit = acts.some(function (a) { return /^edit$/i.test(a.label); });
-    if (p.hit && !hasEdit) h += '<button type="button" class="pri" data-x="edit">Edit</button>';
+    if (p.hit && !hasEdit && !isSM()) h += '<button type="button" class="pri" data-x="edit">Edit</button>';
     acts.forEach(function (a, i) { h += '<button type="button" class="' + (/^edit$/i.test(a.label) ? "pri" : /delete|remove/i.test(a.label) ? "del" : "") + '" data-a="' + i + '">' + esc(a.label) + "</button>"; });
     if (p.hit) h += '<button type="button" data-x="details">All details</button>';
     else h += '<button type="button" class="pri" data-x="open">Open in ' + esc(p.kind === "sl" ? "Roster" : (COLL_TAB[p.coll] || "Herd")) + "</button>";
@@ -1020,10 +1021,10 @@
   function showRow(s) { return '<div class="rd-li" style="cursor:default"><div class="t"><b>' + esc(s.name) + "</b><small>" + esc([s.date && /\d{4}-\d/.test(s.date) ? fmtD(s.date) : s.date, s.where].filter(Boolean).join(" · ")) + '</small></div><div class="r" style="color:' + INK + ';font-weight:700">' + esc(s.place || "") + "</div></div>"; }
 
   // taps the app should handle itself (Results: a dam opens her lambs' results)
-  window.gscRdSkip = function (hit, idx, t) { return !isSM() && tabKey() === "hd:results"; };
+  window.gscRdSkip = function (hit, idx, t) { return tabKey() === "hd:results"; };
   // v90 asks first whether a tap should open a profile
   window.gscProfile = function (hit, idx) {
-    if (isSM()) return false;
+
     var exr = hit.el && hit.el.closest ? hit.el.closest(".rd-exrow") : null;
     if (!exr && hit.el && hit.el.querySelector) { var inner = hit.el.querySelectorAll(".rd-exrow"); if (inner.length === 1) exr = inner[0]; }
     if (exr) { var bx = exr.querySelector(".rd-exacts"); if (bx) { exSheet(exr, bx); return true; } }
@@ -1052,9 +1053,9 @@
     var tk = tabKey(), body = document.querySelector(".gx-body"); if (!body) return;
     var idx = null;
     [].forEach.call(body.querySelectorAll("table"), function (t) {
-      var on = SIMPLE_TABS.test(tk) && !isSM() && !t.closest("[data-gsc-noview]");
+      var on = SIMPLE_TABS.test(tk) && !t.closest("[data-gsc-noview]");
       if (t.classList.contains("rd-rowsimple") !== on) t.classList.toggle("rd-rowsimple", on);
-      var full = !on && FULL_TABS.test(tk) && !isSM() && !t.closest("[data-gsc-noview]");
+      var full = !on && FULL_TABS.test(tk) && !t.closest("[data-gsc-noview]");
       if (t.classList.contains("rd-full") !== full) t.classList.toggle("rd-full", full);
       if (full) { fullRows(t); return; }
       if (!on) return;
@@ -1120,7 +1121,7 @@
   }
   // card rows built from divs (Show Results, the Show Calendar list…): tap the row, buttons go in a sheet
   function divRows() {
-    var tk = tabKey(); if (isSM() || !FULL_TABS.test(tk)) return;
+    var tk = tabKey(); if (!FULL_TABS.test(tk)) return;
     var body = document.querySelector(".gx-body"); if (!body) return;
     [].forEach.call(body.querySelectorAll("button"), function (v) {
       if (!/^View$/.test((v.textContent || "").trim()) || v.closest("table,.rd-sheet,#rd-prof,#rd-cal,#rd-wpanel,.rd-exacts,.rd-lacts")) return;
@@ -1281,7 +1282,7 @@
   // ---------- Weights (option 12) ----------
   var wSel = "all";
   function weightsPanel() {
-    if (tabKey() !== "sl:weights" || isSM()) return;
+    if (tabKey() !== "sl:weights") return;
     var body = document.querySelector(".gx-body"); if (!body) return;
     var tabs = body.querySelector(".gx-tabs"); var content = tabs && tabs.nextElementSibling; if (!content) return;
     // mark the old chart + its toggle chips as "classic" (kept, folded away)
@@ -1392,7 +1393,7 @@
   // ---------- Show Calendar timeline (option 13) ----------
   var showPast = false;
   function calendarPanel() {
-    if (tabKey() !== "sl:calendar" || isSM()) return;
+    if (tabKey() !== "sl:calendar") return;
     var body = document.querySelector(".gx-body"); if (!body) return;
     var tabs = body.querySelector(".gx-tabs"); var content = tabs && tabs.nextElementSibling; if (!content) return;
     var p = document.getElementById("rd-cal");
@@ -1456,7 +1457,7 @@
   function settingsHome() {
     var shell = document.querySelector(".gx-body .gx-setshell");
     var de = document.documentElement;
-    if (!shell || !isSettingsTab() || isSM()) { de.classList.remove("rd-sethome", "rd-setpage", "rd-setown"); if (setPage && !shell) setPage = null; return; }
+    if (!shell || !isSettingsTab()) { de.classList.remove("rd-sethome", "rd-setpage", "rd-setown"); if (setPage && !shell) setPage = null; return; }
     if (setPage) { applySetPage(shell); return; }
     de.classList.add("rd-sethome"); de.classList.remove("rd-setpage", "rd-setown");
     var slots = [].slice.call(shell.querySelectorAll(".gx-setslot"));
@@ -1540,7 +1541,7 @@
 
   // ---------- exhibitor rows (option 8): tap the row, actions in a sheet ----------
   function exhibitorRows() {
-    if (tabKey() !== "sl:roster" || isSM()) return;
+    if (tabKey() !== "sl:roster") return;
     var body = document.querySelector(".gx-body"); if (!body) return;
     [].forEach.call(body.querySelectorAll("div[data-gsc-noview]"), function (box) {
       var view = box.querySelector(":scope > button"); if (!view || !/View/.test(view.textContent || "")) return;
@@ -1582,7 +1583,7 @@
   }
   // Lambing "All Lambs" cards: tap the card for her page, buttons move onto the page
   function lambCards() {
-    if (tabKey() !== "hd:lambing" || isSM()) return;
+    if (tabKey() !== "hd:lambing") return;
     var body = document.querySelector(".gx-body"); if (!body) return;
     var idx = null;
     [].forEach.call(body.querySelectorAll("button"), function (b) {
@@ -1641,7 +1642,7 @@
     if (busy) { queued = true; return; } busy = true;
     try {
       if (!document.querySelector(".gx-body")) return;
-      var off = isSM(); document.documentElement.classList.toggle("rd-off", off);
+      var off = false; document.documentElement.classList.toggle("rd-off", off);
       if (off) { document.documentElement.classList.remove("rd-today", "rd-hidesearch", "rd-sethome", "rd-setpage", "rd-noclassic"); return; }
       if (!document.documentElement.classList.contains("rd-hidesearch")) document.documentElement.classList.add("rd-hidesearch");
       var r = activeRoot(); if (r !== "otherfarms") lastSec = r;
