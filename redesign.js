@@ -1190,7 +1190,7 @@
   var YRE = /^(?:Born\s+)?((?:Fall\s+|Spring\s+)?(?:19|20)\d{2})$/i;
   function foldYears() {
     var body = document.querySelector(".gx-body"); if (!body) return;
-    var tk = tabKey(); if (/settings|lambroster/.test(tk)) return;
+    var tk = tabKey(); if (/settings|lambroster|:years$/.test(tk)) return; // v126: Show Lambs Settings (Manage Years rows read "2025")
     var heads = [];
     // table header rows: a single wide cell that reads "Born 2021" / "2026"
     [].forEach.call(body.querySelectorAll("tbody > tr"), function (tr) {
@@ -1534,7 +1534,8 @@
   function markSearches() {
     [].forEach.call(document.querySelectorAll(".gx-body input[placeholder]"), function (i) {
       if (!/^search/i.test(i.getAttribute("placeholder") || "") || i.value) return;
-      var w = i.parentElement && i.parentElement.children.length === 1 ? i.parentElement : i;
+      var pe = i.parentElement, lab = pe && pe.children.length === 2 && pe.lastElementChild === i && !pe.firstElementChild.querySelector("input,select,button,textarea");
+      var w = pe && (pe.children.length === 1 || lab) ? pe : i; // v126: hide the "Search" label with its box
       if (!w.classList.contains("rd-tabsearch")) w.classList.add("rd-tabsearch");
     });
   }
