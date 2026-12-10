@@ -217,6 +217,43 @@
     ".rd-own input[type=checkbox]{width:20px;height:20px;accent-color:" + GOLD + "}",
     ".rd-own input[type=number]{width:80px;font-size:16px;padding:6px 8px;border:1px solid " + LINE + ";border-radius:10px}",
     "html.rd-hidesearch .rd-tabsearch{display:none!important}",
+    "@media (max-width:900px){" +
+      "html .gx-body table.rd-cards,html .gx-body table.rd-cards > tbody{display:block!important;width:100%!important;min-width:0!important;table-layout:auto!important;border:0!important}" +
+      "html .gx-body table.rd-cards > colgroup{display:none!important}" +
+      "html .gx-body table.rd-cards > thead{display:block!important}" +
+      "html .gx-body table.rd-cards > thead > tr{display:flex!important;justify-content:flex-end;border:0!important}" +
+      "html .gx-body table.rd-cards > thead > tr > th{display:none!important}" +
+      "html .gx-body table.rd-cards > thead > tr > th.gx-colbtn{display:block!important;border:0!important;padding:0 0 6px!important;font-size:11px!important}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row{display:flex!important;flex-wrap:wrap;align-items:center;gap:3px 12px;background:#fff;border:1px solid " + LINE + "!important;border-radius:14px;padding:11px 34px 11px 14px;margin:0 0 8px;position:relative;box-sizing:border-box;width:100%}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row.rd-hasmove{padding-left:38px}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row::after{content:'\\203A';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:#C9BFA8;font-size:24px;line-height:1}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td{display:block!important;border:0!important;padding:0!important;width:auto!important;min-width:0!important;max-width:100%;background:none!important;text-align:left!important}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td,html .gx-body table.rd-cards > tbody > tr.rd-card-row > td *{white-space:normal!important;font-size:12.5px!important;line-height:1.3!important}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td:not(.rd-namecell){color:" + SOFT + "}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td:not(.rd-namecell)[data-rd-lab]::before{content:attr(data-rd-lab) ' ';color:" + MUTE + ";font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;font-weight:600}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-namecell{flex:1 1 100%;order:-1}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-namecell > *:first-child,html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-namecell > span:not(.rd-sub):not(.rd-chip):not(.rd-wt){font-size:16.5px!important;font-weight:700!important;color:" + INK + "!important}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-namecell .rd-sub{font-size:12px!important;font-weight:400!important;color:" + MUTE + "!important}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-namecell .rd-chip{font-size:10.5px!important}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-namecell .rd-wt{float:right;font-size:13px!important;font-weight:700!important;color:" + SOFT + "!important;margin-left:8px}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-movecell{position:absolute!important;left:8px;top:50%;transform:translateY(-50%);display:flex!important;flex-direction:column;gap:2px}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-movecell::before{content:none!important}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-emptycell{display:none!important}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.gx-act{display:none!important}" +
+      "html .gx-body table.rd-cards > tbody > tr:not(.rd-card-row){display:block!important;border:0!important}" +
+      "html .gx-body table.rd-cards > tbody > tr:not(.rd-card-row) > td{display:block!important;border:0!important;padding:14px 2px 6px!important;background:none!important}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-yh > td *{font-size:12px!important}" +
+    "}",
+    // exhibitor rows: tap the row, no View / More buttons
+    ".rd-exrow{cursor:pointer;position:relative;padding-right:34px!important}",
+    ".rd-exrow::after{content:'\\203A';position:absolute;right:14px;top:50%;transform:translateY(-50%);color:#C9BFA8;font-size:24px;line-height:1}",
+    ".rd-exacts{display:none!important}",
+    ".rd-lacts{display:none!important}",
+    ".rd-lcard{cursor:pointer;position:relative;padding-right:30px!important}",
+    ".rd-lcard::after{content:'\\203A';position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#C9BFA8;font-size:24px;line-height:1}",
+    ".rd-exhead{cursor:pointer;user-select:none;-webkit-user-select:none}",
+    ".rd-exhead .rd-ycar{display:inline-block;width:16px;color:" + GOLD + ";font-weight:700;transition:transform .15s}",
+    ".rd-exhead.rd-closed .rd-ycar{transform:rotate(-90deg)}",
     "#rd-bar{justify-content:center}#rd-bar button{max-width:150px}",
     "@media (max-width:360px){#rd-bar button{font-size:9.5px;letter-spacing:0;padding:6px 0}#rd-bar button svg{width:22px;height:22px}}",
     "html.rd-off #rd-bar,html.rd-off #rd-back,html.rd-off .rd-allbtn{display:none!important}html.rd-off .gx-rootbar{display:flex!important}html.rd-off body{padding-bottom:0}",
@@ -563,7 +600,7 @@
   }
   function rowActions(el) {
     if (!el) return [];
-    var cells = el.tagName === "TR" ? el.querySelectorAll("td.gx-act button, td:last-child button") : el.querySelectorAll("button");
+    var cells = el.tagName === "TR" ? el.querySelectorAll("td.gx-act button, td:last-child button") : (el.querySelector(".rd-lacts") ? el.querySelectorAll(".rd-lacts button") : el.querySelectorAll("button"));
     var seen = [], out = [];
     [].forEach.call(cells, function (b) {
       if (seen.indexOf(b) >= 0) return; seen.push(b);
@@ -732,6 +769,9 @@
   // v90 asks first whether a tap should open a profile
   window.gscProfile = function (hit, idx) {
     if (isSM()) return false;
+    var exr = hit.el && hit.el.closest ? hit.el.closest(".rd-exrow") : null;
+    if (!exr && hit.el && hit.el.querySelector) { var inner = hit.el.querySelectorAll(".rd-exrow"); if (inner.length === 1) exr = inner[0]; }
+    if (exr) { var bx = exr.querySelector(".rd-exacts"); if (bx) { exSheet(exr, bx); return true; } }
     var it = idx && idx[hit.key]; if (!it) return false;
     var tk = tabKey(), tab = tk.split(":")[1] || "", sec = tk.split(":")[0];
     if (sec === "sl" && tab === "roster" && it.type === "sheep") return openProfile({ kind: "sl", rec: it.rec, year: curYear(), hit: hit, idx: idx });
@@ -760,6 +800,7 @@
         if (tr.querySelector("input,select,textarea")) return;
         var k = rowKey(tr, idx); if (k == null || !idx[k]) return;
         var r = idx[k].rec, cell = nameCell(tr); if (!cell) return;
+        cardRow(t, tr, cell, r, tk);
         var want = r.sire && r.dam ? r.sire + " × " + r.dam : r.sire ? "By " + r.sire : r.dam ? "Out of " + r.dam : "";
         if (tk === "hd:lambing") want = "";
         var sub = cell.querySelector(".rd-sub");
@@ -771,6 +812,34 @@
         else if (chip) chip.remove();
       });
     });
+  }
+  function headLabels(t) {
+    var ths = t.querySelectorAll("thead > tr:last-child > th"), out = [];
+    [].forEach.call(ths, function (th) { var n = +th.getAttribute("colspan") || 1; var l = (th.textContent || "").replace(/\s+/g, " ").trim(); for (var i = 0; i < n; i++) out.push(th.classList.contains("gx-colbtn") ? "" : l); });
+    return out;
+  }
+  function cardRow(t, tr, cell, r, tk) {
+    if (!t.classList.contains("rd-cards")) t.classList.add("rd-cards");
+    if (!tr.classList.contains("rd-card-row")) tr.classList.add("rd-card-row");
+    var labs = t.__rdLabs; if (!labs || t.__rdLabsAt !== t.querySelector("thead")) { labs = t.__rdLabs = headLabels(t); t.__rdLabsAt = t.querySelector("thead"); }
+    var hasMove = false;
+    [].forEach.call(tr.children, function (td, i) {
+      var isName = td === cell, isMove = !!td.querySelector("button[title^='Move']");
+      if (isMove) hasMove = true;
+      if (td.classList.contains("rd-namecell") !== isName) td.classList.toggle("rd-namecell", isName);
+      if (td.classList.contains("rd-movecell") !== isMove) td.classList.toggle("rd-movecell", isMove);
+      var empty = !isName && !isMove && !td.classList.contains("gx-act") && !(td.textContent || "").replace(/[—\-\s]/g, "") && !td.querySelector("button,input,select,img,svg");
+      if (td.classList.contains("rd-emptycell") !== empty) td.classList.toggle("rd-emptycell", empty);
+      var lab = isName || isMove ? "" : (labs[i] || "");
+      if ((td.getAttribute("data-rd-lab") || "") !== lab) { if (lab) td.setAttribute("data-rd-lab", lab); else td.removeAttribute("data-rd-lab"); }
+    });
+    if (tr.classList.contains("rd-hasmove") !== hasMove) tr.classList.toggle("rd-hasmove", hasMove);
+    // latest weight on the right for show lambs (like the mockup)
+    var wt = "";
+    if (tk === "sl:roster") { var l = wts(yearData(), r.id); if (l.length) wt = l[l.length - 1].w + " lb"; }
+    var w = cell.querySelector(".rd-wt");
+    if (wt) { if (!w) { w = mk("span", "rd-wt"); cell.insertBefore(w, cell.firstChild); } if (w.textContent !== wt) w.textContent = wt; }
+    else if (w) w.remove();
   }
   function nameCell(tr) {
     var tds = tr.children;
@@ -1109,6 +1178,88 @@
     });
   }
 
+  // ---------- exhibitor rows (option 8): tap the row, actions in a sheet ----------
+  function exhibitorRows() {
+    if (tabKey() !== "sl:roster" || isSM()) return;
+    var body = document.querySelector(".gx-body"); if (!body) return;
+    [].forEach.call(body.querySelectorAll("div[data-gsc-noview]"), function (box) {
+      var view = box.querySelector(":scope > button"); if (!view || !/View/.test(view.textContent || "")) return;
+      var row = box.parentElement; if (!row || row.closest("table")) return;
+      if (!box.classList.contains("rd-exacts")) box.classList.add("rd-exacts");
+      if (!row.classList.contains("rd-exrow")) {
+        row.classList.add("rd-exrow");
+        row.addEventListener("click", function (e) {
+          if (e.target.closest("button,a,input,select,.rd-exacts")) return;
+          e.preventDefault(); e.stopPropagation(); exSheet(row, box);
+        });
+      }
+    });
+    exFold(body);
+  }
+  function exSheet(row, box) {
+    var leaf = [].filter.call(row.querySelectorAll("*"), function (x) { return !x.childElementCount && (x.textContent || "").trim() && !x.closest(".rd-exacts"); })[0];
+    var name = ((leaf || row).textContent || "").replace(/\s+/g, " ").trim().slice(0, 60);
+    var btns = box.querySelectorAll(":scope > button"), view = btns[0], more = btns[1];
+    var opened = false;
+    if (more) { more.click(); opened = true; }
+    later(function () {
+      var items = [].slice.call(box.querySelectorAll("[role=menuitem]"));
+      var bd = mk("div", "rd-bd"), sh = mk("div", "rd-sheet"); sh.setAttribute("data-gsc-noview", "");
+      var chosen = false;
+      var close = function () { bd.remove(); sh.remove(); if (opened && !chosen && box.querySelector("[role=menu]") && more) more.click(); };
+      pushLayer(close); bd.onclick = function () { closeTop(); };
+      var h = '<div class="rd-grab"></div><div class="rd-grp" style="margin-top:2px">' + esc(name) + '</div><div class="rd-acts" style="padding:4px 0 6px"><button type="button" class="pri" data-i="v">View</button>';
+      items.forEach(function (it, i) { h += '<button type="button" class="' + (/delete|remove/i.test(it.textContent) ? "del" : "") + '" data-i="' + i + '">' + esc(it.textContent.trim()) + "</button>"; });
+      sh.innerHTML = h + "</div>";
+      document.body.appendChild(bd); document.body.appendChild(sh);
+      sh.onclick = function (e) {
+        var b = e.target.closest("[data-i]"); if (!b) return; var i = b.getAttribute("data-i"); chosen = true; closeTop();
+        if (i === "v") { if (opened && box.querySelector("[role=menu]") && more) more.click(); later(function () { view.click(); }, 30); return; }
+        var it = items[+i]; if (it) later(function () { it.click(); }, 30);
+      };
+    }, 40);
+  }
+  // Lambing "All Lambs" cards: tap the card for her page, buttons move onto the page
+  function lambCards() {
+    if (tabKey() !== "hd:lambing" || isSM()) return;
+    var body = document.querySelector(".gx-body"); if (!body) return;
+    var idx = null;
+    [].forEach.call(body.querySelectorAll("button"), function (b) {
+      if (b.closest("table,.rd-sheet,#rd-prof,[data-gsc-noview]") || !/^Edit$/.test((b.textContent || "").trim())) return;
+      var acts = b.parentElement; if (!acts || acts.classList.contains("rd-lacts")) return;
+      if (!idx) idx = window.gscV90Index ? window.gscV90Index() : {};
+      var card = acts, k = null;
+      for (var i = 0; i < 6 && card && card !== body; i++) { k = rowKey(card, idx); if (k != null && idx[k] && idx[k].coll === "Lambing Record") break; card = card.parentElement; k = null; }
+      if (k == null || !card) return;
+      acts.classList.add("rd-lacts"); card.classList.add("rd-lcard");
+      if (!card.__rdTap) {
+        card.__rdTap = 1;
+        card.addEventListener("click", function (e) {
+          if (e.target.closest("button,a,input,select")) return;
+          var ix = window.gscV90Index ? window.gscV90Index() : {}, it = ix[k]; if (!it) return;
+          e.preventDefault(); e.stopPropagation();
+          openProfile({ kind: "hd", coll: it.coll, rec: it.rec, hit: { key: k, el: card }, idx: ix });
+        });
+      }
+    });
+  }
+  // Exhibitors card folds up (starts folded, remembered)
+  function exFold(body) {
+    [].forEach.call(body.querySelectorAll(".gx-card"), function (card) {
+      if (!card.querySelector(".rd-exrow")) return;
+      var head = card.firstElementChild; if (!head) return;
+      var closed = pref("exClosed", true);
+      if (!head.classList.contains("rd-exhead")) {
+        head.classList.add("rd-exhead");
+        var tl = head.querySelector("h1,h2,h3,.gx-h,div,span") || head;
+        var car = mk("span", "rd-ycar", "▾"); tl.insertBefore(car, tl.firstChild);
+        head.addEventListener("click", function (e) { if (e.target.closest("button")) return; setPref("exClosed", !pref("exClosed", true)); exFold(body); });
+      }
+      head.classList.toggle("rd-closed", closed);
+      [].forEach.call(card.children, function (c) { if (c !== head && c.classList.contains("rd-fold-hide") !== closed) c.classList.toggle("rd-fold-hide", closed); });
+    });
+  }
+
   // ---------- main loop ----------
   var busy = false, queued = false;
   function tick() {
@@ -1122,7 +1273,7 @@
       track(); renderBar(); renderBack();
       if (document.documentElement.classList.contains("rd-today")) { var td = document.getElementById("rd-today"), body = document.querySelector(".gx-body"); if (!td || td.nextSibling !== body) renderToday(); }
       allButton(); markSearches();
-      decorateRows(); foldYears();
+      decorateRows(); foldYears(); exhibitorRows(); lambCards();
       weightsPanel(); calendarPanel(); settingsHome();
       if (PROF && !document.getElementById("rd-prof")) PROF = null;
     } catch (e) { if (window.console) console.error("[GSC redesign]", e); }
