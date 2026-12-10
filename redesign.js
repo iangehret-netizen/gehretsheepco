@@ -118,6 +118,9 @@
     "#rd-ptitle h2{font-family:'Playfair Display',Georgia,serif;font-size:27px;font-weight:600;color:" + INK + ";margin:0;line-height:1.15}",
     "#rd-ptitle div{font-size:13px;color:" + SOFT + ";margin-top:3px}",
     "html.rd-off #rd-ptitle{display:none}",
+    "html:not(.rd-off) .gx-body button[style*='background: rgb(27, 27, 27)']:not(.rd-allbtn),html:not(.rd-off) .gx-body button[style*='border-radius: 999px'][style*='background: rgb(247, 239, 221)']{background:" + GOLD + "!important;color:" + INK + "!important;border-color:" + GOLD + "!important}",
+    "html:not(.rd-off) .gx-body button.w-full.text-left:not(.p-3):not(.rd-tile){border:1px solid " + GOLD2 + "!important;border-radius:12px!important;margin-bottom:6px;background-color:#fff}",
+    "html:not(.rd-off) .gx-body button.w-full.text-left:not(.p-3)[style*='background: rgb(250, 248, 243)'][style*='font-weight: 600']{background:#FBF3DF!important;border-color:" + GOLD + "!important}",
     "html.rd-backon #rd-ptitle{display:none}",
     // back bar (option 4 mockup)
     "#rd-back{position:sticky;top:env(safe-area-inset-top);z-index:40;display:flex;align-items:center;gap:10px;background:#fff;border-bottom:1px solid " + GOLD2 + ";box-shadow:0 calc(-1 * env(safe-area-inset-top)) 0 0 " + INK + ";padding:8px 14px;min-height:52px;box-sizing:border-box;max-width:100%;overflow:hidden}",
@@ -506,11 +509,13 @@
   }
   // serif page title above the sub-tabs, like the mockups
   function pageTitle() {
-    var tabs = document.querySelector(".gx-body > .gx-tabs"); if (!tabs) return;
+    var body = document.querySelector(".gx-body"); if (!body) return;
+    var tabs = body.querySelector(":scope > .gx-tabs"), anchor = tabs || body.firstElementChild;
     var pt = document.getElementById("rd-ptitle");
     if (!pt) { pt = mk("div"); pt.id = "rd-ptitle"; }
-    if (pt.nextSibling !== tabs) tabs.parentNode.insertBefore(pt, tabs);
-    var r = activeRoot(), tl = tabLabel(), title = tl || (ROOTS[r] || ROOTS.showbarn).label, sub = "";
+    if (anchor === pt) anchor = pt.nextElementSibling;
+    if (pt.parentNode !== body || pt.nextSibling !== anchor) body.insertBefore(pt, anchor || null);
+    var r = activeRoot(), tl = tabs ? tabLabel() : "", title = tl || (ROOTS[r] || ROOTS.showbarn).label, sub = "";
     if (r === "showbarn") {
       var d = yearData(), n = barnSheep(d).length;
       if (tl === "Roster" || !tl) { title = "Show Lambs"; sub = curYear() + " · " + n + (n === 1 ? " lamb" : " lambs"); }
@@ -520,7 +525,7 @@
       var H = herd(), ew = (H.herdSheep || []).filter(function (x) { return !/ram|buck|wether/i.test(x.sex || ""); }).length, bk = (lsGet("sheepwrld:bucks") || []).length;
       if (tl === "Roster" || !tl) { title = "Herd Roster"; sub = ew + (ew === 1 ? " ewe" : " ewes") + (bk ? " · " + bk + (bk === 1 ? " buck" : " bucks") : "") + " · tap a ewe to open her page"; }
       else sub = "Herd View";
-    } else { title = "Other Farms"; }
+    } else { title = "Other Farms"; sub = "Each farm keeps its own roster, sales, ewes and results"; }
     var html = "<h2>" + esc(title) + "</h2>" + (sub ? "<div>" + esc(sub) + "</div>" : "");
     if (pt.innerHTML !== html) pt.innerHTML = html;
   }
@@ -1460,6 +1465,7 @@
       }
     });
     exFold(body);
+    rosterFold(body);
   }
   function exSheet(row, box) {
     var leaf = [].filter.call(row.querySelectorAll("*"), function (x) { return !x.childElementCount && (x.textContent || "").trim() && !x.closest(".rd-exacts"); })[0];
@@ -1509,6 +1515,20 @@
     });
   }
   // Exhibitors card folds up (starts folded, remembered)
+  function rosterFold(body) {
+    if (tabKey() !== "sl:roster") return;
+    var t = body.querySelector("table.rd-cards"), card = t && t.closest(".gx-card"); if (!card) return;
+    var head = card.firstElementChild; if (!head || head.contains(t)) return;
+    var closed = pref("slRosterClosed", false);
+    if (!head.classList.contains("rd-exhead")) {
+      head.classList.add("rd-exhead");
+      var tl = head.querySelector("h1,h2,h3,.gx-h,div,span") || head;
+      tl.insertBefore(mk("span", "rd-ycar", "▾"), tl.firstChild);
+      head.addEventListener("click", function (e) { if (e.target.closest("button")) return; setPref("slRosterClosed", !pref("slRosterClosed", false)); rosterFold(body); });
+    }
+    if (head.classList.contains("rd-closed") !== closed) head.classList.toggle("rd-closed", closed);
+    [].forEach.call(card.children, function (c) { if (c !== head && c.classList.contains("rd-fold-hide") !== closed) c.classList.toggle("rd-fold-hide", closed); });
+  }
   function exFold(body) {
     [].forEach.call(body.querySelectorAll(".gx-card"), function (card) {
       if (!card.querySelector(".rd-exrow")) return;
