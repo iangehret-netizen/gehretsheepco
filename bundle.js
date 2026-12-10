@@ -344,7 +344,7 @@ function gxLRCard(r,d,ew,rbab,p,setEdit,del){var lay=[];try{lay=window.gscFL.lay
     sire:function(l){return ofKV(l,r.sire&&gxSireLink(r.sire))},dam:function(l){return ofKV(l,damTxt)},dob:function(l){return ofKV(l,r.dob)},winnings:function(l){return ofKV(l,r.winnings)},soldTo:function(l){return ofKV(l,r.soldTo)},myNotes:function(l){return ofKV(l,r.myNotes)},
     notes:function(){return r.notes?gxE("div",{className:"text-xs mt-1",style:{color:"#555",whiteSpace:"pre-wrap"}},r.notes):null},showmen:function(){return ofChips(r.showmen)}};
   var body=lay.filter(function(f){return f.on&&mk[f.id]}).map(function(f){var x=mk[f.id](f.label);return x?gxE(gxF,{key:f.id},x):null});
-  return ofCard(r.id,[gxE("div",{key:"h",className:"flex items-start justify-between gap-2"},gxE("div",null,ofBig((r.farmTag?"Tag "+r.farmTag:"No farm tag")+(r.nickname?" “"+r.nickname+"”":""))),gxE("div",{className:"flex gap-1"},gxBtn("Copy",function(){gxClipCopy(r,"Lamb Roster")}),gxBtn("Edit",function(){setEdit(r)}),gxBtn("✕",function(){del(r)},{danger:!0,title:"Delete"}))),
+  return ofCard(r.id,[gxLRHead(r),gxLRPill([["Copy",function(){gxClipCopy(r,"Lamb Roster")}],["View",null],["Edit",function(){setEdit(r)},"edit"],["\u2715",function(){del(r)},"del"]]),
     gxE("div",{key:"b",className:"mt-1 space-y-0.5"},body)])}
 /* ---- v109: a lamb counts as "Shown" if any Show Lambs year has her (linked, or same tag / name) ---- */
 var gxShownC={t:0,m:null};
@@ -353,6 +353,16 @@ function gxShownMap(){if(gxShownC.m&&Date.now()-gxShownC.t<3000)return gxShownC.
     (dd.sheep||[]).forEach(function(s){if(!s)return;var rec={yr:mm[1],name:s.name||s.lEar||s.rEar||""};if(s.herdLambId&&!m.byId[s.herdLambId])m.byId[s.herdLambId]=rec;[s.lEar,s.rEar,s.name].forEach(function(v){var n=gxNorm(v);if(n&&n.length>=3&&!m.byKey[n])m.byKey[n]=rec})})}}catch(e){}
   gxShownC={t:Date.now(),m:m};return m}
 function gxShownFor(u){if(!u)return null;var m=gxShownMap();if(m.byId[u.id])return m.byId[u.id];var t=gxNorm(u.tag);if(t&&m.byKey[t])return m.byKey[t];return null}
+/* ---- v110: Lamb Roster card: centered title (first big/bold, second grey per Tag/Name setting) + one segmented action pill ---- */
+function gxLRHead(r){var nf=window.gscLambNameFirst&&window.gscLambNameFirst(),t=String(r.farmTag||"").trim(),n=String(r.nickname||"").trim(),a=nf?n:t,b=nf?t:n;if(!a){a=b;b=""}
+  return gxE("div",{key:"h",style:{textAlign:"center",margin:"2px 0 8px"}},
+    gxE("span",{style:{fontSize:20,fontWeight:700,color:"#1B1B1B",lineHeight:1.2,overflowWrap:"anywhere"}},a||"No tag or name"),
+    b?gxE("span",{style:{fontSize:14,fontWeight:500,color:"#8A8270",marginLeft:8,overflowWrap:"anywhere"}},b):null)}
+function gxLRPill(items){var seg=function(last,danger){return{padding:"5px 12px",fontSize:12.5,fontWeight:600,color:danger?"#8C4A4A":"#9A7A2E",background:"#fff",border:0,borderRight:last?0:"1px solid #E4CC96",whiteSpace:"nowrap",display:"inline-flex",alignItems:"center"}};
+  return gxE("div",{key:"pill",style:{display:"flex",justifyContent:"center",marginBottom:8}},
+    gxE("div",{"data-gsc-noview":"1",style:{display:"inline-flex",border:"1px solid #D9C089",borderRadius:999,overflow:"hidden",background:"#fff"}},
+      items.map(function(it,i){var last=i===items.length-1;return gxE("button",{key:it[0],type:"button","data-gx-act":it[2]||"",title:it[2]==="del"?"Delete":it[0],style:seg(last,it[2]==="del"),
+        onClick:it[1]||function(e){var eb=e.currentTarget.parentNode.querySelector('[data-gx-act="edit"]');if(eb&&window.gscOpenView)window.gscOpenView(eb)}},it[0])})))}
 function gxBrand(){return String(document.title||"Sheep Records").replace(/\s+(Demo|TEST)$/i,"")}
 function gxNorm(s){return String(s==null?"":s).trim().toLowerCase()}
 function gxYear(d){var m=/^(\d{4})/.exec(d||"");return m?m[1]:""}
@@ -1015,10 +1025,30 @@ function GxHerdHost(p){
 }
 function GxLinkedRes(p){var l=p.linked.filter(function(r){return r.lambId===p.lambId});if(!l.length)return null;return gxE("div",{className:"mt-2 space-y-1"},l.map(function(r){return gxE("div",{key:r.id,className:"flex items-center justify-between text-xs px-2 py-1.5",style:{background:"#FFFFFF",border:"1px dashed "+He,borderRadius:"10px"}},gxE("span",{style:{color:"#555"}},r.showName+(r.showedAs?" \u00b7 "+r.showedAs:"")+" ",gxE("span",{className:"text-neutral-400"},"\u00b7 from Show Lambs "+r.linkedYear)),r.placing&&gxE("span",{style:gxPlaceStyle(r.placing)},r.placing))}))}
 function GxSirePicker(p){
-  var sires=Array.from(new Set((p.lambing||[]).map(function(l){return l.sire}).filter(Boolean))).sort();
-  var v=ge.useState(""),s=v[0],setS=v[1];if(!sires.length)return null;
-  return gxE("div",{className:"flex items-end gap-2 mb-4 flex-wrap"},gxE(Fe,{label:"Sire record PDF",className:"flex-1",},gxE(Vn,{value:s,onChange:function(e){setS(e.target.value)},options:[""].concat(sires)})),gxE(tt,{variant:"outline",disabled:!s,onClick:function(){if(!s)return;var herdAll=(p.herdSheep||[]).concat(p.sold||[]);var ram=herdAll.find(function(x){return gxNorm(x.name)===gxNorm(s)})||{name:s,sex:"Ram",sire:"",dam:""};gxAnimalPdf(Object.assign({},ram,{sex:"Ram"}),{herdAll:herdAll,breeding:p.breeding,lambing:p.lambing,herdResults:p.herdResults,linked:p.linked})}},"Sire PDF"))
+  var lam=p.lambing||[],herdAll=(p.herdSheep||[]).concat(p.sold||[]);
+  var sires=Array.from(new Set(lam.map(function(l){return l.sire}).filter(Boolean))).sort();
+  var dams=Array.from(new Set(lam.map(function(l){return l.dam}).filter(Boolean).concat(herdAll.filter(function(x){return x.sex==="Ewe"}).map(function(x){return x.name}).filter(Boolean)))).sort();
+  var damBreed=function(dm){var k=gxNorm(dm),e=herdAll.filter(function(x){return gxNorm(x.name)===k})[0];return e&&e.breed||""};
+  var lBreed=function(l){return l.breed||damBreed(l.dam)||""};
+  var breeds=Array.from(new Set(lam.map(lBreed).filter(Boolean))).sort();
+  var m=ge.useState("Sire"),mode=m[0],setMode=m[1],v=ge.useState(""),s=v[0],setS=v[1];
+  if(!sires.length&&!dams.length)return null;
+  var opts=mode==="Sire"?sires:mode==="Ewe"?dams:breeds;
+  var ctx={herdAll:herdAll,breeding:p.breeding,lambing:lam,herdResults:p.herdResults,linked:p.linked};
+  function go(){if(!s)return;
+    if(mode==="Sire"){var ram=herdAll.find(function(x){return gxNorm(x.name)===gxNorm(s)})||{name:s,sex:"Ram",sire:"",dam:""};gxAnimalPdf(Object.assign({},ram,{sex:"Ram"}),ctx);return}
+    if(mode==="Ewe"){var ew=herdAll.find(function(x){return gxNorm(x.name)===gxNorm(s)})||{name:s,sex:"Ewe",sire:"",dam:""};gxAnimalPdf(Object.assign({},ew,{sex:"Ewe"}),ctx);return}
+    var off=lam.filter(function(l){return gxNorm(lBreed(l))===gxNorm(s)}).sort(function(a,b){return String(b.dob||"").localeCompare(String(a.dob||""))});
+    var rs=gxHerdResultsFor(off,p.herdResults,p.linked),sold=off.filter(function(l){return l.soldTo||l.price});
+    var blocks=[{heading:"Lambs ("+off.length+")",headers:["Tag","Sex","Sire","Dam","Born","Sold To / Shown By"],widths:[60,40,70,70,55,120],bold:[0],rows:off.map(function(l){return[l.tag||l.nickname,l.sex,l.sire,l.dam,gxFmt(l.dob),[l.soldTo,l.showedBy].filter(Boolean).join(" / ")]})},
+      {heading:"Placings",headers:["Lamb","Show","Showed As","Placing"],widths:[60,140,90,120],bold:[0],rows:rs.map(function(r){return[r.lamb.tag||r.lamb.nickname,r.showName,r.showedAs,r.placing]})}];
+    gxPdf(s+" — Breed Record",[off.length+" lambs",sold.length+" sold",rs.length+" placings"].join(" · "),blocks,gxBrand()+" - "+s+" breed record")}
+  return gxE("div",{className:"flex items-end gap-2 mb-4 flex-wrap"},
+    gxE("div",{style:{width:110}},gxE(Fe,{label:"Results PDF"},gxE(Vn,{value:mode,onChange:function(e){setMode(e.target.value);setS("")},options:["Sire","Ewe","Breed"]}))),
+    gxE(Fe,{label:mode,className:"flex-1"},gxE(Vn,{value:s,onChange:function(e){setS(e.target.value)},options:[""].concat(opts)})),
+    gxE(tt,{variant:"outline",disabled:!s,onClick:go},mode+" PDF"))
 }
+
 
 /* ---------- Herd: Health tab ---------- */
 function GxHerdHealth(p){
