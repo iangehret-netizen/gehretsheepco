@@ -6,7 +6,7 @@
   if (window.__gscRedesign) return; window.__gscRedesign = true;
 
   // ---------- colors / helpers ----------
-  var INK = "#1B1B1B", GOLD = "#B8963F", GOLD2 = "#E4CC96", GOLDD = "#9A7A2E", CREAM = "#FAF8F3", LINE = "#E4CC96", SOFT = "#6B6457", MUTE = "#A39C8C";
+  var INK = "#1B1B1B", GOLD = "#B8963F", GOLD2 = "#E4CC96", GOLDD = "#9A7A2E", CREAM = "#FAF8F3", CREAM2 = "#F3EEE3", LINE = "#E4CC96", SOFT = "#6B6457", MUTE = "#A39C8C";
   var PAL = ["#E53935", "#1E88E5", "#43A047", "#FB8C00", "#8E24AA", "#00ACC1"];
   var SHEEP = "M544,20 L538,15 L526,11 L462,9 L456,11 L441,26 L438,26 L416,15 L408,16 L402,19 L401,26 L404,35 L414,45 L420,48 L437,51 L442,56 L443,60 L440,99 L435,131 L430,142 L420,150 L338,162 L157,180 L143,185 L133,199 L112,238 L101,263 L99,276 L100,317 L97,325 L86,338 L51,362 L38,376 L31,403 L18,474 L18,483 L21,489 L42,505 L63,517 L88,517 L103,515 L111,510 L115,492 L122,419 L127,396 L133,384 L184,324 L194,315 L202,316 L241,337 L254,340 L264,340 L269,344 L273,344 L408,300 L417,299 L420,302 L422,309 L422,461 L427,474 L434,480 L441,483 L462,486 L471,493 L482,497 L498,497 L509,494 L511,490 L494,299 L495,276 L499,267 L507,257 L510,235 L510,204 L502,150 L499,85 L503,77 L546,38 L547,26Z";
   function sheepSvg(sz) { return '<svg viewBox="-20 -20 616 572" width="' + (sz || 24) + '" height="' + (sz || 24) + '" fill="currentColor" aria-hidden="true"><path d="' + SHEEP + '"/></svg>'; }
@@ -93,19 +93,47 @@
     "#rd-bar button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}",
     "#rd-bar button.on{color:" + GOLD2 + ";background:#3A3427}",
     // back bar
-    "#rd-back{position:sticky;top:env(safe-area-inset-top);z-index:40;display:flex;align-items:center;gap:6px;background:#1B1B1B;border-bottom:1px solid #2E2A22;box-shadow:0 calc(-1 * env(safe-area-inset-top)) 0 0 #1B1B1B;padding:8px 14px;margin:0;min-height:44px;box-sizing:border-box;max-width:100%;overflow:hidden}",
-    "#rd-back button.rd-bk{background:none;border:0;color:" + GOLD2 + ";font-size:26px;line-height:1;padding:0 6px 2px 0;cursor:pointer;flex-shrink:0}",
-    "#rd-back .rd-path{min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:#8F8A7E}",
-    "#rd-back .rd-path b{color:#FFFFFF;font-weight:700;font-size:15px}",
-    "#rd-back .rd-path i{font-style:normal;margin:0 5px;color:#5E584C}",
+    // ===== mockup theme: cream page, compact dark header, pill tabs, serif page titles =====
+    "html:not(.rd-off),html:not(.rd-off) body{background:" + CREAM + "!important}",
+    "html:not(.rd-off) #root > div.min-h-screen{background:" + CREAM + "!important}",
+    "html:not(.rd-off) .gx-hdr{background:" + INK + ";box-shadow:0 0 0 100vmax " + INK + ";clip-path:inset(0 -100vmax);padding-bottom:14px!important;max-width:none!important}",
+    "html:not(.rd-off) .gx-hdr > .flex.items-start{max-width:72rem;margin:0 auto;gap:10px!important}",
+    "html:not(.rd-off) .gx-hdr .text-xs.uppercase{display:none!important}",
+    "html:not(.rd-off) .gx-hdr h1{font-size:22px!important;line-height:1.2!important}",
+    "html:not(.rd-off) .gx-hdr h1 img{height:34px!important;margin-right:10px!important}",
+    "html:not(.rd-off) .gx-hdr select,html:not(.rd-off) .gx-hdr button{min-height:36px!important;border-radius:999px!important;font-size:14px!important;padding-top:6px!important;padding-bottom:6px!important}",
+    "html:not(.rd-off) .gx-hdr select{padding-left:14px!important}",
+    "html:not(.rd-off) .gx-body{padding-top:14px!important}",
+    "html:not(.rd-off) .gx-body > .gx-tabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:6px!important;margin-bottom:14px!important;padding-bottom:2px}",
+    "html:not(.rd-off) .gx-body > .gx-tabs::-webkit-scrollbar{display:none}",
+    "html:not(.rd-off) .gx-body > .gx-tabs > button{flex-shrink:0;min-height:34px!important;padding:6px 14px!important;border-radius:999px!important;background:#fff!important;border:1px solid " + GOLD2 + "!important;color:" + GOLDD + "!important;font-size:13.5px!important;font-weight:600!important;box-shadow:none!important;white-space:nowrap}",
+    "html:not(.rd-off) .gx-body > .gx-tabs > button[style*='background: rgb(27, 27, 27)']{background:" + GOLD + "!important;border-color:" + GOLD + "!important;color:" + INK + "!important}",
+    "html:not(.rd-off) .gx-body > .gx-tabs > button.rd-allbtn{background:" + INK + "!important;color:" + GOLD2 + "!important;border-color:" + INK + "!important}",
+    "#rd-ptitle{margin:0 0 10px}",
+    "#rd-ptitle h2{font-family:'Playfair Display',Georgia,serif;font-size:27px;font-weight:600;color:" + INK + ";margin:0;line-height:1.15}",
+    "#rd-ptitle div{font-size:13px;color:" + SOFT + ";margin-top:3px}",
+    "html.rd-off #rd-ptitle{display:none}",
+    "html.rd-backon #rd-ptitle{display:none}",
+    // back bar (option 4 mockup)
+    "#rd-back{position:sticky;top:env(safe-area-inset-top);z-index:40;display:flex;align-items:center;gap:10px;background:#fff;border-bottom:1px solid " + GOLD2 + ";box-shadow:0 calc(-1 * env(safe-area-inset-top)) 0 0 " + INK + ";padding:8px 14px;min-height:52px;box-sizing:border-box;max-width:100%;overflow:hidden}",
+    "#rd-back.rd-hide{display:none}",
+    "#rd-back button.rd-bk{flex-shrink:0;width:32px;height:32px;border-radius:50%;background:" + CREAM2 + ";border:0;color:" + GOLDD + ";font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0 0 2px;cursor:pointer}",
+    "#rd-back .rd-path{min-width:0;flex:1;overflow:hidden}",
+    "#rd-back .rd-path small{display:block;font-size:11.5px;color:" + MUTE + ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    "#rd-back .rd-path b{display:block;font-size:16px;font-weight:700;color:" + INK + ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     "html.rd-today .gx-body{display:none!important}",
     "#rd-today{background:" + CREAM + ";padding:14px max(16px, calc((100% - 72rem) / 2 + 16px)) 28px;box-sizing:border-box;min-height:70vh}",
     "html:not(.rd-today) #rd-today{display:none!important}",
+    ".rd-tday{font-size:13px;color:" + SOFT + "}",
+    ".rd-ttl{font-family:'Playfair Display',Georgia,serif;font-size:27px;font-weight:600;color:" + INK + ";margin:0 0 12px;line-height:1.15}",
+    "#rd-today .rd-card{background:none;border:0;padding:0}",
+    "#rd-today .rd-card .rd-li{background:#fff;border:1px solid " + LINE + "!important;border-radius:14px;padding:10px 14px;margin-bottom:8px}",
+    "#rd-today .rd-card .rd-li .rd-dot{display:none}",
     // tiles
     ".rd-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}",
     ".rd-tile{background:#fff;border:1px solid " + LINE + ";border-radius:16px;padding:12px 13px;min-width:0;text-align:left;cursor:pointer;font:inherit;color:" + INK + "}",
     ".rd-tile .k{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:" + GOLDD + ";font-weight:700}",
-    ".rd-tile .v{font-family:'Playfair Display',serif;font-size:26px;font-weight:600;line-height:1.15;margin-top:4px;overflow-wrap:anywhere}",
+    ".rd-tile .v{font-size:23px;font-weight:700;line-height:1.15;margin-top:4px;overflow-wrap:anywhere;color:" + INK + "}",
     ".rd-tile .s{font-size:12px;color:" + SOFT + ";margin-top:2px;overflow-wrap:anywhere}",
     ".rd-h{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:" + GOLDD + ";font-weight:700;margin:18px 2px 8px}",
     ".rd-card{background:#fff;border:1px solid " + LINE + ";border-radius:16px;padding:4px 14px;box-sizing:border-box;max-width:100%}",
@@ -116,6 +144,8 @@
     ".rd-li .t small{display:block;font-size:12px;color:" + SOFT + ";overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
     ".rd-li .r{font-size:12px;color:" + MUTE + ";flex-shrink:0;text-align:right}",
     ".rd-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}",
+    ".rd-res .rd-li{padding-right:20px;position:relative}",
+    ".rd-res .rd-li::after{content:'\\203A';position:absolute;right:2px;top:50%;transform:translateY(-50%);color:#C9BFA8;font-size:20px}",
     ".rd-empty{font-size:13px;color:" + MUTE + ";padding:14px 2px;text-align:center}",
     // all-grid button in the sub-tab row
     ".gx-tabs > button.rd-allbtn{display:inline-flex;align-items:center;gap:6px;background:" + INK + ";color:" + GOLD2 + ";border:1px solid " + GOLD + ";border-radius:10px;font-weight:700;flex-shrink:0}",
@@ -130,25 +160,36 @@
     ".rd-gt{background:#fff;border:1px solid " + LINE + ";border-radius:14px;padding:13px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;font:600 12px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:" + INK + ";min-width:0;cursor:pointer;text-align:center}",
     ".rd-gt svg{color:" + GOLD + "}",
     ".rd-gt span{max-width:100%;overflow-wrap:anywhere}",
-    ".rd-gt.on{background:#3A3427;color:" + GOLD2 + ";border-color:#3A3427}",
-    ".rd-qa{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}",
+    ".rd-gt.on{background:" + GOLD + ";color:" + INK + ";border-color:" + GOLD + "}",
+    ".rd-gt.on svg{color:" + INK + "}",
+    ".rd-qa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}",
+    ".rd-sttl{font-family:'Playfair Display',Georgia,serif;font-size:22px;font-weight:600;color:" + INK + ";margin:2px 2px 10px}",
+    ".rd-qhead{display:flex;justify-content:space-between;align-items:center;margin:14px 2px 6px}",
+    ".rd-qhead button{background:none;border:0;color:" + GOLDD + ";font-size:12.5px;font-weight:600;padding:0}",
     ".rd-qa::-webkit-scrollbar{display:none}",
-    ".rd-qa button{flex-shrink:0;display:inline-flex;align-items:center;gap:6px;background:linear-gradient(180deg," + GOLD2 + "," + GOLD + ");color:" + INK + ";border:0;border-radius:999px;padding:9px 14px;font-weight:700;font-size:13.5px}",
+    ".rd-qa button{display:flex;align-items:center;justify-content:center;background:" + GOLD + ";color:" + INK + ";border:0;border-radius:12px;padding:12px 4px;font-weight:700;font-size:14px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".rd-qa button svg{width:16px;height:16px}",
     ".rd-grp{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:" + GOLDD + ";font-weight:700;margin:14px 2px 6px}",
     // profile
     "#rd-prof{position:fixed;inset:0;z-index:9990;background:" + CREAM + ";overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(30px + env(safe-area-inset-bottom))}",
-    "#rd-prof .rd-ph{background:" + INK + ";color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 16px}",
-    "#rd-prof .rd-ph .bk{display:flex;align-items:center;gap:6px;color:" + GOLD2 + ";font-size:13px;min-width:0}",
-    "#rd-prof .rd-ph .bk button{background:none;border:0;color:" + GOLD2 + ";font-size:26px;line-height:1;padding:0 6px 2px 0}",
-    "#rd-prof .rd-ph .bk span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}",
-    "#rd-prof .rd-nm{font-family:'Playfair Display',serif;font-size:28px;font-weight:600;margin-top:10px;line-height:1.15;overflow-wrap:anywhere}",
-    "#rd-prof .rd-meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:13px;color:#CFC6B2}",
-    "#rd-prof .rd-meta b{color:" + GOLD2 + ";font-weight:600}",
-    ".rd-ptabs{display:flex;gap:6px;overflow-x:auto;padding:12px 16px 4px;scrollbar-width:none;position:sticky;top:0;background:" + CREAM + ";z-index:2}",
-    ".rd-ptabs::-webkit-scrollbar{display:none}",
-    ".rd-ptabs button{flex-shrink:0;border:1px solid #DDD8CC;background:#fff;color:#555;border-radius:999px;padding:7px 14px;font-size:13.5px;font-weight:600}",
-    ".rd-ptabs button.on{background:" + INK + ";color:" + GOLD2 + ";border-color:" + GOLD + "}",
+    "#rd-prof .rd-ph{background:" + INK + ";color:#fff;padding:calc(8px + env(safe-area-inset-top)) 12px 0;text-align:center;position:sticky;top:0;z-index:3}",
+    "#rd-prof .rd-ptop{display:flex;justify-content:space-between;align-items:center;min-height:36px}",
+    "#rd-prof .rd-ptop button{background:none;border:0;color:" + GOLD2 + ";font-size:28px;line-height:1;padding:2px 10px;min-width:44px;min-height:36px;cursor:pointer}",
+    "#rd-prof .rd-ptop button.dots{font-size:22px;letter-spacing:2px;font-weight:700}",
+    "#rd-prof .rd-nm{font-family:'Playfair Display',Georgia,serif;font-size:34px;font-weight:600;line-height:1.1;margin:2px 8px 0;overflow-wrap:anywhere}",
+    "#rd-prof .rd-tag{color:" + GOLD2 + ";font-size:15px;letter-spacing:.03em;margin-top:6px;overflow-wrap:anywhere}",
+    "#rd-prof .rd-pchips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 6px 4px}",
+    "#rd-prof .rd-pchips span{border:1px solid #8C7440;color:" + GOLD2 + ";border-radius:999px;padding:4px 13px;font-size:13px;max-width:100%;overflow-wrap:anywhere}",
+    "#rd-prof .rd-ptabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin:8px -12px 0;padding:0 8px;justify-content:flex-start}",
+    "#rd-prof .rd-ptabs::-webkit-scrollbar{display:none}",
+    "#rd-prof .rd-ptabs button{flex-shrink:0;background:none;border:0;border-bottom:3px solid transparent;color:#8F8A7E;padding:10px 9px 9px;font-size:15px;font-weight:600;cursor:pointer}",
+    "#rd-prof .rd-ptabs button.on{color:" + GOLD2 + ";border-bottom-color:" + GOLD + "}",
+    "@media (min-width:480px){#rd-prof .rd-ptabs{justify-content:center}}",
+    ".rd-pcard{display:block;width:100%;text-align:left;background:#fff;border:1px solid " + LINE + ";border-radius:16px;padding:12px 14px;margin-top:10px;box-sizing:border-box;position:relative;font:inherit;color:" + INK + "}",
+    ".rd-pcard .k{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:" + GOLDD + ";font-weight:700}",
+    ".rd-pcard .v{font-size:16.5px;font-weight:700;margin-top:4px;overflow-wrap:anywhere;padding-right:16px}",
+    ".rd-pcard .s{font-size:13px;color:" + SOFT + ";margin-top:2px;overflow-wrap:anywhere;padding-right:16px}",
+    ".rd-pcard.go::after{content:'\\203A';position:absolute;right:14px;top:50%;transform:translateY(-50%);color:#C9BFA8;font-size:22px}",
     ".rd-pbody{padding:6px 16px 10px;max-width:720px;margin:0 auto;box-sizing:border-box}",
     ".rd-acts{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 0;max-width:720px;margin:0 auto;box-sizing:border-box}",
     ".rd-acts button{border:1px solid #D9C089;background:#fff;color:" + GOLDD + ";border-radius:999px;padding:8px 15px;font-weight:700;font-size:13.5px;display:inline-flex;align-items:center;gap:6px}",
@@ -167,6 +208,12 @@
     // fold-up years (option 10)
     ".rd-fold-hide{display:none!important}",
     ".rd-yh{cursor:pointer;user-select:none;-webkit-user-select:none}",
+    ".rd-yhbox{display:flex!important;align-items:center;gap:8px;border-radius:12px;padding:10px 12px!important;background:" + INK + ";color:" + GOLD2 + "!important;margin:4px 0 8px;border:1px solid " + INK + "}",
+    ".rd-yh.rd-closed .rd-yhbox,.rd-yhbox.rd-closed{background:#fff;color:" + INK + "!important;border-color:" + GOLD2 + "}",
+    ".rd-yhbox,.rd-yhbox *{text-transform:none!important;letter-spacing:0!important}",
+    ".rd-yhbox{font-family:'Playfair Display',Georgia,serif!important;font-size:17px!important;font-weight:600!important}",
+    ".rd-yhbox .rd-ycount{flex:1;text-align:right;color:inherit!important;opacity:.85;font:500 12px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif!important;margin:0}",
+    ".rd-yhbox .rd-ycar{order:9;width:auto;font-family:sans-serif}",
     ".rd-yh .rd-ycar{display:inline-block;width:14px;color:" + GOLD + ";font-weight:700;transition:transform .15s}",
     ".rd-yh.rd-closed .rd-ycar{transform:rotate(-90deg)}",
     ".rd-ycount{font-weight:500;color:" + MUTE + ";text-transform:none;letter-spacing:0;margin-left:6px;font-size:11.5px}",
@@ -174,27 +221,44 @@
     ".rd-foldbar button{border:1px solid #DDD8CC;background:#fff;color:" + SOFT + ";border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600}",
     // weights + calendar cards
     ".rd-wcard{background:#fff;border:1px solid " + LINE + ";border-radius:16px;padding:14px;margin-bottom:16px;box-sizing:border-box;max-width:100%;overflow:hidden}",
+    "#rd-wpanel,#rd-cal{background:none;border:0;padding:0}",
+    ".rd-chartcard{background:#fff;border:1px solid " + LINE + ";border-radius:14px;padding:12px;margin-top:4px}",
+    ".rd-legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:12px;color:" + INK + "}",
+    ".rd-legend span{display:inline-flex;align-items:center;gap:5px}",
+    ".rd-legend i{font-style:normal;color:" + SOFT + "}",
+    ".rd-hist{margin-top:4px}",
+    ".rd-hist div{display:flex;justify-content:space-between;padding:8px 2px;border-bottom:1px solid " + CREAM2 + ";font-size:14.5px}",
+    ".rd-hist div span:first-child{color:" + SOFT + "}",
+    ".rd-hist div span:last-child{font-weight:600;color:" + INK + "}",
     ".rd-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}",
     ".rd-chips::-webkit-scrollbar{display:none}",
     ".rd-chips button{flex-shrink:0;display:inline-flex;align-items:center;gap:6px;border:1px solid #DDD8CC;background:#fff;color:#444;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}",
-    ".rd-chips button.on{background:" + INK + ";color:" + GOLD2 + ";border-color:" + GOLD + "}",
-    ".rd-big{display:block;width:100%;margin-top:12px;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:800;color:" + INK + ";background:linear-gradient(180deg," + GOLD2 + "," + GOLD + ")}",
+    ".rd-chips button.on{background:" + GOLD + ";color:" + INK + ";border-color:" + GOLD + "}",
+    ".rd-chips button{border-color:" + GOLD2 + "!important;color:" + GOLDD + "!important}",
+    ".rd-chips button.on{color:" + INK + "!important}",
+    ".rd-big{display:block;width:100%;margin-top:12px;border:0;border-radius:999px;padding:14px;font-size:16px;font-weight:700;color:" + INK + ";background:" + GOLD + "}",
     ".rd-classic{background:none;border:0;color:" + GOLDD + ";font-size:12px;font-weight:600;padding:6px 0 0;text-decoration:underline}",
     "html.rd-noclassic .rd-oldchart{display:none!important}",
-    ".rd-ev{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #F1EBDD;min-width:0}",
-    ".rd-ev:last-child{border-bottom:0}",
-    ".rd-db{width:50px;flex-shrink:0;border-radius:12px;background:" + INK + ";color:#fff;text-align:center;padding:6px 0;align-self:flex-start}",
-    ".rd-db small{display:block;font-size:10px;letter-spacing:.1em;color:" + GOLD2 + ";font-weight:700}",
-    ".rd-db b{display:block;font-family:'Playfair Display',serif;font-size:21px;line-height:1.1}",
-    ".rd-ev .t{flex:1;min-width:0}",
-    ".rd-ev .t > b{font-size:15.5px;color:" + INK + ";display:block;overflow-wrap:anywhere}",
-    ".rd-ev .t > small{display:block;font-size:12px;color:" + SOFT + "}",
-    ".rd-cd{display:inline-block;margin-top:3px;font-size:11px;font-weight:700;color:" + GOLDD + ";background:#FBF6E9;border:1px solid " + LINE + ";border-radius:999px;padding:1px 8px}",
-    ".rd-show{margin-top:8px;padding:8px 10px;background:" + CREAM + ";border-radius:10px;cursor:pointer}",
-    ".rd-show b{font-size:13.5px;color:" + INK + "}",
-    ".rd-show small{font-size:11.5px;color:" + SOFT + ";margin-left:6px}",
+    ".rd-calhead{display:flex;justify-content:space-between;align-items:center;margin:0 2px 10px;font-size:12.5px;color:" + SOFT + "}",
+    ".rd-calhead button{border:1px solid " + GOLD2 + ";background:#fff;color:" + GOLDD + ";border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600}",
+    ".rd-ev{display:flex;gap:10px;margin-bottom:12px;min-width:0}",
+    ".rd-db{flex:0 0 46px;height:52px;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;border:1px solid " + GOLD2 + "}",
+    ".rd-db small{font-size:10px;font-weight:700;color:" + GOLDD + ";letter-spacing:.05em}",
+    ".rd-db b{font-size:20px;font-weight:700;color:" + INK + ";line-height:1.1}",
+    ".rd-db.on{background:" + INK + ";border-color:" + INK + "}",
+    ".rd-db.on small{color:" + GOLD2 + "}",
+    ".rd-db.on b{color:#fff}",
+    ".rd-evc{flex:1;min-width:0;background:#fff;border:1px solid " + GOLD2 + ";border-radius:14px;padding:10px 12px}",
+    ".rd-evh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}",
+    ".rd-evh b{font-size:15.5px;color:" + INK + ";overflow-wrap:anywhere}",
+    ".rd-evs{display:block;font-size:12px;color:" + SOFT + ";margin-top:1px}",
+    ".rd-cd{flex-shrink:0;font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px;background:" + CREAM2 + ";color:" + SOFT + ";white-space:nowrap}",
+    ".rd-cd.on{background:#FBF3DF;color:#8C6A1E}",
+    ".rd-show{border-top:1px solid " + CREAM2 + ";margin-top:8px;padding-top:7px;cursor:pointer}",
+    ".rd-sn{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:600;color:" + INK + "}",
+    ".rd-sn small{font-size:11.5px;font-weight:400;color:" + SOFT + ";text-align:right}",
     ".rd-names{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}",
-    ".rd-names span{font-size:11.5px;font-weight:600;color:" + INK + ";background:#fff;border:1px solid #E7DFCC;border-radius:999px;padding:1px 8px}",
+    ".rd-names span{font-size:11.5px;color:#6B5A33;background:" + CREAM2 + ";border-radius:999px;padding:2px 8px}",
     // settings (option 14)
     "html.rd-sethome .gx-setshell > *:not(#rd-sethome){display:none!important}",
     "html.rd-setpage .gx-setshell > *:not(.rd-setcur):not(#rd-setpage){display:none!important}",
@@ -203,10 +267,12 @@
     "html.rd-setpage .gx-setshell > .rd-setcur{border:0!important;background:none!important;box-shadow:none!important;padding:0!important}",
     "html.rd-setpage .gx-setslot:not(.rd-setcur-slot){display:none!important}",
     "html.rd-setpage.rd-setown .gx-setshell > .rd-setcur{display:none!important}",
-    ".rd-sgrp{background:#fff;border:1px solid " + LINE + ";border-radius:16px;margin-bottom:14px;overflow:hidden}",
-    ".rd-sgh{display:flex;align-items:center;gap:10px;padding:12px 14px 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:" + GOLDD + ";font-weight:700}",
+    ".rd-sgrp{background:#fff;border:1px solid " + LINE + ";border-radius:14px;margin-bottom:6px;overflow:hidden}",
+    ".rd-sgh{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:" + GOLDD + ";font-weight:700;margin:14px 4px 6px}",
+    ".rd-sib{flex:0 0 28px!important;width:28px;height:28px;border-radius:8px;background:" + CREAM2 + ";display:flex;align-items:center;justify-content:center;color:" + GOLDD + "}",
     ".rd-sgh svg{width:18px;height:18px;color:" + GOLD + "}",
-    ".rd-srow{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-top:1px solid #F1EBDD;padding:13px 14px;text-align:left;font-size:15px;font-weight:600;color:" + INK + ";cursor:pointer}",
+    ".rd-srow{display:flex;align-items:center;gap:11px;width:100%;background:none;border:0;border-top:1px solid " + CREAM2 + ";padding:10px 12px;text-align:left;font-size:14.5px;font-weight:500;color:" + INK + ";cursor:pointer}",
+    ".rd-srow:first-child{border-top:0}",
     ".rd-srow span{flex:1;min-width:0;overflow-wrap:anywhere}",
     ".rd-srow i{font-style:normal;color:#C9BFA8;font-size:18px}",
     ".rd-spg-h{display:flex;align-items:center;gap:6px;margin:0 0 10px;color:" + GOLDD + ";font-size:13px}",
@@ -224,7 +290,12 @@
       "html .gx-body table.rd-cards > thead > tr{display:flex!important;justify-content:flex-end;border:0!important}" +
       "html .gx-body table.rd-cards > thead > tr > th{display:none!important}" +
       "html .gx-body table.rd-cards > thead > tr > th.gx-colbtn{display:block!important;border:0!important;padding:0 0 6px!important;font-size:11px!important}" +
-      "html .gx-body table.rd-cards > tbody > tr.rd-card-row{display:flex!important;flex-wrap:wrap;align-items:center;gap:3px 12px;background:#fff;border:1px solid " + LINE + "!important;border-radius:14px;padding:11px 34px 11px 14px;margin:0 0 8px;position:relative;box-sizing:border-box;width:100%}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row{display:flex!important;flex-wrap:wrap;align-items:center;gap:3px 12px;background:#fff;border:1px solid " + LINE + "!important;border-radius:14px;padding:11px 34px 11px 14px;margin:0 0 8px;position:relative;box-sizing:border-box;width:100%;min-height:52px}" +
+      "html .gx-body table.rd-cards:not(.rd-reorder) > tbody > tr.rd-card-row > td:not(.rd-namecell){display:none!important}" +
+      "html .gx-body table.rd-cards:not(.rd-reorder) > tbody > tr.rd-card-row.rd-hasmove{padding-left:14px}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-namecell{padding-right:66px!important}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-namecell .rd-tg{font-size:12.5px!important;font-weight:400!important;color:" + MUTE + "!important;margin-left:6px}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-namecell .rd-chip,html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-namecell .rd-wt{position:absolute;right:30px;top:50%;transform:translateY(-50%);float:none;margin:0}" +
       "html .gx-body table.rd-cards > tbody > tr.rd-card-row.rd-hasmove{padding-left:38px}" +
       "html .gx-body table.rd-cards > tbody > tr.rd-card-row::after{content:'\\203A';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:#C9BFA8;font-size:24px;line-height:1}" +
       "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td{display:block!important;border:0!important;padding:0!important;width:auto!important;min-width:0!important;max-width:100%;background:none!important;text-align:left!important}" +
@@ -232,17 +303,19 @@
       "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td:not(.rd-namecell){color:" + SOFT + "}" +
       "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td:not(.rd-namecell)[data-rd-lab]::before{content:attr(data-rd-lab) ' ';color:" + MUTE + ";font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;font-weight:600}" +
       "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-namecell{flex:1 1 100%;order:-1}" +
-      "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-namecell > *:first-child,html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-namecell > span:not(.rd-sub):not(.rd-chip):not(.rd-wt){font-size:16.5px!important;font-weight:700!important;color:" + INK + "!important}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-namecell > *:not(.rd-sub):not(.rd-chip):not(.rd-wt):not(.rd-tg){font-size:16.5px!important;font-weight:700!important;color:" + INK + "!important;display:inline}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-namecell{font-size:16.5px!important;font-weight:700!important;color:" + INK + "!important}" +
       "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-namecell .rd-sub{font-size:12px!important;font-weight:400!important;color:" + MUTE + "!important}" +
       "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-namecell .rd-chip{font-size:10.5px!important}" +
-      "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-namecell .rd-wt{float:right;font-size:13px!important;font-weight:700!important;color:" + SOFT + "!important;margin-left:8px}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-namecell .rd-wt{font-size:13px!important;font-weight:700!important;color:" + SOFT + "!important;margin-left:8px}" +
       "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-movecell{position:absolute!important;left:8px;top:50%;transform:translateY(-50%);display:flex!important;flex-direction:column;gap:2px}" +
       "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-movecell::before{content:none!important}" +
       "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-emptycell{display:none!important}" +
       "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.gx-act{display:none!important}" +
       "html .gx-body table.rd-cards > tbody > tr:not(.rd-card-row){display:block!important;border:0!important}" +
       "html .gx-body table.rd-cards > tbody > tr:not(.rd-card-row) > td{display:block!important;border:0!important;padding:14px 2px 6px!important;background:none!important}" +
-      "html .gx-body table.rd-cards > tbody > tr.rd-yh > td *{font-size:12px!important}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-yh{margin:6px 0 8px!important}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-yh > td{padding:0!important}" +
     "}",
     // exhibitor rows: tap the row, no View / More buttons
     ".rd-exrow{cursor:pointer;position:relative;padding-right:34px!important}",
@@ -268,13 +341,13 @@
   // ---------- settings values ----------
   function weighEvery() { var n = +pref("weighDays", 14); return n > 0 ? n : 14; }
   var QA = {
-    weigh: { label: "Weigh-in", icon: "weights", tab: "Weights", inline: "weights", sec: "sl" },
-    feed: { label: "Feed", icon: "feeds", tab: "Feeds", inline: "feeds", sec: "sl" },
-    exercise: { label: "Exercise", icon: "exercise", tab: "Exercise", inline: "exercise", sec: "sl" },
-    health: { label: "Health record", icon: "health", tab: "Health Records", inline: "health", sec: "sl" },
-    result: { label: "Show result", icon: "results", tab: "Show Results", sec: "sl" },
-    lambing: { label: "Lambing record", icon: "sheep", tab: "Lambing Records", sec: "hd" },
-    breeding: { label: "Breeding record", icon: "breeding", tab: "Breeding Records", sec: "hd" }
+    weigh: { short: "Weigh-in", label: "Weigh-in", icon: "weights", tab: "Weights", inline: "weights", sec: "sl" },
+    feed: { short: "Feed", label: "Feed", icon: "feeds", tab: "Feeds", inline: "feeds", sec: "sl" },
+    exercise: { short: "Exercise", label: "Exercise", icon: "exercise", tab: "Exercise", inline: "exercise", sec: "sl" },
+    health: { short: "Health", label: "Health record", icon: "health", tab: "Health Records", inline: "health", sec: "sl" },
+    result: { short: "Result", label: "Show result", icon: "results", tab: "Show Results", sec: "sl" },
+    lambing: { short: "Lamb", label: "Lambing record", icon: "sheep", tab: "Lambing Records", sec: "hd" },
+    breeding: { short: "Breeding", label: "Breeding record", icon: "breeding", tab: "Breeding Records", sec: "hd" }
   };
   function qaOn() { var v = pref("quick", null); return Array.isArray(v) ? v : ["weigh", "feed", "health", "lambing"]; }
 
@@ -345,6 +418,7 @@
     later(function () { navLock = false; cur = state(); renderBack(); renderBar(); }, 160);
   }
   function goBack() {
+    drilled = false;
     if (closeTop()) return;
     if (setPage) { closeSetPage(); return; }
     var p = hist.pop(); if (!p) { if (!document.documentElement.classList.contains("rd-today")) { showToday(true); } return; }
@@ -358,7 +432,7 @@
   function closeTop() { var f = stack.pop(); if (f) { f(); return true; } return false; }
 
   // ---------- bottom bar (option 1) ----------
-  var lastSec = "showbarn";
+  var lastSec = "showbarn", drilled = false;
   function renderBar() {
     var bar = document.getElementById("rd-bar");
     if (!bar) {
@@ -374,6 +448,7 @@
     [].forEach.call(bar.children, function (b) { b.classList.toggle("on", b.getAttribute("data-k") === k); });
   }
   function barTap(k) {
+    drilled = false;
     while (closeTop()) {}
     if (setPage) closeSetPage(true);
     if (k === "today") { showToday(true); track(); return; }
@@ -398,12 +473,35 @@
     var td = document.getElementById("rd-today");
     var anchor = td && td.parentNode === body.parentNode ? td : body;
     if (bb.nextSibling !== anchor || bb.parentNode !== body.parentNode) body.parentNode.insertBefore(bb, anchor);
-    var parts;
-    if (document.documentElement.classList.contains("rd-today")) parts = ["Today"];
+    var today = document.documentElement.classList.contains("rd-today"), parts;
+    if (today) parts = ["Home", "Today"];
     else { var r = ROOTS[activeRoot()] || ROOTS.showbarn; parts = [r.label]; var t = tabLabel(); if (t) parts.push(t); if (setPage) parts.push(setPage.title); }
-    var html = parts.map(function (p, i) { return i === parts.length - 1 ? "<b>" + esc(p) + "</b>" : esc(p); }).join("<i>›</i>");
+    var html = "<small>" + esc(parts.slice(0, -1).join(" › ")) + "</small><b>" + esc(parts[parts.length - 1]) + "</b>";
     var path = bb.querySelector(".rd-path"); if (path.innerHTML !== html) path.innerHTML = html;
-    bb.firstChild.style.visibility = (hist.length || !document.documentElement.classList.contains("rd-today")) ? "visible" : "hidden";
+    // shown when you drilled in (a Settings page) or came here from another section / Today
+    var show = !!setPage || (drilled && !today);
+    if (bb.classList.contains("rd-hide") === show) bb.classList.toggle("rd-hide", !show);
+    document.documentElement.classList.toggle("rd-backon", show);
+  }
+  // serif page title above the sub-tabs, like the mockups
+  function pageTitle() {
+    var tabs = document.querySelector(".gx-body > .gx-tabs"); if (!tabs) return;
+    var pt = document.getElementById("rd-ptitle");
+    if (!pt) { pt = mk("div"); pt.id = "rd-ptitle"; }
+    if (pt.nextSibling !== tabs) tabs.parentNode.insertBefore(pt, tabs);
+    var r = activeRoot(), tl = tabLabel(), title = tl || (ROOTS[r] || ROOTS.showbarn).label, sub = "";
+    if (r === "showbarn") {
+      var d = yearData(), n = barnSheep(d).length;
+      if (tl === "Roster" || !tl) { title = "Show Lambs"; sub = curYear() + " · " + n + (n === 1 ? " lamb" : " lambs"); }
+      else if (tl === "Weights") sub = n + (n === 1 ? " lamb" : " lambs") + " · tap a lamb to see her alone";
+      else sub = "Show Lambs · " + curYear();
+    } else if (r === "herd") {
+      var H = herd(), ew = (H.herdSheep || []).filter(function (x) { return !/ram|buck|wether/i.test(x.sex || ""); }).length, bk = (lsGet("sheepwrld:bucks") || []).length;
+      if (tl === "Roster" || !tl) { title = "Herd Roster"; sub = ew + (ew === 1 ? " ewe" : " ewes") + (bk ? " · " + bk + (bk === 1 ? " buck" : " bucks") : "") + " · tap a ewe to open her page"; }
+      else sub = "Herd View";
+    } else { title = "Other Farms"; }
+    var html = "<h2>" + esc(title) + "</h2>" + (sub ? "<div>" + esc(sub) + "</div>" : "");
+    if (pt.innerHTML !== html) pt.innerHTML = html;
   }
   // swipe right from the left edge = back
   var sx = null, sy = 0, st0 = 0;
@@ -435,7 +533,8 @@
     ws.late.concat(paceIssues(d)).forEach(function (x) { var k = x.s.id; if (!nmap[k]) { nmap[k] = { s: x.s, why: [] }; need.push(nmap[k]); } nmap[k].why.push(x.why); });
     need.forEach(function (x) { x.why = x.why.join(" · "); });
     var nx = up[0], nxDays = nx ? Math.round((dnum(nx.date) - t0) / DAY) : null;
-    var h = '<div class="rd-tiles">';
+    var now = new Date(), DOW = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    var h = '<div class="rd-tday">' + DOW[now.getDay()] + ", " + MON[now.getMonth()] + " " + now.getDate() + '</div><h2 class="rd-ttl">Today on the farm</h2><div class="rd-tiles">';
     h += tile("due", "Weigh-ins due", ws.due.length, ws.due.length ? ws.due.slice(0, 3).map(function (x) { return sheepName(x.s); }).join(", ") + (ws.due.length > 3 ? " +" + (ws.due.length - 3) : "") : "Every " + weighEvery() + " days");
     h += tile("show", "Next show", nx ? (nxDays === 0 ? "Today" : nxDays + (nxDays === 1 ? " day" : " days")) : "—", nx ? esc(nx.name || "Show") + " · " + fmtD(nx.date) : "Nothing on the calendar");
     h += tile("adg", "Group ADG", ga == null ? "—" : ga.toFixed(2), ga == null ? "Need 2 weigh-ins" : "lb/day" + (gb != null ? " · " + (ga - gb >= 0 ? "+" : "") + (ga - gb).toFixed(2) + " vs last week" : ""));
@@ -476,6 +575,7 @@
   }
   function feedName(p) { try { return (window.gscFeedShort && window.gscFeedShort(p)) || p || ""; } catch (e) { return p || ""; } }
   function navTo(root, tab, then) {
+    drilled = true;
     while (closeTop()) {}
     showToday(false);
     if (activeRoot() !== root) goRoot(root);
@@ -501,10 +601,10 @@
     pushLayer(close);
     var tabs = tabBtns().filter(function (b) { return !b.classList.contains("rd-allbtn"); });
     var curT = tabLabel();
-    var h = '<div class="rd-grab"></div><div class="rd-search">' + icon("search", 18) + '<input type="search" placeholder="Search every sheep, show and record…" autocomplete="off" enterkeyhint="search"></div>';
+    var h = '<div class="rd-grab"></div><h2 class="rd-sttl">Jump to a section</h2><div class="rd-search">' + icon("search", 18) + '<input type="search" placeholder="Search everything" autocomplete="off" enterkeyhint="search"></div>';
     var qa = qaOn().filter(function (k) { return QA[k]; });
-    if (qa.length) { h += '<div class="rd-grp">Quick add</div><div class="rd-qa">'; qa.forEach(function (k) { h += '<button type="button" data-qa="' + k + '">' + icon(QA[k].icon, 16) + esc(QA[k].label) + "</button>"; }); h += "</div>"; }
-    h += '<div class="rd-res"></div><div class="rd-tilesbox"><div class="rd-grp">' + esc((ROOTS[activeRoot()] || ROOTS.showbarn).label) + '</div><div class="rd-grid">';
+    if (qa.length) { h += '<div class="rd-qhead"><span class="rd-grp" style="margin:0">Quick add</span><button type="button" data-qset="1">Edit in Settings</button></div><div class="rd-qa">'; qa.forEach(function (k) { h += '<button type="button" data-qa="' + k + '">+ ' + esc(QA[k].short || QA[k].label) + "</button>"; }); h += "</div>"; }
+    h += '<div class="rd-res"></div><div class="rd-tilesbox"><div class="rd-grp">Sections · ' + esc((ROOTS[activeRoot()] || ROOTS.showbarn).label) + '</div><div class="rd-grid">';
     tabs.forEach(function (b, i) { var t = b.textContent.trim(); h += '<button type="button" class="rd-gt' + (t === curT ? " on" : "") + '" data-ti="' + i + '">' + icon(TABICON[t] || "grid", 26) + "<span>" + esc(t) + "</span></button>"; });
     h += "</div></div>";
     sh.innerHTML = h;
@@ -512,7 +612,8 @@
     var inp = sh.querySelector("input"), res = sh.querySelector(".rd-res"), tilesBox = sh.querySelector(".rd-tilesbox");
     inp.addEventListener("input", function () { var q = inp.value.trim(); tilesBox.style.display = q ? "none" : ""; res.innerHTML = q ? searchHtml(q) : ""; });
     sh.addEventListener("click", function (e) {
-      var t = e.target.closest("[data-ti],[data-qa],[data-go]"); if (!t) return;
+      var t = e.target.closest("[data-ti],[data-qa],[data-go],[data-qset]"); if (!t) return;
+      if (t.hasAttribute("data-qset")) { closeTop(); var r0 = activeRoot(); if (r0 === "otherfarms") r0 = lastSec; navTo(r0, "Settings", function () { var sr = [].filter.call(document.querySelectorAll("#rd-sethome .rd-srow"), function (b) { return /quick add/i.test(b.textContent); })[0]; if (sr) sr.click(); }); return; }
       if (t.hasAttribute("data-ti")) { closeTop(); var b = tabs[+t.getAttribute("data-ti")]; if (b) { b.click(); later(track, 60); } return; }
       if (t.hasAttribute("data-qa")) { var k = t.getAttribute("data-qa"); closeTop(); quickAdd(k); return; }
       if (t.hasAttribute("data-go")) { closeTop(); goResult(t.getAttribute("data-go")); }
@@ -554,13 +655,13 @@
   function quickAdd(k) {
     var a = QA[k]; if (!a) return;
     var list = [];
-    if (a.sec === "sl") { var d = yearData(); list = barnSheep(d).map(function (s) { return { id: s.id, name: sheepName(s), sub: [tagOf(s), s.showman].filter(Boolean).join(" · "), c: colorOf(d, s) }; }); }
+    if (a.sec === "sl") { var d = yearData(); list = barnSheep(d).map(function (s) { var l = wts(d, s.id); return { id: s.id, name: sheepName(s), sub: [tagOf(s), s.showman].filter(Boolean).join(" · "), c: colorOf(d, s), r: l.length ? "last " + l[l.length - 1].w + " lb" : "" }; }); }
     else list = (herd().herdSheep || []).filter(function (r) { return !/ram|buck|wether/i.test(r.sex || ""); }).map(function (r) { return { id: r.id, name: herdName(r), sub: [r.rEar || r.lEar || r.tag, r.breed].filter(Boolean).join(" · "), c: GOLD }; });
     var bd = mk("div", "rd-bd"), sh = mk("div", "rd-sheet"); sh.setAttribute("data-gsc-noview", "");
     var close = function () { bd.remove(); sh.remove(); }; pushLayer(close); bd.onclick = function () { closeTop(); };
-    var h = '<div class="rd-grab"></div><div class="rd-grp" style="margin-top:2px">' + esc(a.label) + ' — which sheep?</div><div class="rd-card">';
+    var h = '<div class="rd-grab"></div><h2 class="rd-sttl">Which sheep?</h2><div style="font-size:12.5px;color:' + SOFT + ';margin:-6px 2px 8px">' + esc(a.label) + '</div><div class="rd-card">';
     if (!list.length) h += '<div class="rd-empty">No sheep in ' + esc(a.sec === "sl" ? curYear() : "the Herd Roster") + ".</div>";
-    list.forEach(function (x) { h += '<div class="rd-li" data-id="' + esc(x.id) + '"><span class="rd-dot" style="background:' + x.c + '"></span><div class="t"><b>' + esc(x.name) + "</b><small>" + esc(x.sub) + "</small></div></div>"; });
+    list.forEach(function (x) { h += '<div class="rd-li" data-id="' + esc(x.id) + '"><span class="rd-dot" style="background:' + x.c + '"></span><div class="t"><b>' + esc(x.name) + "</b><small>" + esc(x.sub) + '</small></div><div class="r">' + esc(x.r || "") + "</div></div>"; });
     if (a.sec === "sl" && k === "weigh" && list.length > 1) h += '</div><button type="button" class="rd-big" data-all="1">Weigh the whole barn (Weigh Day)</button>'; else h += "</div>";
     sh.innerHTML = h; document.body.appendChild(bd); document.body.appendChild(sh);
     sh.addEventListener("click", function (e) {
@@ -675,41 +776,51 @@
   function drawProfile() {
     var p = PROF, box = document.getElementById("rd-prof"); if (!p || !box) return;
     var r = p.rec, nm = p.kind === "sl" ? sheepName(r) : herdName(r), tg = tagOf(r);
-    var path = p.kind === "sl" ? "Show Lambs › " + (p.year || curYear()) : "Herd View › " + (COLL_TAB[p.coll] || p.coll || "");
-    var meta = [];
-    if (tg && tg !== nm) meta.push("Tag <b>" + esc(tg) + "</b>");
-    if (r.sex) meta.push(esc(r.sex));
-    if (r.showman || r.showedBy) meta.push("Showman <b>" + esc(r.showman || r.showedBy) + "</b>");
-    if (p.kind === "hd") { var stt = p.coll === "Herd Roster" ? statusOf(r) : ""; if (stt) meta.push("<b>" + stt + "</b>"); }
+    var chips = [];
+    if (r.sex) chips.push(r.sex);
+    if (r.showman || r.showedBy) chips.push("Showman: " + (r.showman || r.showedBy));
+    if (p.kind === "hd" && p.coll === "Herd Roster") { var stt = statusOf(r); if (stt) chips.push(stt); }
+    if (p.kind === "hd" && p.coll === "Sold / Removed") chips.push("Sold / Removed");
     var tabs = profTabs(p); if (tabs.indexOf(p.tab) < 0) p.tab = "Overview";
-    var h = '<div class="rd-ph"><div class="bk"><button type="button" data-x="back" aria-label="Back">‹</button><span>' + esc(path) + "</span></div>";
-    h += '<div class="rd-nm">' + esc(nm) + '</div><div class="rd-meta">' + (meta.join("<span>·</span>") || "&nbsp;") + "</div></div>";
-    // actions
-    h += '<div class="rd-acts">';
-    var acts = p.hit ? rowActions(p.hit.el) : [];
-    p._acts = acts;
+    var acts = p.hit ? rowActions(p.hit.el) : []; p._acts = acts;
+    var h = '<div class="rd-ph"><div class="rd-ptop"><button type="button" data-x="back" aria-label="Back">‹</button><button type="button" class="dots" data-x="menu" aria-label="Actions">···</button></div>';
+    h += '<div class="rd-nm">' + esc(nm) + "</div>";
+    if (tg && tg !== nm) h += '<div class="rd-tag">' + esc(tg) + "</div>";
+    if (chips.length) h += '<div class="rd-pchips">' + chips.map(function (c) { return "<span>" + esc(c) + "</span>"; }).join("") + "</div>";
+    h += '<div class="rd-ptabs">' + tabs.map(function (t) { return '<button type="button" data-t="' + t + '"' + (t === p.tab ? ' class="on"' : "") + ">" + t + "</button>"; }).join("") + "</div></div>";
+    h += '<div class="rd-pbody"></div>';
+    box.innerHTML = h;
+    fillProfTab(p, box.querySelector(".rd-pbody"));
+    box.onclick = function (e) {
+      var t = e.target.closest("[data-x],[data-t],[data-lamb],[data-tree]"); if (!t) return;
+      var x = t.getAttribute("data-x");
+      if (x === "back") { closeTop(); return; }
+      if (x === "menu") { profMenu(p); return; }
+      if (t.hasAttribute("data-t")) { p.tab = t.getAttribute("data-t"); drawProfile(); try { box.scrollTop = 0; } catch (er) {} return; }
+      if (t.hasAttribute("data-lamb")) { var l = findHerd("Lambing Record", t.getAttribute("data-lamb")); if (l) { closeTop(); openProfile({ kind: "hd", coll: "Lambing Record", rec: l }); } return; }
+      if (t.hasAttribute("data-tree")) { var n = t.getAttribute("data-tree"); closeTop(); later(function () { window.gscOpenTree && window.gscOpenTree(n); }); }
+    };
+  }
+  // the ··· menu holds every action that used to sit on the row
+  function profMenu(p) {
+    var acts = p._acts || [], bd = mk("div", "rd-bd"), sh = mk("div", "rd-sheet"); sh.setAttribute("data-gsc-noview", ""); sh.style.zIndex = "9997"; bd.style.zIndex = "9996";
+    var close = function () { bd.remove(); sh.remove(); }; pushLayer(close); bd.onclick = function () { closeTop(); };
+    var h = '<div class="rd-grab"></div><div class="rd-acts" style="padding:4px 0 6px">';
     var hasEdit = acts.some(function (a) { return /^edit$/i.test(a.label); });
     if (p.hit && !hasEdit) h += '<button type="button" class="pri" data-x="edit">Edit</button>';
     acts.forEach(function (a, i) { h += '<button type="button" class="' + (/^edit$/i.test(a.label) ? "pri" : /delete|remove/i.test(a.label) ? "del" : "") + '" data-a="' + i + '">' + esc(a.label) + "</button>"; });
     if (p.hit) h += '<button type="button" data-x="details">All details</button>';
-    if (!p.hit) h += '<button type="button" class="pri" data-x="open">Open in ' + esc(p.kind === "sl" ? "Roster" : (COLL_TAB[p.coll] || "Herd")) + "</button>";
-    h += "</div>";
-    h += '<div class="rd-ptabs">' + tabs.map(function (t) { return '<button type="button" data-t="' + t + '"' + (t === p.tab ? ' class="on"' : "") + ">" + t + "</button>"; }).join("") + "</div>";
-    h += '<div class="rd-pbody"></div>';
-    box.innerHTML = h;
-    var pb = box.querySelector(".rd-pbody");
-    fillProfTab(p, pb);
-    box.onclick = function (e) {
-      var t = e.target.closest("[data-x],[data-a],[data-t],[data-lamb],[data-tree]"); if (!t) return;
+    else h += '<button type="button" class="pri" data-x="open">Open in ' + esc(p.kind === "sl" ? "Roster" : (COLL_TAB[p.coll] || "Herd")) + "</button>";
+    sh.innerHTML = h + "</div>";
+    document.body.appendChild(bd); document.body.appendChild(sh);
+    sh.onclick = function (e) {
+      var t = e.target.closest("[data-x],[data-a]"); if (!t) return;
       var x = t.getAttribute("data-x");
-      if (x === "back") { closeTop(); return; }
-      if (t.hasAttribute("data-t")) { p.tab = t.getAttribute("data-t"); drawProfile(); return; }
-      if (t.hasAttribute("data-lamb")) { var l = findHerd("Lambing Record", t.getAttribute("data-lamb")); if (l) { closeTop(); openProfile({ kind: "hd", coll: "Lambing Record", rec: l }); } return; }
-      if (t.hasAttribute("data-tree")) { var n = t.getAttribute("data-tree"); closeTop(); later(function () { window.gscOpenTree && window.gscOpenTree(n); }); return; }
-      if (t.hasAttribute("data-a")) { var a = p._acts[+t.getAttribute("data-a")]; closeTop(); if (a) later(function () { fire(a.btn); }, 30); return; }
-      if (x === "edit") { var hit = p.hit, idx = p.idx; closeTop(); later(function () { window.gscV90Edit && window.gscV90Edit(hit, idx); }, 30); return; }
-      if (x === "details") { var hit2 = p.hit, idx2 = p.idx; closeTop(); later(function () { window.gscV90Open && window.gscV90Open(hit2, idx2); }, 30); return; }
-      if (x === "open") { var pp = p; closeTop(); openAtRow(pp); }
+      closeTop(); closeTop(); // the menu, then the profile
+      if (t.hasAttribute("data-a")) { var a = acts[+t.getAttribute("data-a")]; if (a) later(function () { fire(a.btn); }, 30); return; }
+      if (x === "edit") later(function () { window.gscV90Edit && window.gscV90Edit(p.hit, p.idx); }, 30);
+      if (x === "details") later(function () { window.gscV90Open && window.gscV90Open(p.hit, p.idx); }, 30);
+      if (x === "open") openAtRow(p);
     };
   }
   function fire(btn) {
@@ -729,16 +840,43 @@
   function fillProfTab(p, pb) {
     var r = p.rec, t = p.tab, h = "";
     if (t === "Overview") {
-      var pairs = [];
+      var sh = showsFor(p), best = bestPlace(sh), tiles = [];
+      function pcard(k, v, sub, go) { return '<button type="button" class="rd-pcard' + (go ? " go" : "") + '"' + (go ? ' data-t="' + go + '"' : "") + '><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + "</div>" + (sub ? '<div class="s">' + esc(sub) + "</div>" : "") + "</button>"; }
       if (p.kind === "sl") {
-        var d = yearData(p.year), l = wts(d, r.id), last = l[l.length - 1], g = adg(l);
-        pairs = [["Breed", r.breed], ["Sire", r.sire], ["Dam", r.dam], ["Breeder", r.breeder], ["Current weight", last ? last.w + " lb" : ""], ["ADG", g != null ? g.toFixed(2) + " lb/day" : ""], ["Target", r.targetWeight ? r.targetWeight + " lb" + (r.targetDate ? " by " + fmtD(r.targetDate) : "") : ""], ["Last weigh-in", last ? fmtD(last.date) : ""], ["Year", p.year]];
+        var d = yearData(p.year), l = wts(d, r.id), last = l[l.length - 1], g = adg(l), tw = num(r.targetWeight);
+        var tsub = r.targetDate ? fmtLong(r.targetDate) : "";
+        if (last && tw != null) tsub = (last.w >= tw ? Math.round(last.w - tw) + " lb over" : Math.round(tw - last.w) + " lb to go") + (tsub ? " · " + tsub : "");
+        tiles = [["Current", last ? last.w + " lb" : "—", last ? "Weighed " + fmtLong(last.date) : "No weigh-ins yet", "Weights"],
+          ["Avg daily gain", g != null ? g.toFixed(2) : "—", "lb/day overall", "Weights"],
+          ["Show target", tw != null ? tw + " lb" : "—", tsub || "No target set", ""],
+          ["Shows", String(sh.length), best ? "Best: " + best : (sh.length ? "" : "None yet"), sh.length ? "Shows" : ""]];
       } else {
-        pairs = [["Breed", r.breed], ["Sire", r.sire], ["Dam", r.dam], ["Born", r.birthdate || r.dob ? fmtD(r.birthdate || r.dob) : ""], ["Status", p.coll === "Herd Roster" ? statusOf(r) : ""], ["Breeder", r.breeder], ["Sold to", r.soldTo], ["Price", r.price || r.finalPrice], ["Owned with", r.ownedWith], ["Notes", r.notes]];
-        var lb = lambsFor(p); if (lb.length) pairs.push(["Lambs on record", String(lb.length)]);
+        var born = r.birthdate || r.dob, lb = lambsFor(p), age = born ? Math.floor((today0() - dnum(born)) / (365.25 * DAY)) : null;
+        tiles = [["Born", born ? fmtLong(born) : "—", age != null && age >= 0 ? (age === 0 ? "Under a year" : age + (age === 1 ? " year old" : " years old")) : "", ""],
+          [p.coll === "Herd Roster" ? "Status" : "Breed", p.coll === "Herd Roster" ? (statusOf(r) || "—") : (r.breed || "—"), p.coll === "Herd Roster" ? (r.breed || "") : "", ""],
+          ["Lambs", String(lb.length), lb.length ? lb.filter(function (x) { return /f|ewe/i.test(x.sex || ""); }).length + " ewe · " + lb.filter(function (x) { return !/f|ewe/i.test(x.sex || ""); }).length + " ram" : "None on record", lb.length ? "Lambs" : ""],
+          ["Shows", String(sh.length), best ? "Best: " + best : (sh.length ? "" : "None yet"), sh.length ? "Shows" : ""]];
       }
-      h = kv(pairs);
-      var sh = showsFor(p); if (sh.length) h += '<div class="rd-h">Latest show</div><div class="rd-card">' + showRow(sh[0]) + "</div>";
+      h = '<div class="rd-tiles">' + tiles.map(function (x) { return '<button type="button" class="rd-tile"' + (x[3] ? ' data-t="' + x[3] + '"' : "") + '><div class="k">' + esc(x[0]) + '</div><div class="v">' + esc(x[1]) + '</div><div class="s">' + esc(x[2]) + "</div></button>"; }).join("") + "</div>";
+      if (p.kind === "sl") {
+        var fl = (((yearData(p.year).feedLog || {})[r.id]) || []).slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); })[0];
+        if (fl) {
+          var ln = fl.lines || [], main = ln.filter(function (x) { return !x.type || /feed/i.test(x.type); }), rest = ln.filter(function (x) { return x.type && !/feed/i.test(x.type); });
+          if (!main.length) { main = ln.slice(0, 2); rest = ln.slice(2); }
+          var fmtL = function (x) { return feedName(x.product) + (x.lbs ? " " + x.lbs + (/[a-z]/i.test(String(x.lbs)) ? "" : " lb") : ""); };
+          h += pcard("Feed", main.map(fmtL).join(" · "), rest.map(fmtL).join(" · "), "Feed");
+        }
+      }
+      if (r.sire || r.dam) {
+        var damRec = r.dam ? ((herd().herdSheep || []).concat(herd().soldEwes || []).filter(function (x) { return norm(x.name) === norm(r.dam); })[0]) : null;
+        var dsub = damRec && (damRec.sire || damRec.dam) ? "Dam: " + [damRec.sire || "?", damRec.dam || "?"].join(" × ") : "";
+        h += pcard("Pedigree", [r.sire || "?", r.dam || "?"].join(" × "), dsub, "Pedigree");
+      }
+      if (p.kind === "hd" && (r.soldTo || r.price || r.finalPrice)) h += pcard("Sale", r.soldTo ? "Sold to " + r.soldTo : "Sold", [r.price || r.finalPrice, r.soldDate ? fmtLong(r.soldDate) : ""].filter(Boolean).join(" · "), "");
+      var extra = p.kind === "sl" ? [["Breed", r.breed], ["Breeder", r.breeder]] : [["Breeder", r.breeder], ["Owned with", r.ownedWith]];
+      extra = extra.filter(function (x) { return x[1]; });
+      if (extra.length) h += '<div style="margin-top:10px">' + kv(extra) + "</div>";
+      if (r.notes) h += pcard("Notes", "", "", "").replace('<div class="v"></div>', '<div class="s" style="white-space:pre-wrap">' + esc(r.notes) + "</div>");
     } else if (t === "Weights") {
       var d2 = yearData(p.year);
       var host = mk("div"); pb.appendChild(host);
@@ -763,6 +901,12 @@
       }).join("") + "</div>";
     }
     pb.innerHTML = h;
+  }
+  function fmtLong(sv) { var t = dnum(sv); if (t == null) return sv || ""; var d = new Date(t); return MON[d.getMonth()] + " " + d.getDate() + (d.getFullYear() !== new Date().getFullYear() ? ", " + d.getFullYear() : ""); }
+  function bestPlace(sh) {
+    var best = null, bn = 1e9;
+    sh.forEach(function (x) { var m = /(\d+)/.exec(x.place || ""); var n = /champion/i.test(x.place || "") ? 0 : m ? +m[1] : null; if (n != null && n < bn) { bn = n; best = x.place; } });
+    return best;
   }
   function showRow(s) { return '<div class="rd-li" style="cursor:default"><div class="t"><b>' + esc(s.name) + "</b><small>" + esc([s.date && /\d{4}-\d/.test(s.date) ? fmtD(s.date) : s.date, s.where].filter(Boolean).join(" · ")) + '</small></div><div class="r" style="color:' + INK + ';font-weight:700">' + esc(s.place || "") + "</div></div>"; }
 
@@ -840,6 +984,14 @@
     var w = cell.querySelector(".rd-wt");
     if (wt) { if (!w) { w = mk("span", "rd-wt"); cell.insertBefore(w, cell.firstChild); } if (w.textContent !== wt) w.textContent = wt; }
     else if (w) w.remove();
+    // grey tag beside the name (unless the cell already shows it)
+    var tgv = tagOf(r), tgEl = cell.querySelector(".rd-tg"), base = (cell.textContent || "").replace(tgEl ? tgEl.textContent : "", "");
+    var wantTg = tgv && base.indexOf(tgv) < 0 && tk !== "hd:lambing" ? tgv : "";
+    if (wantTg) { if (!tgEl) { tgEl = mk("span", "rd-tg"); var sub = cell.querySelector(".rd-sub,.rd-chip"); cell.insertBefore(tgEl, sub || null); } if (tgEl.textContent !== wantTg) tgEl.textContent = wantTg; }
+    else if (tgEl) tgEl.remove();
+    // reorder mode keeps the arrows and every column
+    var card = t.closest(".gx-card"), ro = !!(card && [].some.call(card.querySelectorAll("button"), function (b) { return /^Done$/.test((b.textContent || "").trim()); }));
+    if (t.classList.contains("rd-reorder") !== ro) t.classList.toggle("rd-reorder", ro);
   }
   function nameCell(tr) {
     var tds = tr.children;
@@ -891,10 +1043,16 @@
       });
       var tgt = el;
       if (hd.kind === "tr") { tgt = hd.el.querySelector("td"); [].forEach.call(hd.el.querySelectorAll("td div"), function (dv) { if (labelText(dv) === hd.label) tgt = dv; }); [].forEach.call(hd.el.querySelectorAll("td div"), function (dv) { if (dv !== tgt && !labelText(dv)) [].forEach.call(dv.querySelectorAll(".rd-ycar,.rd-ycount"), function (x) { x.remove(); }); }); }
+      if (!tgt.classList.contains("rd-yhbox")) tgt.classList.add("rd-yhbox");
+      if (tgt.classList.contains("rd-closed") !== isClosed) tgt.classList.toggle("rd-closed", isClosed);
       var ct = tgt.querySelector(".rd-ycount"), car = tgt.querySelector(".rd-ycar");
       if (!car) { car = mk("span", "rd-ycar", "▾"); tgt.insertBefore(car, tgt.firstChild); }
       var txt = cnt + (cnt === 1 ? " item" : " items") + (sold ? " · " + sold + " sold" + (tot ? " · " + money(tot) : "") : "");
-      if (/lambing/.test(tk) && hd.kind === "div") txt = cnt + (cnt === 1 ? " ewe" : " ewes");
+      if (/lambing/.test(tk) && hd.kind === "div") {
+        var dams = mem.map(function (m) { var k = rowKey(m, hidx) || rowKey(m.querySelector("button") || m, hidx); return k != null && hidx[k] ? norm(hidx[k].rec.name) : ""; }).filter(Boolean);
+        var lm = (herd().lambing || []).filter(function (x) { return dams.indexOf(norm(x.dam)) >= 0; }), ls = lm.filter(function (x) { return x.soldTo || num(x.price); }), lt = ls.reduce(function (a, x) { return a + (num(x.price) || 0); }, 0);
+        txt = cnt + (cnt === 1 ? " dam" : " dams") + " · " + lm.length + (lm.length === 1 ? " lamb" : " lambs") + (lt ? " · " + money(lt) + " sold" : "");
+      }
       if (/roster|bucks|sold/.test(tk) && hd.kind === "tr") txt = cnt + (cnt === 1 ? " head" : " head") + (sold ? " · " + sold + " sold" + (tot ? " · " + money(tot) : "") : "");
       if (!ct) { ct = mk("span", "rd-ycount"); tgt.appendChild(ct); } else if (ct.nextSibling) tgt.appendChild(ct);
       if (car.previousSibling) tgt.insertBefore(car, tgt.firstChild);
@@ -957,37 +1115,26 @@
       lambs.forEach(function (s) { h += '<button type="button" data-w="' + esc(s.id) + '" class="' + (String(sel) === String(s.id) ? "on" : "") + '"><span class="rd-dot" style="background:' + colorOf(d, s) + '"></span>' + esc(sheepName(s)) + "</button>"; });
       h += "</div>";
     }
-    // tiles
-    var grpAvgNow = avgLatest(d, lambs), gADG = (function () { var a = lambs.map(function (s) { return adg(wts(d, s.id)); }).filter(function (x) { return x != null; }); return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null; })();
-    h += '<div class="rd-tiles" style="margin:10px 0">';
+    var wdt = Math.max(240, Math.min(900, ((host.clientWidth || (document.documentElement.clientWidth - 40) || 320)) - 26));
     if (!single) {
-      h += tile("x", "Group average", grpAvgNow == null ? "—" : Math.round(grpAvgNow) + " lb", lambs.length + " lambs · latest weigh-ins");
-      h += tile("x", "Group ADG", gADG == null ? "—" : gADG.toFixed(2), "lb/day, first to last weigh-in");
+      var grpAvgNow = avgLatest(d, lambs), gl = lambs.map(function (s) { return adg(wts(d, s.id)); }).filter(function (x) { return x != null; }), gADG = gl.length ? gl.reduce(function (x, y) { return x + y; }, 0) / gl.length : null;
+      h += '<div class="rd-chartcard">' + chartSvg(d, lambs, false, wdt, lambs) + '<div class="rd-legend">' + lambs.map(function (s) { var l = wts(d, s.id); return '<span><span class="rd-dot" style="background:' + colorOf(d, s) + '"></span>' + esc(sheepName(s)) + " <i>" + l[l.length - 1].w + "</i></span>"; }).join("") + "</div></div>";
+      h += '<div class="rd-tiles" style="margin-top:10px">' + tile("x", "Group avg", grpAvgNow == null ? "—" : (Math.round(grpAvgNow * 10) / 10) + " lb", lambs.length + " lambs · latest weigh-ins") + tile("x", "Group ADG", gADG == null ? "—" : gADG.toFixed(2), "lb/day overall") + "</div>";
+      if (!opt.inProfile) h += '<button type="button" class="rd-big" data-log="1">+ Log weigh-in</button>';
     } else {
-      var l = wts(d, single.id), last = l[l.length - 1], prev = l[l.length - 2], g = adg(l);
-      var since = last ? Math.round((today0() - last.t) / DAY) : null;
-      h += tile("x", "Current weight", last ? last.w + " lb" : "—", prev ? (last.w - prev.w >= 0 ? "+" : "") + (last.w - prev.w) + " lb since " + fmtD(prev.date) : "First weigh-in");
-      h += tile("x", "ADG", g == null ? "—" : g.toFixed(2), "lb/day overall");
-      h += tile("x", "Since last", since == null ? "—" : since + (since === 1 ? " day" : " days"), prev && last ? (((last.w - prev.w) / Math.max(1, (last.t - prev.t) / DAY)).toFixed(2) + " lb/day last stretch") : "");
-      var tw = num(single.targetWeight);
-      var tsub = single.targetDate ? "by " + fmtD(single.targetDate) : "No target date";
-      if (last && tw != null) { if (last.w >= tw) tsub += " · " + Math.round(last.w - tw) + " lb over"; else if (dnum(single.targetDate) > today0()) tsub += " · needs " + ((tw - last.w) / Math.max(1, (dnum(single.targetDate) - last.t) / DAY)).toFixed(2) + "/day"; }
-      h += tile("x", "Target", tw == null ? "—" : tw + " lb", tsub);
+      var l = wts(d, single.id), last = l[l.length - 1], prev = l[l.length - 2], g = adg(l), tw = num(single.targetWeight);
+      var ch = prev ? last.w - prev.w : null;
+      h += '<div class="rd-chartcard"><div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span style="font-size:25px;font-weight:700;color:' + INK + '">' + (last ? last.w + " lb" : "—") + "</span>" + (ch != null ? '<span style="font-size:12.5px;color:' + (ch < 0 ? "#8C4A4A" : "#4A6C4A") + '">' + (ch < 0 ? "▼ " : "▲ ") + Math.abs(Math.round(ch * 10) / 10) + " lb since " + fmtLong(prev.date) + "</span>" : "") + "</div>";
+      h += '<div style="font-size:12px;color:' + SOFT + ';margin-bottom:6px">' + (tw != null ? "Target " + tw + " lb" + (single.targetDate ? " by " + fmtLong(single.targetDate) : "") : "No target set") + "</div>";
+      h += chartSvg(d, [single], true, wdt, lambs) + "</div>";
+      var since = last ? Math.round((today0() - last.t) / DAY) : null, rate = prev && last ? (last.w - prev.w) / Math.max(1, (last.t - prev.t) / DAY) : null;
+      h += '<div class="rd-tiles" style="margin-top:10px">' + tile("x", "Avg daily gain", g == null ? "—" : g.toFixed(2) + " lb", "lb/day overall") + tile("x", "Since last", rate == null ? "—" : (rate >= 0 ? "" : "−") + Math.abs(rate).toFixed(2) + " lb", since == null ? "" : since + (since === 1 ? " day" : " days") + " since weigh-in") + "</div>";
+      var hs = l.slice().reverse();
+      h += '<div class="rd-grp">History</div><div class="rd-hist">' + hs.map(function (x) { return "<div><span>" + fmtLong(x.date) + "</span><span>" + x.w + " lb</span></div>"; }).join("") + "</div>";
+      if (!opt.inProfile) h += '<button type="button" class="rd-big" data-log="1">+ Log weigh-in</button>';
     }
-    h += "</div>";
-    h += '<div class="rd-chart"></div>';
-    if (single) {
-      var hist2 = wts(d, single.id).slice().reverse();
-      h += '<div class="rd-card" style="margin-top:10px">' + hist2.map(function (x, i) { var nx = hist2[i + 1]; return '<div class="rd-li" style="cursor:default"><div class="t"><b>' + x.w + ' lb</b><small>' + fmtD(x.date) + "</small></div><div class=\"r\">" + (nx ? (x.w - nx.w >= 0 ? "+" : "") + (x.w - nx.w) + " lb" : "") + "</div></div>"; }).join("") + "</div>";
-    }
-    if (!opt.inProfile) {
-      h += '<button type="button" class="rd-big" data-log="1">+ Log weigh-in</button>';
-      h += '<button type="button" class="rd-classic" data-classic="1">' + (document.documentElement.classList.contains("rd-noclassic") ? "Show the classic chart" : "Hide the classic chart") + "</button>";
-    }
+    if (!opt.inProfile) h += '<button type="button" class="rd-classic" data-classic="1">' + (document.documentElement.classList.contains("rd-noclassic") ? "Show the classic chart" : "Hide the classic chart") + "</button>";
     host.innerHTML = h;
-    var ch = host.querySelector(".rd-chart");
-    var wdt = Math.max(260, Math.min(900, (host.clientWidth || (document.documentElement.clientWidth - 64) || 320) - (opt.inProfile ? 0 : 0)));
-    ch.innerHTML = chartSvg(d, single ? [single] : lambs, !!single, wdt, lambs);
     host.onclick = function (e) {
       var t = e.target.closest("[data-w],[data-log],[data-classic]"); if (!t) return;
       if (t.hasAttribute("data-w")) { wSel = t.getAttribute("data-w"); host.__sig = ""; drawWeightPanel(host, d, wSel, opt); return; }
@@ -1051,24 +1198,25 @@
     (d.shows || []).filter(function (s) { return !s.eventId || !evs.some(function (e) { return e.id === s.eventId; }); }).forEach(function (s) { items.push({ ev: null, shows: [s], date: s.date || "", end: s.date || "" }); });
     items.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
     var t0 = today0(), up = items.filter(function (x) { var t = dnum(x.end); return t == null || t >= t0; }), past = items.filter(function (x) { var t = dnum(x.end); return t != null && t < t0; });
-    function block(x) {
+    function block(x, first) {
       var t = dnum(x.date), dd = t != null ? new Date(t) : null, days = t != null ? Math.round((t - t0) / DAY) : null;
       var name = x.ev ? (x.ev.name || "Event") : (x.shows[0].name || "Show");
       var s0 = x.shows[0] || {}, where = [x.ev && x.ev.city || s0.city, x.ev && x.ev.state || s0.state].filter(Boolean).join(", ");
-      var h = '<div class="rd-ev"><div class="rd-db"><small>' + (dd ? MON[dd.getMonth()].toUpperCase() : "—") + "</small><b>" + (dd ? dd.getDate() : "?") + '</b></div><div class="t"><b>' + esc(name) + "</b><small>" + esc(where || (t != null ? fmtD(x.date) : "No date yet")) + "</small>";
-      if (days != null && days >= 0) h += '<span class="rd-cd">' + (days === 0 ? "Today" : days === 1 ? "Tomorrow" : "in " + days + " days") + "</span>";
+      var wi = x.ev && (x.ev.weighDate || x.ev.weighTime) ? "weigh-in " + [x.ev.weighDate ? fmtLong(x.ev.weighDate) : "", x.ev.weighTime || ""].filter(Boolean).join(" ") : "";
+      var cd = days == null ? "" : days < 0 ? "" : days === 0 ? "Today" : days === 1 ? "Tomorrow" : "in " + days + " days";
+      var h = '<div class="rd-ev"><div class="rd-db' + (first ? " on" : "") + '"><small>' + (dd ? MON[dd.getMonth()].toUpperCase() : "—") + "</small><b>" + (dd ? dd.getDate() : "?") + '</b></div><div class="rd-evc"><div class="rd-evh"><b>' + esc(name) + "</b>" + (cd ? '<span class="rd-cd' + (first ? " on" : "") + '">' + cd + "</span>" : "") + '</div><small class="rd-evs">' + esc([where, wi].filter(Boolean).join(" · ") || (t != null ? fmtLong(x.date) : "No date yet")) + "</small>";
       x.shows.forEach(function (s) {
         var ids = showLambIds(d, s);
-        h += '<div class="rd-show" data-show="' + esc(s.id) + '">' + (x.ev ? "<b>" + esc(s.name || "Show") + "</b>" : "") + '<small' + (x.ev ? "" : ' style="margin:0"') + ">" + esc([fmtD(s.date), s.judge ? "Judge: " + s.judge : ""].filter(Boolean).join(" · ") || "Details") + "</small>";
+        h += '<div class="rd-show" data-show="' + esc(s.id) + '"><div class="rd-sn"><span>' + esc(x.ev ? (s.showType || s.name || "Show") : "Show") + (s.ring ? " · Ring " + esc(s.ring) : "") + "</span><small>" + esc([x.ev ? fmtLong(s.date) : "", s.judge ? "Judge " + s.judge : ""].filter(Boolean).join(" · ")) + "</small></div>";
         if (ids.length) h += '<div class="rd-names">' + ids.map(function (id) { var sh = byId[id]; return sh ? "<span>" + esc(sheepName(sh)) + "</span>" : ""; }).join("") + "</div>";
         h += "</div>";
       });
-      if (x.ev && !x.shows.length) h += '<div class="rd-show" data-event="' + esc(x.ev.id) + '"><small style="margin:0">No shows added to this event yet</small></div>';
+      if (x.ev && !x.shows.length) h += '<div class="rd-show" data-event="' + esc(x.ev.id) + '"><div class="rd-sn"><small>No shows added to this event yet</small></div></div>';
       return h + "</div></div>";
     }
-    var h = '<div class="rd-h" style="margin-top:0">Coming up</div>';
-    h += up.length ? up.map(block).join("") : '<div class="rd-empty">No upcoming shows for ' + esc(curYear()) + ".</div>";
-    if (past.length) { h += '<button type="button" class="rd-classic" data-past="1">' + (showPast ? "Hide past shows" : "Past shows (" + past.length + ")") + "</button>"; if (showPast) h += past.slice().reverse().map(block).join(""); }
+    var h = '<div class="rd-calhead"><span>' + (showPast ? "Past shows" : "Upcoming") + "</span>" + (past.length ? '<button type="button" data-past="1">' + (showPast ? "Upcoming" : "Past shows (" + past.length + ")") + "</button>" : "") + "</div>";
+    var list = showPast ? past.slice().reverse() : up;
+    h += list.length ? list.map(function (x, i) { return block(x, !showPast && i === 0); }).join("") : '<div class="rd-empty">' + (showPast ? "No past shows." : "No upcoming shows for " + esc(curYear()) + ".") + "</div>";
     p.innerHTML = h;
     p.onclick = function (e) {
       var t = e.target.closest("[data-past],[data-show],[data-event]"); if (!t) return;
@@ -1085,6 +1233,11 @@
     { k: "Records", icon: "records", re: /feed|breed|health|buck|lambing|tag or name|fields on|tab order|section order|weigh|quick|sire|lamb roster|show|result|exercise/i },
     { k: "Data", icon: "data", re: /pdf|excel|import|duplicate|backup|restore|export|sync|storage|reset|delete all|activity log/i }
   ];
+  function setIcon(t) {
+    var m = [[/scrapie|tag/i, "sales"], [/showman|exhibitor|approval|new from/i, "farms"], [/feed/i, "feeds"], [/health/i, "health"], [/breed|buck|sire|lamb|tag or name/i, "sheep"], [/field|column|tab order|section order|hide/i, "grid"], [/year/i, "calendar"], [/weigh|quick/i, "weights"], [/pdf|excel|export|import|backup|duplicate/i, "report"], [/sync|cloud/i, "data"], [/log|activity/i, "log"], [/tour|help|open/i, "today"], [/brand|logo|colou?r|farm/i, "farm"]];
+    for (var i = 0; i < m.length; i++) if (m[i][0].test(t)) return m[i][1];
+    return "settings";
+  }
   function slotTitle(slot) { var h = slot.querySelector(".gx-h"); var t = h ? (h.textContent || "").replace(/\s+/g, " ").trim() : ""; return t || ""; }
   function groupOf(t) {
     if (/^(app section order|tab order|fields on each tab|lambing records: tag or name first)$/i.test(t)) return "Records";
@@ -1110,8 +1263,8 @@
     var h = "";
     GROUPS.forEach(function (g) {
       if (!rows[g.k].length) return;
-      h += '<div class="rd-sgrp"><div class="rd-sgh">' + icon(g.icon, 18) + esc(g.k) + "</div>";
-      rows[g.k].forEach(function (r) { h += '<button type="button" class="rd-srow" data-si="' + r.i + '" data-st="' + esc(r.t) + '"><span>' + esc(r.t) + "</span><i>›</i></button>"; });
+      h += '<div class="rd-sgh">' + esc(g.k) + '</div><div class="rd-sgrp">';
+      rows[g.k].forEach(function (r) { h += '<button type="button" class="rd-srow" data-si="' + r.i + '" data-st="' + esc(r.t) + '"><span class="rd-sib">' + icon(setIcon(r.t), 17) + "</span><span>" + esc(r.t) + "</span><i>›</i></button>"; });
       h += "</div>";
     });
     home.innerHTML = h;
@@ -1135,8 +1288,7 @@
     var key = setPage.i + "|" + setPage.title;
     if (pg.__k !== key) {
       pg.__k = key;
-      pg.innerHTML = '<div class="rd-spg-h"><button type="button" aria-label="Back">‹</button><span>All settings</span></div>' + (setPage.i < 0 ? ownSettings() : "");
-      pg.querySelector(".rd-spg-h button").onclick = function () { closeSetPage(); };
+      pg.innerHTML = setPage.i < 0 ? ownSettings() : "";
       if (setPage.i < 0) wireOwn(pg);
     }
   }
@@ -1272,7 +1424,7 @@
       var r = activeRoot(); if (r !== "otherfarms") lastSec = r;
       track(); renderBar(); renderBack();
       if (document.documentElement.classList.contains("rd-today")) { var td = document.getElementById("rd-today"), body = document.querySelector(".gx-body"); if (!td || td.nextSibling !== body) renderToday(); }
-      allButton(); markSearches();
+      allButton(); markSearches(); pageTitle();
       decorateRows(); foldYears(); exhibitorRows(); lambCards();
       weightsPanel(); calendarPanel(); settingsHome();
       if (PROF && !document.getElementById("rd-prof")) PROF = null;
@@ -1288,6 +1440,7 @@
     // leaving Today when the year picker or header is used keeps Today; tapping a sub-tab leaves any open Settings page
     var t = e.target.closest && e.target.closest(".gx-tabs > button:not(.rd-allbtn)");
     if (t && setPage) closeSetPage(true);
+    if (t) drilled = false;
     later(sched, 30);
   }, true);
   document.addEventListener("change", function (e) { if (e.target.closest && e.target.closest(".gx-hdr select")) later(function () { if (document.documentElement.classList.contains("rd-today")) renderToday(); sched(); }, 60); }, true);
