@@ -45,7 +45,12 @@
   function setPref(k, v) { try { localStorage.setItem("gsc-rd:" + k, JSON.stringify(v)); } catch (e) {} }
   function norm(s) { return String(s || "").toLowerCase().replace(/\s+/g, " ").trim(); }
   function num(v) { var n = parseFloat(String(v == null ? "" : v).replace(/[^0-9.\-]/g, "")); return isFinite(n) ? n : null; }
-  function dnum(s) { if (!s) return null; var t = Date.parse(String(s).slice(0, 10) + "T12:00:00"); return isFinite(t) ? t : null; }
+  function dnum(s) {
+    if (!s) return null; s = String(s).trim();
+    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s); if (m) return new Date(+m[1], +m[2] - 1, +m[3], 12).getTime();
+    m = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/.exec(s); if (m) { var y = +m[3]; if (y < 100) y += 2000; return new Date(y, +m[1] - 1, +m[2], 12).getTime(); }
+    var t = Date.parse(s); return isFinite(t) ? t : null;
+  }
   var DAY = 864e5;
   function today0() { var d = new Date(); d.setHours(12, 0, 0, 0); return d.getTime(); }
   function fmtD(s) { var t = dnum(s); if (t == null) return s || ""; var d = new Date(t); return (d.getMonth() + 1) + "/" + d.getDate() + "/" + String(d.getFullYear()).slice(2); }
@@ -223,6 +228,9 @@
     ".rd-wcard{background:#fff;border:1px solid " + LINE + ";border-radius:16px;padding:14px;margin-bottom:16px;box-sizing:border-box;max-width:100%;overflow:hidden}",
     "#rd-wpanel,#rd-cal{background:none;border:0;padding:0}",
     ".rd-chartcard{background:#fff;border:1px solid " + LINE + ";border-radius:14px;padding:12px;margin-top:4px}",
+    ".rd-chartwrap{position:relative}",
+    ".rd-tip{position:absolute;display:none;align-items:center;gap:6px;background:" + INK + ";color:#fff;font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:10px;white-space:nowrap;pointer-events:none;z-index:5;box-shadow:0 4px 12px rgba(0,0,0,.25)}",
+    ".rd-tip.on{display:inline-flex}",
     ".rd-legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:12px;color:" + INK + "}",
     ".rd-legend span{display:inline-flex;align-items:center;gap:5px}",
     ".rd-legend i{font-style:normal;color:" + SOFT + "}",
@@ -291,7 +299,9 @@
       "html .gx-body table.rd-cards > thead > tr > th{display:none!important}" +
       "html .gx-body table.rd-cards > thead > tr > th.gx-colbtn{display:block!important;border:0!important;padding:0 0 6px!important;font-size:11px!important}" +
       "html .gx-body table.rd-cards > tbody > tr.rd-card-row{display:flex!important;flex-wrap:wrap;align-items:center;gap:3px 12px;background:#fff;border:1px solid " + LINE + "!important;border-radius:14px;padding:11px 34px 11px 14px;margin:0 0 8px;position:relative;box-sizing:border-box;width:100%;min-height:52px}" +
-      "html .gx-body table.rd-cards:not(.rd-reorder) > tbody > tr.rd-card-row > td:not(.rd-namecell){display:none!important}" +
+      "html .gx-body table.rd-cards:not(.rd-reorder):not(.rd-full) > tbody > tr.rd-card-row > td:not(.rd-namecell){display:none!important}" +
+      "html .gx-body table.rd-cards.rd-full > tbody > tr.rd-card-row > td.gx-act{display:none!important}" +
+      "html .gx-body table.rd-cards.rd-full > tbody > tr.rd-card-row > td.rd-namecell{padding-right:0!important}" +
       "html .gx-body table.rd-cards:not(.rd-reorder) > tbody > tr.rd-card-row.rd-hasmove{padding-left:14px}" +
       "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-namecell{padding-right:66px!important}" +
       "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-namecell .rd-tg{font-size:12.5px!important;font-weight:400!important;color:" + MUTE + "!important;margin-left:6px}" +
@@ -322,6 +332,14 @@
     ".rd-exrow::after{content:'\\203A';position:absolute;right:14px;top:50%;transform:translateY(-50%);color:#C9BFA8;font-size:24px;line-height:1}",
     ".rd-exacts{display:none!important}",
     ".rd-lacts{display:none!important}",
+    ".rd-rowacts{display:none!important}",
+    ".rd-taprow{cursor:pointer;position:relative;padding-right:30px!important;background:#fff!important;border:1px solid " + GOLD2 + "!important;border-radius:14px!important}",
+    ".rd-taprow::after{content:'\\203A';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:#C9BFA8;font-size:24px;line-height:1}",
+    // folded rows stay hidden even in card layout
+    "html .gx-body table.rd-cards > tbody > tr.rd-fold-hide,html .gx-body .rd-fold-hide{display:none!important}",
+    // plain list buttons (Results dams, Lambing dams) look like the mockup cards
+    "html:not(.rd-off) .gx-body .gx-card button.w-full.text-left.p-3{background:#fff!important;border:1px solid " + GOLD2 + "!important;border-radius:14px!important;position:relative;padding-right:34px!important}",
+    "html:not(.rd-off) .gx-body .gx-card button.w-full.text-left.p-3::after{content:'\\203A';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:#C9BFA8;font-size:22px;line-height:1}",
     ".rd-lcard{cursor:pointer;position:relative;padding-right:30px!important}",
     ".rd-lcard::after{content:'\\203A';position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#C9BFA8;font-size:24px;line-height:1}",
     ".rd-exhead{cursor:pointer;user-select:none;-webkit-user-select:none}",
@@ -352,7 +370,10 @@
   function qaOn() { var v = pref("quick", null); return Array.isArray(v) ? v : ["weigh", "feed", "health", "lambing"]; }
 
   // ---------- data: lambs, weights ----------
-  function barnSheep(d) { return (d.sheep || []).filter(function (s) { return s && s.inBarn !== false && !s.sold && !s.removed; }); }
+  function barnSheep(d) {
+    var all = (d.sheep || []).filter(Boolean), inb = all.filter(function (s) { return s.inBarn !== false && s.inBarn !== "false" && !s.sold && !s.removed; });
+    return inb.length ? inb : all;
+  }
   function wts(d, id) {
     return ((d.weights || {})[id] || []).map(function (w) { return { t: dnum(w.date), w: num(w.weight), date: w.date }; })
       .filter(function (x) { return x.t != null && x.w != null; }).sort(function (a, b) { return a.t - b.t; });
@@ -792,6 +813,8 @@
     box.innerHTML = h;
     fillProfTab(p, box.querySelector(".rd-pbody"));
     box.onclick = function (e) {
+      var py = e.target.closest("[data-py]");
+      if (py) { var pc = pref("pfold", {}), yk = py.getAttribute("data-py"); if (pc[yk]) delete pc[yk]; else pc[yk] = 1; setPref("pfold", pc); drawProfile(); return; }
       var t = e.target.closest("[data-x],[data-t],[data-lamb],[data-tree]"); if (!t) return;
       var x = t.getAttribute("data-x");
       if (x === "back") { closeTop(); return; }
@@ -896,9 +919,16 @@
     } else if (t === "Lambs") {
       var lb2 = lambsFor(p), sold = lb2.filter(function (x) { return x.soldTo || num(x.price); }), tot = sold.reduce(function (a, x) { return a + (num(x.price) || 0); }, 0);
       h = kv([["Lambs", String(lb2.length)], ["Ewe lambs", String(lb2.filter(function (x) { return /f|ewe/i.test(x.sex || ""); }).length)], ["Sold", String(sold.length)], ["Sold total", tot ? money(tot) : ""]]);
-      h += '<div class="rd-card" style="margin-top:10px">' + lb2.map(function (x) {
+      var yrs = {}, yl = [];
+      lb2.forEach(function (x) { var y = (/(19|20)\d{2}/.exec(String(x.dob || x.birthdate || "")) || [])[0] || "No date"; if (!yrs[y]) { yrs[y] = []; yl.push(y); } yrs[y].push(x); });
+      yl.sort(function (a, b) { return a === "No date" ? 1 : b === "No date" ? -1 : b.localeCompare(a); });
+      var pclosed = pref("pfold", {});
+      h += yl.map(function (y) {
+        var g = yrs[y], gs = g.filter(function (x) { return x.soldTo || num(x.price); }), gt = gs.reduce(function (a, x) { return a + (num(x.price) || 0); }, 0), cl = !!pclosed[y];
+        return '<div class="rd-yhbox' + (cl ? " rd-closed" : "") + '" data-py="' + esc(y) + '" style="margin-top:12px;cursor:pointer"><span>' + esc(y) + '</span><span class="rd-ycount">' + g.length + (g.length === 1 ? " lamb" : " lambs") + (gt ? " · " + money(gt) + " sold" : "") + '</span><span class="rd-ycar">▾</span></div>' + (cl ? "" : '<div class="rd-card">' + g.map(function (x) {
         return '<div class="rd-li" data-lamb="' + esc(x.id) + '"><div class="t"><b>' + esc(x.nickname || x.name || x.tag || "Lamb") + "</b><small>" + esc([x.tag && (x.nickname || x.name) ? x.tag : "", x.sex, x.dob ? fmtD(x.dob) : "", (/ram|buck/i.test(r.sex || "") ? (x.dam ? "Out of " + x.dam : "") : (x.sire ? "By " + x.sire : ""))].filter(Boolean).join(" · ")) + '</small></div><div class="r">' + esc(x.soldTo ? (x.price || "Sold") : "") + "</div></div>";
-      }).join("") + "</div>";
+      }).join("") + "</div>");
+      }).join("");
     }
     pb.innerHTML = h;
   }
@@ -916,6 +946,11 @@
     var exr = hit.el && hit.el.closest ? hit.el.closest(".rd-exrow") : null;
     if (!exr && hit.el && hit.el.querySelector) { var inner = hit.el.querySelectorAll(".rd-exrow"); if (inner.length === 1) exr = inner[0]; }
     if (exr) { var bx = exr.querySelector(".rd-exacts"); if (bx) { exSheet(exr, bx); return true; } }
+    var tr0 = hit.el && hit.el.closest ? hit.el.closest("table.rd-full tr.rd-card-row") : null;
+    if (tr0) { rowSheet(tr0, rowActions(tr0)); return true; }
+    var dr = hit.el && hit.el.closest ? (hit.el.closest(".rd-taprow") || (hit.el.classList && hit.el.classList.contains("rd-taprow") ? hit.el : null)) : null;
+    if (!dr && hit.el && hit.el.querySelectorAll) { var inr = hit.el.querySelectorAll(".rd-taprow"); if (inr.length === 1) dr = inr[0]; }
+    if (dr) { rowSheet(dr, divActs(dr)); return true; }
     var it = idx && idx[hit.key]; if (!it) return false;
     var tk = tabKey(), tab = tk.split(":")[1] || "", sec = tk.split(":")[0];
     if (sec === "sl" && tab === "roster" && it.type === "sheep") return openProfile({ kind: "sl", rec: it.rec, year: curYear(), hit: hit, idx: idx });
@@ -930,13 +965,17 @@
   };
 
   // ---------- rows (option 8) + fold-up years (option 10) ----------
-  var SIMPLE_TABS = /^(sl:roster|hd:roster|hd:bucks|hd:sold|hd:lambing)$/;
+  var SIMPLE_TABS = /^(sl:roster|hd:roster|hd:bucks|hd:sold|hd:soldewes|hd:lambing)$/;
+  var FULL_TABS = /^(hd:breeding|hd:hsales|hd:results|hd:hhealth|sl:results|sl:health|sl:calendar)$/;
   function decorateRows() {
     var tk = tabKey(), body = document.querySelector(".gx-body"); if (!body) return;
     var idx = null;
     [].forEach.call(body.querySelectorAll("table"), function (t) {
       var on = SIMPLE_TABS.test(tk) && !isSM() && !t.closest("[data-gsc-noview]");
       if (t.classList.contains("rd-rowsimple") !== on) t.classList.toggle("rd-rowsimple", on);
+      var full = !on && FULL_TABS.test(tk) && !isSM() && !t.closest("[data-gsc-noview]");
+      if (t.classList.contains("rd-full") !== full) t.classList.toggle("rd-full", full);
+      if (full) { fullRows(t); return; }
       if (!on) return;
       if (!idx) idx = window.gscV90Index ? window.gscV90Index() : {};
       [].forEach.call(t.querySelectorAll("tbody > tr"), function (tr) {
@@ -956,6 +995,60 @@
         else if (chip) chip.remove();
       });
     });
+  }
+  // other tables (Breeding Records…): every column as a labelled card, tap for the row's buttons
+  function fullRows(t) {
+    if (!t.classList.contains("rd-cards")) t.classList.add("rd-cards");
+    var labs = t.__rdLabs; if (!labs || t.__rdLabsAt !== t.querySelector("thead")) { labs = t.__rdLabs = headLabels(t); t.__rdLabsAt = t.querySelector("thead"); }
+    [].forEach.call(t.querySelectorAll("tbody > tr"), function (tr) {
+      if (tr.children.length < 2 || tr.querySelector("input,select,textarea")) return;
+      if (!tr.classList.contains("rd-card-row")) tr.classList.add("rd-card-row");
+      var cell = nameCell(tr);
+      [].forEach.call(tr.children, function (td, i) {
+        var isName = td === cell, isMove = !!td.querySelector("button[title^='Move']");
+        if (td.classList.contains("rd-namecell") !== isName) td.classList.toggle("rd-namecell", isName);
+        if (td.classList.contains("rd-movecell") !== isMove) td.classList.toggle("rd-movecell", isMove);
+        var empty = !isName && !isMove && !td.classList.contains("gx-act") && !(td.textContent || "").replace(/[—\-\s]/g, "") && !td.querySelector("button,input,select,img,svg");
+        if (td.classList.contains("rd-emptycell") !== empty) td.classList.toggle("rd-emptycell", empty);
+        var lab = isName || isMove ? "" : (labs[i] || "");
+        if ((td.getAttribute("data-rd-lab") || "") !== lab) { if (lab) td.setAttribute("data-rd-lab", lab); else td.removeAttribute("data-rd-lab"); }
+      });
+      if (!tr.__rdTap) { tr.__rdTap = 1; tr.addEventListener("click", function (e) { if (e.target.closest("button,a,input,select")) return; e.preventDefault(); e.stopPropagation(); rowSheet(tr, rowActions(tr)); }); }
+    });
+  }
+  // a bottom sheet with a row's own buttons (View, Edit, Delete, + Calendar…)
+  function rowSheet(row, acts, extra) {
+    while (closeTop()) {}
+    var leaf = [].filter.call(row.querySelectorAll("*"), function (x) { return !x.childElementCount && (x.textContent || "").trim() && !x.closest(".rd-rowacts,td.gx-act") && !/^[↑↓]$/.test(x.textContent.trim()); })[0];
+    var name = ((leaf || row).textContent || "").replace(/\s+/g, " ").trim().slice(0, 70);
+    var bd = mk("div", "rd-bd"), sh = mk("div", "rd-sheet"); sh.setAttribute("data-gsc-noview", "");
+    pushLayer(function () { bd.remove(); sh.remove(); }); bd.onclick = function () { closeTop(); };
+    var h = '<div class="rd-grab"></div><div class="rd-grp" style="margin-top:2px">' + esc(name) + '</div><div class="rd-acts" style="padding:4px 0 6px">';
+    acts.forEach(function (a, i) { h += '<button type="button" class="' + (/^view$/i.test(a.label) ? "pri" : /delete|remove/i.test(a.label) ? "del" : "") + '" data-i="' + i + '">' + esc(a.label) + "</button>"; });
+    if (!acts.length) h += '<div class="rd-empty">No actions on this row.</div>';
+    sh.innerHTML = h + "</div>"; document.body.appendChild(bd); document.body.appendChild(sh);
+    sh.onclick = function (e) { var b = e.target.closest("[data-i]"); if (!b) return; var a = acts[+b.getAttribute("data-i")]; closeTop(); if (a) later(function () { fire(a.btn); }, 30); };
+  }
+  // card rows built from divs (Show Results, the Show Calendar list…): tap the row, buttons go in a sheet
+  function divRows() {
+    var tk = tabKey(); if (isSM() || !FULL_TABS.test(tk)) return;
+    var body = document.querySelector(".gx-body"); if (!body) return;
+    [].forEach.call(body.querySelectorAll("button"), function (v) {
+      if (!/^View$/.test((v.textContent || "").trim()) || v.closest("table,.rd-sheet,#rd-prof,#rd-cal,#rd-wpanel,.rd-exacts,.rd-lacts")) return;
+      var grp = v.parentElement; if (!grp || grp === body) return;
+      // the group can be split over two wrappers (View + pencil/trash on two lines)
+      var row = grp.parentElement; if (!row) return;
+      if (row.querySelectorAll("button").length > 12) return;
+      if (!grp.classList.contains("rd-rowacts")) grp.classList.add("rd-rowacts");
+      [].forEach.call(row.children, function (c) { if (c !== grp && c.tagName !== "BUTTON" && c.querySelector && c.querySelector("svg.lucide-pencil,svg.lucide-trash-2,svg.lucide-trash") && !c.textContent.replace(/[^A-Za-z]/g, "")) c.classList.add("rd-rowacts"); });
+      if (!row.classList.contains("rd-taprow")) row.classList.add("rd-taprow");
+      if (!row.__rdTap) { row.__rdTap = 1; row.addEventListener("click", function (e) { if (e.target.closest("button,a,input,select")) return; e.preventDefault(); e.stopPropagation(); rowSheet(row, divActs(row)); }); }
+    });
+  }
+  function divActs(row) {
+    var out = [];
+    [].forEach.call(row.querySelectorAll(".rd-rowacts button"), function (b) { if (/Move (up|down)/.test(b.title || "")) return; var l = actLabel(b); if (!l || /^[↑↓]$/.test(l) || out.some(function (o) { return o.label === l; })) return; out.push({ label: l, btn: b }); });
+    return out;
   }
   function headLabels(t) {
     var ths = t.querySelectorAll("thead > tr:last-child > th"), out = [];
@@ -1011,9 +1104,10 @@
     // div lists: a small heading div that reads "Born 2021"
     [].forEach.call(body.querySelectorAll("div"), function (dv) {
       if (dv.closest("table") || dv.closest("#rd-wpanel,#rd-cal,.rd-foldbar")) return;
-      if (dv.children.length > 1) return;
+      var own = [].filter.call(dv.children, function (c) { return !c.classList.contains("rd-ycar") && !c.classList.contains("rd-ycount"); });
+      if (own.length > 1) return;
       var lab = labelText(dv); if (!lab || !YRE.test(lab)) return;
-      if (dv.children.length === 1 && dv.children[0].tagName !== "SPAN" && !dv.children[0].classList.contains("rd-ycar")) return;
+      if (own.length === 1 && own[0].tagName !== "SPAN") return;
       if (!dv.nextElementSibling) return;
       if (dv.parentElement && dv.parentElement.children.length < 2) return;
       heads.push({ el: dv, label: lab, kind: "div" });
@@ -1049,8 +1143,9 @@
       if (!car) { car = mk("span", "rd-ycar", "▾"); tgt.insertBefore(car, tgt.firstChild); }
       var txt = cnt + (cnt === 1 ? " item" : " items") + (sold ? " · " + sold + " sold" + (tot ? " · " + money(tot) : "") : "");
       if (/lambing/.test(tk) && hd.kind === "div") {
-        var dams = mem.map(function (m) { var k = rowKey(m, hidx) || rowKey(m.querySelector("button") || m, hidx); return k != null && hidx[k] ? norm(hidx[k].rec.name) : ""; }).filter(Boolean);
-        var lm = (herd().lambing || []).filter(function (x) { return dams.indexOf(norm(x.dam)) >= 0; }), ls = lm.filter(function (x) { return x.soldTo || num(x.price); }), lt = ls.reduce(function (a, x) { return a + (num(x.price) || 0); }, 0);
+        var dams = mem.map(function (m) { var sp = m.querySelector("span"); return sp ? norm((sp.firstChild && sp.firstChild.nodeType === 3 ? sp.firstChild.textContent : sp.textContent).replace(/Sold$/, "")) : ""; }).filter(Boolean);
+        var yy = (/(19|20)\d{2}/.exec(hd.label) || [])[0];
+        var lm = (herd().lambing || []).filter(function (x) { return dams.indexOf(norm(x.dam)) >= 0 && (!yy || String(x.dob || x.birthdate || "").indexOf(yy) >= 0 || (dnum(x.dob) && new Date(dnum(x.dob)).getFullYear() === +yy)); }), ls = lm.filter(function (x) { return x.soldTo || num(x.price); }), lt = ls.reduce(function (a, x) { return a + (num(x.price) || 0); }, 0);
         txt = cnt + (cnt === 1 ? " dam" : " dams") + " · " + lm.length + (lm.length === 1 ? " lamb" : " lambs") + (lt ? " · " + money(lt) + " sold" : "");
       }
       if (/roster|bucks|sold/.test(tk) && hd.kind === "tr") txt = cnt + (cnt === 1 ? " head" : " head") + (sold ? " · " + sold + " sold" + (tot ? " · " + money(tot) : "") : "");
@@ -1084,7 +1179,8 @@
   function labelText(el) { var c = el.cloneNode(true); [].forEach.call(c.querySelectorAll(".rd-ycount,.rd-ycar"), function (x) { x.remove(); }); return (c.textContent || "").replace(/\s+/g, " ").trim(); }
   function labelOf(n, kind) {
     if (kind === "tr") { if (n.children.length !== 1) return ""; return labelText(n.children[0]); }
-    if (n.children.length > 1) return ""; return labelText(n);
+    var own = [].filter.call(n.children, function (c) { return !c.classList.contains("rd-ycar") && !c.classList.contains("rd-ycount"); });
+    if (own.length > 1) return ""; return labelText(n);
   }
 
   // ---------- Weights (option 12) ----------
@@ -1105,8 +1201,7 @@
   }
   function drawWeightPanel(host, d, sel, opt) {
     opt = opt || {};
-    var lambs = barnSheep(d).filter(function (s) { return wts(d, s.id).length; });
-    if (opt.inProfile) lambs = (d.sheep || []).filter(function (s) { return wts(d, s.id).length; });
+    var lambs = (d.sheep || []).filter(function (s) { return s && wts(d, s.id).length; });
     var single = sel !== "all" ? (d.sheep || []).filter(function (s) { return String(s.id) === String(sel); })[0] : null;
     if (sel !== "all" && !single) { sel = "all"; wSel = "all"; }
     var h = "";
@@ -1164,7 +1259,7 @@
     if (tMax === tMin) { tMin -= 3 * DAY; tMax += 3 * DAY; }
     var span = yMax - yMin || 10; yMin = Math.floor((yMin - span * 0.08) / 5) * 5; yMax = Math.ceil((yMax + span * 0.08) / 5) * 5;
     var X = function (t) { return padL + (W - padL - padR) * (t - tMin) / (tMax - tMin); }, Y = function (w) { return padT + (H - padT - padB) * (1 - (w - yMin) / (yMax - yMin)); };
-    var s = '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" height="' + H + '" style="display:block;max-width:100%" font-family="-apple-system,Segoe UI,Roboto,sans-serif">';
+    var s = '<div class="rd-chartwrap"><svg class="rd-svg" viewBox="0 0 ' + W + " " + H + '" width="100%" height="' + H + '" style="display:block;max-width:100%;touch-action:pan-y" font-family="-apple-system,Segoe UI,Roboto,sans-serif">';
     var step = niceStep((yMax - yMin) / 4);
     for (var v = Math.ceil(yMin / step) * step; v <= yMax; v += step) s += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" stroke="#EFE8D8"/><text x="' + (padL - 6) + '" y="' + (Y(v) + 4).toFixed(1) + '" font-size="10.5" fill="#A39C8C" text-anchor="end">' + v + "</text>";
     var nT = Math.max(2, Math.min(5, Math.floor(W / 90)));
@@ -1175,10 +1270,28 @@
       s += '<polyline fill="none" stroke="' + x.c + '" stroke-width="' + (single ? 2.8 : 2.2) + '" stroke-linejoin="round" stroke-linecap="round" points="' + x.l.map(function (p) { return X(p.t).toFixed(1) + "," + Y(p.w).toFixed(1); }).join(" ") + '"/>';
       x.l.forEach(function (p) { s += '<circle cx="' + X(p.t).toFixed(1) + '" cy="' + Y(p.w).toFixed(1) + '" r="' + (single ? 3.6 : 2.6) + '" fill="#fff" stroke="' + x.c + '" stroke-width="2"/>'; });
     });
-    s += "</svg>";
+    lines.forEach(function (x) { x.l.forEach(function (p) { s += '<circle class="rd-hp" cx="' + X(p.t).toFixed(1) + '" cy="' + Y(p.w).toFixed(1) + '" r="9" fill="transparent" data-c="' + x.c + '" data-tip="' + esc((single ? "" : sheepName(x.s) + " · ") + fmtLong(p.date) + " · " + p.w + " lb") + '"/>'; }); });
+    s += '</svg><div class="rd-tip"></div></div>';
     if (avgPts.length > 1 || tgt != null) s += '<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:' + SOFT + ';margin-top:4px">' + (avgPts.length > 1 ? '<span><svg width="20" height="6"><line x1="0" x2="20" y1="3" y2="3" stroke="#8F8A7E" stroke-width="1.6" stroke-dasharray="5 4"/></svg> Group average</span>' : "") + (tgt != null ? '<span><svg width="20" height="6"><line x1="0" x2="20" y1="3" y2="3" stroke="' + GOLD + '" stroke-width="1.6"/></svg> Target</span>' : "") + "</div>";
     return s;
   }
+  // tap / hover a chart to see the date and weight
+  function chartTip(e) {
+    var svg = e.target && e.target.closest ? e.target.closest("svg.rd-svg") : null;
+    var tips = document.querySelectorAll(".rd-tip.on"); [].forEach.call(tips, function (t) { if (!svg || !svg.parentNode.contains(t)) t.classList.remove("on"); });
+    if (!svg) return;
+    var pts = svg.querySelectorAll(".rd-hp"), best = null, bd = 1e9, cx = e.clientX, cy = e.clientY;
+    [].forEach.call(pts, function (c) { var r = c.getBoundingClientRect(), dx = r.left + r.width / 2 - cx, dy = r.top + r.height / 2 - cy, d = dx * dx + dy * dy * 0.35; if (d < bd) { bd = d; best = c; } });
+    if (!best) return;
+    var tip = svg.parentNode.querySelector(".rd-tip"), wr = svg.parentNode.getBoundingClientRect(), br = best.getBoundingClientRect();
+    tip.innerHTML = '<span class="rd-dot" style="background:' + best.getAttribute("data-c") + '"></span>' + esc(best.getAttribute("data-tip"));
+    tip.classList.add("on");
+    var x = br.left + br.width / 2 - wr.left, tw = tip.offsetWidth || 140;
+    tip.style.left = Math.max(0, Math.min(wr.width - tw, x - tw / 2)) + "px";
+    tip.style.top = Math.max(0, br.top - wr.top - 34) + "px";
+  }
+  document.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") chartTip(e); }, { passive: true });
+  document.addEventListener("pointerdown", chartTip, { passive: true });
   function niceStep(x) { var p = Math.pow(10, Math.floor(Math.log10(x || 1))), m = x / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
 
   // ---------- Show Calendar timeline (option 13) ----------
@@ -1425,7 +1538,7 @@
       track(); renderBar(); renderBack();
       if (document.documentElement.classList.contains("rd-today")) { var td = document.getElementById("rd-today"), body = document.querySelector(".gx-body"); if (!td || td.nextSibling !== body) renderToday(); }
       allButton(); markSearches(); pageTitle();
-      decorateRows(); foldYears(); exhibitorRows(); lambCards();
+      decorateRows(); foldYears(); exhibitorRows(); lambCards(); divRows();
       weightsPanel(); calendarPanel(); settingsHome();
       if (PROF && !document.getElementById("rd-prof")) PROF = null;
     } catch (e) { if (window.console) console.error("[GSC redesign]", e); }
