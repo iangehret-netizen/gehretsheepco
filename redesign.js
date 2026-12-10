@@ -71,7 +71,7 @@
   function isActiveBtn(b) { var s = (b.getAttribute("style") || ""); return /background:\s*rgb\(184, 150, 63\)/.test(s) || /background:\s*rgb\(27, 27, 27\)/.test(s) || /font-weight:\s*(6|7)00/.test(s); }
   function activeRoot() { var bs = document.querySelectorAll(".gx-rootbar button[data-root]"); for (var i = 0; i < bs.length; i++) if (/background:\s*rgb\(184, 150, 63\)/.test(bs[i].getAttribute("style") || "")) return bs[i].getAttribute("data-root"); return "showbarn"; }
   function tabBtns() { return [].slice.call(document.querySelectorAll(".gx-body .gx-tabs > button")); }
-  function activeTabBtn() { var b = tabBtns(); for (var i = 0; i < b.length; i++) if (/background:\s*rgb\(27, 27, 27\)/.test(b[i].getAttribute("style") || "")) return b[i]; return null; }
+  function activeTabBtn() { var b = tabBtns(); for (var i = 0; i < b.length; i++) if (/background:\s*rgb\((27, 27, 27|184, 150, 63)\)/.test(b[i].getAttribute("style") || "")) return b[i]; return null; }
   function tabLabel() { var b = activeTabBtn(); return b ? b.textContent.trim() : ""; }
   function isSettingsTab() { return /^settings$/i.test(tabLabel()); }
   function goRoot(r) { var b = rootBtn(r); if (b) b.click(); }
@@ -130,6 +130,27 @@
     "#rd-ptitle h2{font-family:'Playfair Display',Georgia,serif;font-size:27px;font-weight:600;color:" + INK + ";margin:0;line-height:1.15}",
     "#rd-ptitle div{font-size:13px;color:" + SOFT + ";margin-top:3px}",
     "html.rd-off #rd-ptitle{display:none}",
+    // ===== pop-ups and forms in the same style =====
+    // every pop-up (record pop-ups, View, trees, sibs, Add/Edit forms) slides up from the bottom on phones
+    "@keyframes rdUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}",
+    "@media (max-width:760px){" +
+      "html:not(.rd-off) #gsc-v90-pop,html:not(.rd-off) #gsc-view-pop,html:not(.rd-off) .gx-modal-wrap{align-items:flex-end!important;padding:40px 0 0!important}" +
+      "html:not(.rd-off) #gsc-v90-pop > div,html:not(.rd-off) #gsc-view-pop > div,html:not(.rd-off) .gx-modal-wrap > .gx-modal{max-width:100%!important;width:100%!important;border:0!important;border-radius:22px 22px 0 0!important;margin-top:auto!important;padding:22px 16px calc(22px + env(safe-area-inset-bottom))!important;background:" + CREAM + "!important;box-shadow:0 -10px 34px rgba(0,0,0,.3)!important;position:relative;animation:rdUp .2s ease-out;box-sizing:border-box}" +
+      "html:not(.rd-off) #gsc-v90-pop > div::before,html:not(.rd-off) #gsc-view-pop > div::before,html:not(.rd-off) .gx-modal-wrap > .gx-modal::before{content:'';position:absolute;top:8px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:#D8D0BE}" +
+    "}",
+    "html:not(.rd-off) #gsc-v90-pop > div,html:not(.rd-off) #gsc-view-pop > div,html:not(.rd-off) .gx-modal-wrap > .gx-modal{border-radius:18px;border-color:" + GOLD2 + "!important}",
+    // fields: same rounded white boxes everywhere, 16px text so iPhone never zooms in
+    "html:not(.rd-off) .gx-body input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),html:not(.rd-off) .gx-body select,html:not(.rd-off) .gx-body textarea,html:not(.rd-off) .gx-modal input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),html:not(.rd-off) .gx-modal select,html:not(.rd-off) .gx-modal textarea,html:not(.rd-off) #gsc-v90-pop input:not([type=checkbox]):not([type=radio]),html:not(.rd-off) #gsc-v90-pop select,html:not(.rd-off) #gsc-v90-pop textarea{border:1px solid " + GOLD2 + "!important;border-radius:12px!important;background-color:#fff!important;font-size:16px!important;min-height:42px;box-sizing:border-box;color:" + INK + "}",
+    "html:not(.rd-off) .gx-body textarea,html:not(.rd-off) .gx-modal textarea{min-height:84px}",
+    "html:not(.rd-off) .gx-modal-wrap{z-index:9993!important}",
+    "html:not(.rd-off) .gx-body input[type=date],html:not(.rd-off) .gx-modal input[type=date],html:not(.rd-off) .gx-body input[type=time]{min-width:9.5em!important;flex:1 1 auto}",
+    // phone forms: one field per line so labels never squash together
+    "@media (max-width:640px){html:not(.rd-off) .gx-body .grid:has(input:not([type=checkbox]),select,textarea),html:not(.rd-off) .gx-modal .grid:has(input:not([type=checkbox]),select,textarea){grid-template-columns:minmax(0,1fr)!important}html:not(.rd-off) .gx-body .grid:has(input:not([type=checkbox]),select,textarea) > *,html:not(.rd-off) .gx-modal .grid:has(input:not([type=checkbox]),select,textarea) > *{grid-column:1 / -1!important}}",
+    "html:not(.rd-off) .gx-body input:focus,html:not(.rd-off) .gx-body select:focus,html:not(.rd-off) .gx-body textarea:focus,html:not(.rd-off) .gx-modal input:focus,html:not(.rd-off) .gx-modal select:focus,html:not(.rd-off) .gx-modal textarea:focus{outline:none!important;border-color:" + GOLD + "!important;box-shadow:0 0 0 3px rgba(184,150,63,.18)!important}",
+    "html:not(.rd-off) .gx-body input[type=checkbox],html:not(.rd-off) .gx-modal input[type=checkbox]{accent-color:" + GOLD + ";width:18px;height:18px}",
+    // inside cards: cream sub-blocks become white cards with a gold edge, like the mockups
+    "html:not(.rd-off) .gx-body .gx-card [style*='background: rgb(250, 248, 243)'][style*='border-radius']:not(button):not(td):not(tr){background:#fff!important;border:1px solid " + GOLD2 + "!important}",
+    "html:not(.rd-off) .gx-modal [style*='background: rgb(250, 248, 243)'][style*='border-radius']:not(button){background:#fff!important;border:1px solid " + GOLD2 + "!important}",
     "html:not(.rd-off) .gx-body button[style*='background: rgb(27, 27, 27)']:not(.rd-allbtn),html:not(.rd-off) .gx-body button[style*='border-radius: 999px'][style*='background: rgb(247, 239, 221)']{background:" + GOLD + "!important;color:" + INK + "!important;border-color:" + GOLD + "!important}",
     "html:not(.rd-off) .gx-body button.w-full.text-left:not(.p-3):not(.rd-tile){border:1px solid " + GOLD2 + "!important;border-radius:12px!important;margin-bottom:6px;background-color:#fff}",
     "html:not(.rd-off) .gx-body button.w-full.text-left:not(.p-3)[style*='background: rgb(250, 248, 243)'][style*='font-weight: 600']{background:#FBF3DF!important;border-color:" + GOLD + "!important}",
@@ -538,6 +559,7 @@
     if (!pt) { pt = mk("div"); pt.id = "rd-ptitle"; }
     if (anchor === pt) anchor = pt.nextElementSibling;
     if (pt.parentNode !== body || pt.nextSibling !== anchor) body.insertBefore(pt, anchor || null);
+    if (!tabs) tabs = body.querySelector(".gx-tabs");
     var r = activeRoot(), tl = tabs ? tabLabel() : "", title = tl || (ROOTS[r] || ROOTS.showbarn).label, sub = "";
     if (r === "showbarn") {
       var d = yearData(), n = barnSheep(d).length;
@@ -548,7 +570,11 @@
       var H = herd(), ew = (H.herdSheep || []).filter(function (x) { return !/ram|buck|wether/i.test(x.sex || ""); }).length, bk = (lsGet("sheepwrld:bucks") || []).length;
       if (tl === "Roster" || !tl) { title = "Herd Roster"; sub = ew + (ew === 1 ? " ewe" : " ewes") + (bk ? " · " + bk + (bk === 1 ? " buck" : " bucks") : "") + " · tap a ewe to open her page"; }
       else sub = "Herd View";
-    } else { title = "Other Farms"; sub = "Each farm keeps its own roster, sales, ewes and results"; }
+    } else {
+      var fsel = document.querySelector(".gx-hdr select"), farm = fsel && fsel.selectedOptions && fsel.selectedOptions[0] ? fsel.selectedOptions[0].textContent.trim() : "";
+      if (tl && farm) { title = tl === "Roster" ? farm : tl; sub = tl === "Roster" ? "Other Farms" : farm; }
+      else { title = "Other Farms"; sub = "Each farm keeps its own roster, sales, ewes and results"; }
+    }
     var html = "<h2>" + esc(title) + "</h2>" + (sub ? "<div>" + esc(sub) + "</div>" : "");
     if (pt.innerHTML !== html) pt.innerHTML = html;
   }
