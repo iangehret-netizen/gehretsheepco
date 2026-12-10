@@ -156,7 +156,7 @@
     "html:not(.rd-off) .gx-body button.w-full.text-left:not(.p-3)[style*='background: rgb(250, 248, 243)'][style*='font-weight: 600']{background:#FBF3DF!important;border-color:" + GOLD + "!important}",
     "html.rd-backon #rd-ptitle{display:none}",
     // back bar (option 4 mockup)
-    "#rd-back{position:sticky;top:calc(env(safe-area-inset-top) + 26px);z-index:40;display:flex;align-items:center;gap:10px;background:#fff;border-bottom:1px solid " + GOLD2 + ";box-shadow:0 calc(-1 * (env(safe-area-inset-top) + 26px)) 0 0 " + INK + ";padding:8px 14px;min-height:52px;box-sizing:border-box;max-width:100%;overflow:hidden}",
+    "#rd-back{position:sticky;top:calc(env(safe-area-inset-top) + 26px);z-index:40;display:flex;align-items:center;gap:10px;background:#fff;border-bottom:1px solid " + GOLD2 + ";padding:8px 14px;min-height:52px;box-sizing:border-box;max-width:100%;overflow:hidden}",
     "#rd-back.rd-hide{display:none}",
     "#rd-back button.rd-bk{flex-shrink:0;width:32px;height:32px;border-radius:50%;background:" + CREAM2 + ";border:0;color:" + GOLDD + ";font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0 0 2px;cursor:pointer}",
     "#rd-back .rd-path{min-width:0;flex:1;overflow:hidden}",
@@ -1671,5 +1671,13 @@
   addEventListener("resize", function () { var p = document.getElementById("rd-wpanel"); if (p) p.__sig = ""; sched(); });
   addEventListener("storage", sched);
   window.gscRdRefresh = function () { var p = document.getElementById("rd-wpanel"); if (p) p.__sig = ""; var c = document.getElementById("rd-cal"); if (c) c.__sig = ""; sched(); };
+  // "When the App Opens: Today"
+  (function openToday() {
+    var tries = 0;
+    (function wait() {
+      if (document.querySelector(".gx-body")) { var pf = lsGet("sheepwrld:prefs") || {}; if (pf.openToday && !isSM()) { showToday(true); later(track, 50); } return; }
+      if (++tries < 80) setTimeout(wait, 100);
+    })();
+  })();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", sched); else sched();
 })();
