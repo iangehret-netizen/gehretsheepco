@@ -105,6 +105,17 @@
     "html:not(.rd-off) .gx-hdr{background:" + INK + ";box-shadow:0 0 0 100vmax " + INK + ";clip-path:inset(0 -100vmax);padding-bottom:14px!important;max-width:none!important}",
     "html:not(.rd-off) .gx-hdr > .flex.items-start{max-width:72rem;margin:0 auto;gap:10px!important}",
     "html:not(.rd-off) .gx-hdr .text-xs.uppercase{display:none!important}",
+    // solid black band behind the clock/battery (taller than the status bar so the iPhone's edge blur only ever sees black)
+    "html:not(.rd-off) body::before{height:calc(env(safe-area-inset-top) + 26px)!important;background:" + INK + "!important;z-index:9985!important}",
+    "html:not(.rd-off) .gx-hdr{padding-top:calc(env(safe-area-inset-top) + 30px)!important}",
+    // header centred: logo + name, then the year picker
+    "html:not(.rd-off) .gx-hdr > .flex.items-start{flex-direction:column!important;align-items:center!important;text-align:center}",
+    "html:not(.rd-off) .gx-hdr > .flex.items-start > div{width:100%;display:flex;flex-direction:column;align-items:center}",
+    "html:not(.rd-off) .gx-hdr h1{justify-content:center!important}",
+    "html:not(.rd-off) .gx-hdr > .flex.items-start > div:last-child{align-items:center!important}",
+    "html:not(.rd-off) .gx-hdr > .flex.items-start > div:last-child > div{justify-content:center!important;max-width:520px}",
+    // page title centred
+    "#rd-ptitle{text-align:center}",
     "html:not(.rd-off) .gx-hdr h1{font-size:22px!important;line-height:1.2!important}",
     "html:not(.rd-off) .gx-hdr h1 img{height:34px!important;margin-right:10px!important}",
     "html:not(.rd-off) .gx-hdr select,html:not(.rd-off) .gx-hdr button{min-height:36px!important;border-radius:999px!important;font-size:14px!important;padding-top:6px!important;padding-bottom:6px!important}",
@@ -124,7 +135,7 @@
     "html:not(.rd-off) .gx-body button.w-full.text-left:not(.p-3)[style*='background: rgb(250, 248, 243)'][style*='font-weight: 600']{background:#FBF3DF!important;border-color:" + GOLD + "!important}",
     "html.rd-backon #rd-ptitle{display:none}",
     // back bar (option 4 mockup)
-    "#rd-back{position:sticky;top:env(safe-area-inset-top);z-index:40;display:flex;align-items:center;gap:10px;background:#fff;border-bottom:1px solid " + GOLD2 + ";box-shadow:0 calc(-1 * env(safe-area-inset-top)) 0 0 " + INK + ";padding:8px 14px;min-height:52px;box-sizing:border-box;max-width:100%;overflow:hidden}",
+    "#rd-back{position:sticky;top:calc(env(safe-area-inset-top) + 26px);z-index:40;display:flex;align-items:center;gap:10px;background:#fff;border-bottom:1px solid " + GOLD2 + ";box-shadow:0 calc(-1 * (env(safe-area-inset-top) + 26px)) 0 0 " + INK + ";padding:8px 14px;min-height:52px;box-sizing:border-box;max-width:100%;overflow:hidden}",
     "#rd-back.rd-hide{display:none}",
     "#rd-back button.rd-bk{flex-shrink:0;width:32px;height:32px;border-radius:50%;background:" + CREAM2 + ";border:0;color:" + GOLDD + ";font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0 0 2px;cursor:pointer}",
     "#rd-back .rd-path{min-width:0;flex:1;overflow:hidden}",
