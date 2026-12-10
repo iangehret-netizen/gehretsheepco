@@ -330,6 +330,10 @@
       "html .gx-body table.rd-cards > tbody > tr:not(.rd-card-row){display:block!important;border:0!important}" +
       "html .gx-body table.rd-cards > tbody > tr:not(.rd-card-row) > td{display:block!important;border:0!important;padding:14px 2px 6px!important;background:none!important}" +
       "html .gx-body table.rd-cards > tbody > tr.rd-yh{margin:6px 0 8px!important}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-card-row.rd-haschips{margin-bottom:0!important;border-bottom:0!important;border-radius:14px 14px 0 0!important;padding-bottom:6px!important}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-chiprow.rd-chiprow{display:block!important;background:#fff;border:1px solid " + GOLD2 + "!important;border-top:0!important;border-radius:0 0 14px 14px;margin:0 0 8px!important}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-chiprow.rd-chiprow > td{display:block!important;padding:0 14px 10px!important;border:0!important;background:none!important}" +
+      "html .gx-body table.rd-cards > tbody > tr.rd-chiprow.rd-chiprow > td *{font-size:12px!important}" +
       "html .gx-body table.rd-cards > tbody > tr.rd-yh > td{padding:0!important}" +
     "}",
     // exhibitor rows: tap the row, no View / More buttons
@@ -345,7 +349,7 @@
     // plain list buttons (Results dams, Lambing dams) look like the mockup cards
     "html:not(.rd-off) .gx-body .gx-card button.w-full.text-left.p-3{background:#fff!important;border:1px solid " + GOLD2 + "!important;border-radius:14px!important;position:relative;padding-right:34px!important}",
     "html:not(.rd-off) .gx-body .gx-card button.w-full.text-left.p-3::after{content:'\\203A';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:#C9BFA8;font-size:22px;line-height:1}",
-    ".rd-lcard{cursor:pointer;position:relative;padding-right:30px!important}",
+    ".rd-lcard{cursor:pointer;position:relative;padding:10px 30px 10px 12px!important;margin-bottom:8px!important;background:#fff!important;border:1px solid " + GOLD2 + "!important;border-radius:14px!important}",
     ".rd-lcard::after{content:'\\203A';position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#C9BFA8;font-size:24px;line-height:1}",
     ".rd-exhead{cursor:pointer;user-select:none;-webkit-user-select:none}",
     ".rd-exhead .rd-ycar{display:inline-block;width:16px;color:" + GOLD + ";font-weight:700;transition:transform .15s}",
@@ -986,7 +990,14 @@
       if (!on) return;
       if (!idx) idx = window.gscV90Index ? window.gscV90Index() : {};
       [].forEach.call(t.querySelectorAll("tbody > tr"), function (tr) {
-        if (tr.children.length < 2 || tr.classList.contains("rd-yh")) { [].forEach.call(tr.querySelectorAll(".rd-sub,.rd-chip"), function (x) { x.remove(); }); return; }
+        if (tr.children.length < 2 || tr.classList.contains("rd-yh")) {
+          [].forEach.call(tr.querySelectorAll(".rd-sub,.rd-chip"), function (x) { x.remove(); });
+          // a chip row (Quad, Half Sib…) belongs to the lamb card right above it
+          var prevTr = tr.previousElementSibling, chip = !tr.classList.contains("rd-yh") && !!prevTr && prevTr.classList.contains("rd-card-row") && !YRE.test(labelText(tr));
+          if (tr.classList.contains("rd-chiprow") !== chip) tr.classList.toggle("rd-chiprow", chip);
+          if (prevTr && prevTr.classList.contains("rd-card-row") && prevTr.classList.contains("rd-haschips") !== chip) prevTr.classList.toggle("rd-haschips", chip);
+          return;
+        }
         if (tr.querySelector("input,select,textarea")) return;
         var k = rowKey(tr, idx); if (k == null || !idx[k]) return;
         var r = idx[k].rec, cell = nameCell(tr); if (!cell) return;
