@@ -364,7 +364,8 @@ function gxLRHead(r){var nf=window.gscLambNameFirst&&window.gscLambNameFirst(),t
     b?gxE("span",{style:{fontSize:14,fontWeight:500,color:"#8A8270",marginLeft:8,overflowWrap:"anywhere"}},b):null)}
 function gxLRPill(items){var seg=function(last,danger){return{padding:"5px 12px",fontSize:12.5,fontWeight:600,color:danger?"#8C4A4A":"#9A7A2E",background:"#fff",border:0,borderRight:last?0:"1px solid #E4CC96",whiteSpace:"nowrap",display:"inline-flex",alignItems:"center"}};
   return gxE("div",{key:"pill",style:{display:"flex",justifyContent:"center",marginBottom:8}},
-    gxE("div",{"data-gsc-noview":"1",style:{display:"inline-flex",border:"1px solid #D9C089",borderRadius:999,overflow:"hidden",background:"#fff"}},
+    gxE("button",{type:"button","data-gx-more":"1","aria-label":"Actions",onClick:function(e){var box=e.currentTarget.nextSibling;if(window.gscRdPillMenu&&window.gscRdPillMenu(box))return;box.style.display=box.style.display==="none"?"inline-flex":"none"},style:{border:"1px solid #D9C089",borderRadius:999,background:"#fff",color:"#9A7A2E",fontSize:18,fontWeight:700,letterSpacing:2,padding:"0 16px",minHeight:32,lineHeight:"30px"}},"\u00B7\u00B7\u00B7"),
+    gxE("div",{"data-gsc-noview":"1",style:{display:"none",border:"1px solid #D9C089",borderRadius:999,overflow:"hidden",background:"#fff"}},
       items.map(function(it,i){var last=i===items.length-1;return gxE("button",{key:it[0],type:"button","data-gx-act":it[2]||"",title:it[2]==="del"?"Delete":it[0],style:seg(last,it[2]==="del"),
         onClick:it[1]||function(e){var eb=e.currentTarget.parentNode.querySelector('[data-gx-act="edit"]');if(eb&&window.gscOpenView)window.gscOpenView(eb)}},it[0])})))}
 function gxBrand(){return String(document.title||"Sheep Records").replace(/\s+(Demo|TEST)$/i,"")}
@@ -1937,7 +1938,7 @@ function GxSibPop(){var sib=useGx("gx:sibpop",null);if(!sib)return null;var clos
     r.notes||r.comments?gxE("div",{key:"c",className:"text-[11px]",style:{color:"#666",whiteSpace:"pre-wrap",marginTop:2}},String(r.notes||r.comments).slice(0,160)):null],{padding:"8px 12px",marginBottom:6})}
   function grp(t,l){return l&&l.length?gxE("div",{className:"mb-3"},gxE("div",{className:"gx-sub text-[11px] uppercase tracking-wider mb-1",style:{color:Qe,fontWeight:700}},t+" ("+l.length+")"),gxE("div",null,l.map(lamb))):null}
   return gxE(GxModal,{onClose:close,width:560},gxE("div",{className:"flex items-center justify-between mb-1"},gxE(mn,null,"Sibs of "+(me.tag?"Tag "+me.tag:"this lamb")),gxBtn("Close",close)),
-    gxE("div",{className:"text-xs text-neutral-500 mb-3"},[me.year,gxPedLine(me.sire,me.dam)].filter(Boolean).join(" · "),me.sire?gxE("span",{className:"ml-2"},gxTreeBtn(me.sire,"Sire tree")):null),
+    gxE("div",{className:"text-xs text-neutral-500 mb-3"},[me.year,gxPedLine(me.sire,me.dam)].filter(Boolean).join(" · "),me.sire?gxE("span",{style:{display:"inline-block",marginLeft:12,marginTop:4}},gxTreeBtn(me.sire,"Sire tree")):null),
     grp("Same year ("+ofLitterName((sib.litL||[]).length+1)+")",sib.litL),grp("Full sibs, earlier years",sib.fullL),grp("Half sibs, earlier years (same dam, other sire)",sib.halfL),
     sib.goEwe?gxE("div",{className:"flex justify-end mt-2"},gxBtn(sib.goLabel||"Open the dam",function(){close();sib.goEwe(sib.damKey)})):null)}
 /* ---- breed sub-tabs ---- */

@@ -99,7 +99,8 @@
     "#rd-bar button.on{color:" + GOLD2 + ";background:#3A3427}",
     // back bar
     // ===== mockup theme: cream page, compact dark header, pill tabs, serif page titles =====
-    "html:not(.rd-off),html:not(.rd-off) body{background:" + CREAM + "!important}",
+    "html:not(.rd-off){background:" + INK + "!important}",
+    "html:not(.rd-off) body{background:" + INK + "!important}",
     "html:not(.rd-off) #root > div.min-h-screen{background:" + CREAM + "!important}",
     "html:not(.rd-off) .gx-hdr{background:" + INK + ";box-shadow:0 0 0 100vmax " + INK + ";clip-path:inset(0 -100vmax);padding-bottom:14px!important;max-width:none!important}",
     "html:not(.rd-off) .gx-hdr > .flex.items-start{max-width:72rem;margin:0 auto;gap:10px!important}",
@@ -305,6 +306,7 @@
       "html .gx-body table.rd-cards:not(.rd-reorder):not(.rd-full) > tbody > tr.rd-card-row > td:not(.rd-namecell){display:none!important}" +
       "html .gx-body table.rd-cards.rd-full > tbody > tr.rd-card-row > td.gx-act{display:none!important}" +
       "html .gx-body table.rd-cards.rd-full > tbody > tr.rd-card-row > td.rd-namecell{padding-right:0!important}" +
+      "html .gx-body table.rd-cards.rd-full > tbody > tr.rd-card-row.rd-hasmove{padding-left:38px!important}" +
       "html .gx-body table.rd-cards:not(.rd-reorder) > tbody > tr.rd-card-row.rd-hasmove{padding-left:14px}" +
       "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-namecell{padding-right:66px!important}" +
       "html .gx-body table.rd-cards > tbody > tr.rd-card-row > td.rd-namecell .rd-tg{font-size:12.5px!important;font-weight:400!important;color:" + MUTE + "!important;margin-left:6px}" +
@@ -1008,7 +1010,8 @@
     [].forEach.call(t.querySelectorAll("tbody > tr"), function (tr) {
       if (tr.children.length < 2 || tr.querySelector("input,select,textarea")) return;
       if (!tr.classList.contains("rd-card-row")) tr.classList.add("rd-card-row");
-      var cell = nameCell(tr);
+      var cell = nameCell(tr), hm = !!tr.querySelector("button[title^='Move']");
+      if (tr.classList.contains("rd-hasmove") !== hm) tr.classList.toggle("rd-hasmove", hm);
       [].forEach.call(tr.children, function (td, i) {
         var isName = td === cell, isMove = !!td.querySelector("button[title^='Move']");
         if (td.classList.contains("rd-namecell") !== isName) td.classList.toggle("rd-namecell", isName);
@@ -1055,6 +1058,12 @@
     [].forEach.call(row.querySelectorAll(".rd-rowacts button"), function (b) { if (/Move (up|down)/.test(b.title || "")) return; var l = actLabel(b); if (!l || /^[↑↓]$/.test(l) || out.some(function (o) { return o.label === l; })) return; out.push({ label: l, btn: b }); });
     return out;
   }
+  window.gscRdPillMenu = function (box) {
+    if (!box) return false;
+    var acts = [].map.call(box.querySelectorAll("button"), function (b) { var t = (b.textContent || "").trim(); return { label: t === "\u2715" ? "Delete" : t, btn: b }; });
+    var card = box.closest(".gx-card, [class*='rounded']") || box.parentNode.parentNode;
+    rowSheet(box.parentNode.parentNode || card, acts); return true;
+  };
   function headLabels(t) {
     var ths = t.querySelectorAll("thead > tr:last-child > th"), out = [];
     [].forEach.call(ths, function (th) { var n = +th.getAttribute("colspan") || 1; var l = (th.textContent || "").replace(/\s+/g, " ").trim(); for (var i = 0; i < n; i++) out.push(th.classList.contains("gx-colbtn") ? "" : l); });
