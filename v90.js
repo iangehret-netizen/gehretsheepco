@@ -955,6 +955,7 @@
     var tab = curTab(); if (!tab || /^(years|settings|hsettings|notebook|audit|activity|lookup)$/.test(tab)) return;
     var idx = buildIndex(), hit = hitRecord(t, idx);
     if (!hit) return;
+    try { if (window.gscRdSkip && window.gscRdSkip(hit, idx, t)) return; } catch (e) {}
     ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
     try { if (window.gscProfile && window.gscProfile(hit, idx)) return; } catch (e) { console.error("[GSC v90] profile", e); }
     open(hit, idx);

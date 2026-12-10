@@ -244,6 +244,12 @@
     "#rd-wpanel,#rd-cal{background:none;border:0;padding:0}",
     ".rd-chartcard{background:#fff;border:1px solid " + LINE + ";border-radius:14px;padding:12px;margin-top:4px}",
     ".rd-chartwrap{position:relative}",
+    ".rd-pcard .rd-ptree{overflow-x:auto}",
+    ".rd-drows{margin-top:4px}",
+    ".rd-drows > div{display:flex;gap:12px;padding:7px 0;border-bottom:1px solid " + CREAM2 + ";align-items:baseline}",
+    ".rd-drows > div:last-child{border-bottom:0}",
+    ".rd-drows span{flex:0 0 38%;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:" + GOLDD + ";font-weight:700}",
+    ".rd-drows b{flex:1;min-width:0;font-size:15px;font-weight:500;color:" + INK + ";overflow-wrap:anywhere}",
     ".rd-tip{position:absolute;display:none;align-items:center;gap:6px;background:" + INK + ";color:#fff;font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:10px;white-space:nowrap;pointer-events:none;z-index:5;box-shadow:0 4px 12px rgba(0,0,0,.25)}",
     ".rd-tip.on{display:inline-flex}",
     ".rd-legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:12px;color:" + INK + "}",
@@ -912,16 +918,39 @@
           h += pcard("Feed", main.map(fmtL).join(" · "), rest.map(fmtL).join(" · "), "Feed");
         }
       }
-      if (r.sire || r.dam) {
-        var damRec = r.dam ? ((herd().herdSheep || []).concat(herd().soldEwes || []).filter(function (x) { return norm(x.name) === norm(r.dam); })[0]) : null;
-        var dsub = damRec && (damRec.sire || damRec.dam) ? "Dam: " + [damRec.sire || "?", damRec.dam || "?"].join(" × ") : "";
-        h += pcard("Pedigree", [r.sire || "?", r.dam || "?"].join(" × "), dsub, "Pedigree");
+      if (p.kind === "hd") {
+        // everything from the old "View" pop-up, in the page's card style
+        h += '<div class="rd-pcard"><div class="rd-ptree"></div></div>';
+        var LBL = { name: "Name", nickname: "Name", sex: "Sex", breed: "Breed", sire: "Sire", dam: "Dam", birthdate: "Birthdate", dob: "Birthdate", breeder: "Breeder", notes: "Notes", lEar: "L Ear", rEar: "R Ear", tag: "Tag", farmTag: "Farm tag", scrapie: "Scrapie", born: "Born", birthType: "Born", ownedWith: "Owned with", soldTo: "Sold to", price: "Price", finalPrice: "Price", soldDate: "Sold", color: "Color", status: "Status", purchasedFrom: "Purchased from", registration: "Registration", reg: "Registration" };
+        var rows = [], seenL = {};
+        Object.keys(r).forEach(function (k) {
+          var v = r[k]; if (v == null || v === "" || typeof v === "object" || /^(id|_.*|key|order|sort|color2|inBarn|active)$/i.test(k)) return;
+          if (typeof v === "boolean") return;
+          var l = LBL[k] || k.replace(/([A-Z])/g, " $1").replace(/^./, function (c) { return c.toUpperCase(); });
+          if (seenL[l]) return; seenL[l] = 1;
+          if (/date|dob/i.test(k)) v = fmtD(v);
+          rows.push([l, String(v)]);
+        });
+        h += '<div class="rd-pcard"><div class="k">Details</div><div class="rd-drows">' + rows.map(function (x) { return "<div><span>" + esc(x[0]) + "</span><b>" + esc(x[1]) + "</b></div>"; }).join("") + "</div></div>";
+        // most recent breeding and lamb
+        var key = norm(r.name), H = herd();
+        var br = (H.breeding || []).filter(function (b) { return norm(b.ewe) === key; }).sort(function (a2, b2) { return String(b2.breedingDate || "").localeCompare(String(a2.breedingDate || "")); })[0];
+        var lb0 = lambsFor(p)[0];
+        if (br || lb0) {
+          h += '<div class="rd-pcard"><div class="k">Most recent</div><div class="rd-drows">' +
+            (br ? "<div><span>Bred</span><b>" + esc(fmtD(br.breedingDate) + (br.buck ? " to " + br.buck : "")) + "</b></div>" : "") +
+            (lb0 ? '<div data-lamb="' + esc(lb0.id) + '" style="cursor:pointer"><span>Lamb</span><b>' + esc([lb0.nickname || lb0.name || lb0.tag, lb0.dob ? fmtD(lb0.dob) : ""].filter(Boolean).join(" · ")) + " ›</b></div>" : "") + "</div></div>";
+        }
+      } else {
+        if (r.sire || r.dam) {
+          var damRec = r.dam ? ((herd().herdSheep || []).concat(herd().soldEwes || []).filter(function (x) { return norm(x.name) === norm(r.dam); })[0]) : null;
+          var dsub = damRec && (damRec.sire || damRec.dam) ? "Dam: " + [damRec.sire || "?", damRec.dam || "?"].join(" × ") : "";
+          h += pcard("Pedigree", [r.sire || "?", r.dam || "?"].join(" × "), dsub, "Pedigree");
+        }
+        var extra = [["Breed", r.breed], ["Breeder", r.breeder]].filter(function (x) { return x[1]; });
+        if (extra.length) h += '<div style="margin-top:10px">' + kv(extra) + "</div>";
+        if (r.notes) h += pcard("Notes", "", "", "").replace('<div class="v"></div>', '<div class="s" style="white-space:pre-wrap">' + esc(r.notes) + "</div>");
       }
-      if (p.kind === "hd" && (r.soldTo || r.price || r.finalPrice)) h += pcard("Sale", r.soldTo ? "Sold to " + r.soldTo : "Sold", [r.price || r.finalPrice, r.soldDate ? fmtLong(r.soldDate) : ""].filter(Boolean).join(" · "), "");
-      var extra = p.kind === "sl" ? [["Breed", r.breed], ["Breeder", r.breeder]] : [["Breeder", r.breeder], ["Owned with", r.ownedWith]];
-      extra = extra.filter(function (x) { return x[1]; });
-      if (extra.length) h += '<div style="margin-top:10px">' + kv(extra) + "</div>";
-      if (r.notes) h += pcard("Notes", "", "", "").replace('<div class="v"></div>', '<div class="s" style="white-space:pre-wrap">' + esc(r.notes) + "</div>");
     } else if (t === "Weights") {
       var d2 = yearData(p.year);
       var host = mk("div"); pb.appendChild(host);
@@ -953,6 +982,8 @@
       }).join("");
     }
     pb.innerHTML = h;
+    var pt = pb.querySelector(".rd-ptree");
+    if (pt) { var tree = null; try { if (r.name && window.gscTreeBracket) tree = window.gscTreeBracket(r); } catch (e) {} if (tree) { tree.style.margin = "6px 0 0"; pt.appendChild(tree); } else pt.innerHTML = '<div class="k">Pedigree</div><div class="v">' + esc([r.sire || "?", r.dam || "?"].join(" × ")) + "</div>"; }
   }
   function fmtLong(sv) { var t = dnum(sv); if (t == null) return sv || ""; var d = new Date(t); return MON[d.getMonth()] + " " + d.getDate() + (d.getFullYear() !== new Date().getFullYear() ? ", " + d.getFullYear() : ""); }
   function bestPlace(sh) {
@@ -962,6 +993,8 @@
   }
   function showRow(s) { return '<div class="rd-li" style="cursor:default"><div class="t"><b>' + esc(s.name) + "</b><small>" + esc([s.date && /\d{4}-\d/.test(s.date) ? fmtD(s.date) : s.date, s.where].filter(Boolean).join(" · ")) + '</small></div><div class="r" style="color:' + INK + ';font-weight:700">' + esc(s.place || "") + "</div></div>"; }
 
+  // taps the app should handle itself (Results: a dam opens her lambs' results)
+  window.gscRdSkip = function (hit, idx, t) { return !isSM() && tabKey() === "hd:results"; };
   // v90 asks first whether a tap should open a profile
   window.gscProfile = function (hit, idx) {
     if (isSM()) return false;
