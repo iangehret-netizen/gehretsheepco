@@ -1179,7 +1179,7 @@ function gxOfData(id){if(!id)return null;var k=gxOfKey(id);if(Object.prototype.h
   if(!gxOfReq[k]){gxOfReq[k]=1;window.storage.get(k).then(function(r){return r&&r.value?JSON.parse(r.value):null}).catch(function(){return null}).then(function(v){if(!Object.prototype.hasOwnProperty.call(gxS.vals,k))gxS.vals[k]=Object.assign(gxOfBlank(),v||{});gxNotify(k)})}
   return null}
 function useOf(id){useGx(id?gxOfKey(id):"gx:none",null);return gxOfData(id)}
-function gxOfSave(id,fn){var cur=Object.assign(gxOfBlank(),gxOfData(id)||{}),c=JSON.parse(JSON.stringify(cur)),n=fn(c)||c;n=wfGuard(id,cur,n);gxOfSoldSync(cur,n);if(!wfOnFor(id))ofSalesToRoster(n);ofFillEweDob(n);gxSet(gxOfKey(id),n)}
+window.gscOfSave=function(id,fn){return gxOfSave(id,fn)};function gxOfSave(id,fn){var cur=Object.assign(gxOfBlank(),gxOfData(id)||{}),c=JSON.parse(JSON.stringify(cur)),n=fn(c)||c;n=wfGuard(id,cur,n);gxOfSoldSync(cur,n);if(!wfOnFor(id))ofSalesToRoster(n);ofFillEweDob(n);gxSet(gxOfKey(id),n)}
 /* v61: sale lots are copied into the Roster year of the sale (one way, add-only) */
 function ofLotYear(s,l){var sy=gxYear(s.date),m=/^(\d{2})\d{2,}/.exec(String(l.tag||"").trim()),ty=m?String(2000+ +m[1]):"";if(sy&&ty&&Math.abs(+ty-+sy)<=1)return ty;return sy||gxYear(l.dob)||""}
 function ofSalesToRoster(x){var added=0;x.roster=x.roster||[];x.years=x.years||[];

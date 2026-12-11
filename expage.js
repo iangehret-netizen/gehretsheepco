@@ -449,7 +449,7 @@
     h += '<div class="xp-h" style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:' + GOLD + ';font-weight:700;margin:4px 4px 8px">Entered (' + list.length + ")</div><div class=\"qe-card\" style=\"padding:4px 14px\">";
     if (!list.length) h += '<div style="font-size:13px;color:' + SOFT + ';padding:10px 0">Nothing entered yet.</div>';
     list.slice().reverse().forEach(function (x) {
-      h += '<div class="qe-it' + (x.done ? " done" : "") + '"><div class="qe-r">' + esc(x.rating || "–") + '</div><div class="t"><b>' + esc(x.tag || "No tag") + (x.group ? " · Group " + esc(x.group) : "") + "</b><small>" + esc(["Sire " + (x.sire || "—"), "Dam " + (x.damTag || "—")].join(" · ")) + "</small><small>" + esc(fmtD(iso(x.ts)) + (x.done ? " · moved ✓" : "")) + '</small></div><div class="qe-act"><button type="button" class="qe-op" data-qa="done" data-id="' + esc(x.id) + '">' + (x.done ? "Undo" : "Moved") + '</button><button type="button" class="qe-op" data-qa="edit" data-id="' + esc(x.id) + '">Edit</button><button type="button" class="qe-op" style="color:#8C4A4A;border-color:#E0B9B9" data-qa="del" data-id="' + esc(x.id) + '">✕</button></div></div>';
+      h += '<div class="qe-it' + (x.done ? " done" : "") + '"><div class="qe-r">' + esc(x.rating || "–") + '</div><div class="t"><b>' + esc(x.tag || "No tag") + (x.group ? " · Group " + esc(x.group) : "") + "</b><small>" + esc(["Sire " + (x.sire || "—"), "Dam " + (x.damTag || "—")].join(" · ")) + "</small><small>" + esc(fmtD(iso(x.ts)) + (x.done ? (x.movedYear ? " · on Roster " + x.movedYear + " ✓" : " · moved ✓") : "")) + '</small></div><div class="qe-act">' + (x.done ? "" : '<button type="button" class="qe-gp" style="padding:7px 14px;font-size:13px" data-qa="send" data-id="' + esc(x.id) + '">Send to Roster</button>') + '' + (x.movedTo ? "" : '<button type="button" class="qe-op" data-qa="done" data-id="' + esc(x.id) + '">' + (x.done ? "Undo" : "Moved") + '</button>') + '<button type="button" class="qe-op" data-qa="edit" data-id="' + esc(x.id) + '">Edit</button><button type="button" class="qe-op" style="color:#8C4A4A;border-color:#E0B9B9" data-qa="del" data-id="' + esc(x.id) + '">✕</button></div></div>';
     });
     host.innerHTML = h + "</div></div>";
     host.__qf = f;
@@ -468,6 +468,18 @@
       qSave(f, list); var keep = { sire: v.sire, group: v.group }; qEdit = qEdit && qEdit.id ? null : { f: f, v: keep }; qRender(host);
       var first = host.querySelector('input[data-q="tag"]'); if (first) try { first.focus(); } catch (e2) {}
       return;
+    }
+    if (k === "send") {
+      var q = list.filter(function (y) { return y.id === id; })[0]; if (!q) return;
+      if (!window.gscOfSave) { qMsg = "Update the app, then try again."; qRender(host); return; }
+      var d0 = farmData(f), yrs = (d0.years || []).slice(); (d0.roster || []).forEach(function (r) { if (r.year && yrs.indexOf(r.year) < 0) yrs.push(r.year); });
+      var thisYr = String(new Date().getFullYear()), yr = yrs.indexOf(thisYr) >= 0 ? thisYr : (yrs.sort().reverse()[0] || thisYr);
+      if (q.tag && (d0.roster || []).some(function (r) { return norm(r.farmTag) === norm(q.tag); }) && !window.confirm(q.tag + " is already on the Roster. Add it again?")) return;
+      var note = [q.group ? "Group " + q.group : "", q.rating ? "Rating " + q.rating + "/10" : ""].filter(Boolean).join(" · ");
+      var rec = { id: rid(), year: yr, farmTag: q.tag || "", sire: q.sire || "", dam: q.damTag || "", myNotes: note };
+      window.gscOfSave(f, function (x) { x.roster = (x.roster || []).concat([rec]); if ((x.years || []).indexOf(yr) < 0) x.years = (x.years || []).concat([yr]); return x; });
+      qSave(f, list.map(function (y) { return y.id === id ? Object.assign({}, y, { done: true, movedTo: rec.id, movedYear: yr }) : y; }));
+      qMsg = "Sent " + (q.tag || "lamb") + " to Roster " + yr + " ✓"; qRender(host); return;
     }
     if (k === "cancel") { qEdit = null; qMsg = ""; qRender(host); return; }
     if (k === "edit") { var x = list.filter(function (y) { return y.id === id; })[0]; if (x) { qEdit = { f: f, id: id, v: x }; qMsg = ""; qRender(host); try { window.scrollTo(0, host.getBoundingClientRect().top + window.scrollY - 80); } catch (e3) {} } return; }
