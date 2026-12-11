@@ -358,11 +358,11 @@ function gxLRHead(r){var nf=window.gscLambNameFirst&&window.gscLambNameFirst(),t
   return gxE("div",{key:"h",style:{textAlign:"center",margin:"2px 0 8px"}},
     gxE("span",{style:{fontSize:20,fontWeight:700,color:"#1B1B1B",lineHeight:1.2,overflowWrap:"anywhere"}},a||"No tag or name"),
     b?gxE("span",{style:{fontSize:14,fontWeight:500,color:"#8A8270",marginLeft:8,overflowWrap:"anywhere"}},b):null)}
-function gxLRPill(items){var seg=function(last,danger){return{padding:"5px 12px",fontSize:12.5,fontWeight:600,color:danger?"#8C4A4A":"#9A7A2E",background:"#fff",border:0,borderRight:last?0:"1px solid #E4CC96",whiteSpace:"nowrap",display:"inline-flex",alignItems:"center"}};
-  return gxE("div",{key:"pill",style:{display:"flex",justifyContent:"center",marginBottom:8}},
-    gxE("div",{"data-gsc-noview":"1",style:{display:"inline-flex",border:"1px solid #D9C089",borderRadius:999,overflow:"hidden",background:"#fff"}},
-      items.map(function(it,i){var last=i===items.length-1;return gxE("button",{key:it[0],type:"button","data-gx-act":it[2]||"",title:it[2]==="del"?"Delete":it[0],style:seg(last,it[2]==="del"),
-        onClick:it[1]||function(e){var eb=e.currentTarget.parentNode.querySelector('[data-gx-act="edit"]');if(eb&&window.gscOpenView)window.gscOpenView(eb)}},it[0])})))}
+function gxLRPill(items){return gxE("div",{key:"pill",style:{display:"flex",justifyContent:"center",marginBottom:8,position:"relative"}},
+    gxE("button",{type:"button","data-gsc-noview":"1","aria-label":"Options",title:"Options",onClick:function(e){e.stopPropagation();var m=e.currentTarget.nextSibling,open=m.style.display!=="none";document.querySelectorAll(".gx-lrmenu").forEach(function(x){x.style.display="none"});m.style.display=open?"none":"flex"},style:{border:"1px solid #D9C089",borderRadius:999,background:"#fff",color:"#9A7A2E",fontWeight:800,fontSize:14,letterSpacing:2,padding:"1px 14px",lineHeight:"22px"}},"•••"),
+    gxE("div",{className:"gx-lrmenu","data-gsc-noview":"1",style:{display:"none",position:"absolute",top:"calc(100% + 4px)",left:"50%",transform:"translateX(-50%)",zIndex:30,flexDirection:"column",background:"#fff",border:"1px solid #D9C089",borderRadius:12,boxShadow:"0 8px 24px rgba(0,0,0,.15)",minWidth:160,overflow:"hidden"}},
+      items.map(function(it,i){var del=it[2]==="del"||it[0]==="✕";return gxE("button",{key:it[0],type:"button","data-gx-act":it[2]||"",title:del?"Delete":it[0],style:{textAlign:"left",padding:"11px 16px",fontSize:14.5,fontWeight:600,color:del?"#8C4A4A":"#9A7A2E",background:"#fff",border:0,borderTop:i?"1px solid #F1EBDD":0},
+        onClick:function(e){var b=e.currentTarget,m=b.parentNode;if(it[1]){m.style.display="none";it[1](e)}else{var eb=m.querySelector('[data-gx-act="edit"]');m.style.display="none";if(eb&&window.gscOpenView)window.gscOpenView(eb)}}},del?"Delete":it[0])})))}
 function gxBrand(){return String(document.title||"Sheep Records").replace(/\s+(Demo|TEST)$/i,"")}
 function gxNorm(s){return String(s==null?"":s).trim().toLowerCase()}
 function gxYear(d){var m=/^(\d{4})/.exec(d||"");return m?m[1]:""}

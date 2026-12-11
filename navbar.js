@@ -362,8 +362,13 @@
     for (var i = 0; i < 4 && el; i++, el = el.parentElement) { var c = getComputedStyle(el).backgroundColor; if (c && c !== "transparent" && !/rgba\(\d+, \d+, \d+, 0\)/.test(c)) { bg = c; break; } }
     bg = bg || "#1B1B1B"; if (cap.style.background !== bg) cap.style.background = bg;
   }
+  // Barn Notebook has its own "Search notes" box, so the animal search above it is hidden there
+  function notebookSearch() {
+    var nb = tabKey() === "hd:notebook";
+    [].forEach.call(document.querySelectorAll('.gx-body input[placeholder^="Search tag"]'), function (i) { var w = i.parentElement; if (!w) return; var v = nb ? "none" : ""; if (w.style.display !== v) w.style.display = v; });
+  }
   function render() {
-    capColor();
+    capColor(); notebookSearch();
     maybeOpenToday();
     if (inToday() && isSM()) showToday(false);
     renderBar();
@@ -380,6 +385,8 @@
     }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
     window.addEventListener("storage", schedule);
   }
+  // tap anywhere else closes an open ••• menu
+  document.addEventListener("click", function (e) { if (e.target.closest && (e.target.closest(".gx-lrmenu") || e.target.closest('button[aria-label="Options"]'))) return; [].forEach.call(document.querySelectorAll(".gx-lrmenu"), function (m) { if (m.style.display !== "none") m.style.display = "none"; }); }, true);
   window.gscShowToday = showToday;
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();

@@ -614,7 +614,7 @@
     var w = el("div", "");
     rows.forEach(function (r) {
       var line = el("div", "display:flex;gap:10px;padding:5px 0;border-bottom:1px solid #F3EEE3;font-size:13px;");
-      line.appendChild(el("div", "flex:0 0 64px;color:" + SOFT + ";", esc(r[0])));
+      if (r[0]) line.appendChild(el("div", "flex:0 0 auto;min-width:52px;color:" + SOFT + ";", esc(r[0])));
       line.appendChild(el("div", "flex:1;min-width:0;", esc(r[1])));
       if (r[2] != null) line.appendChild(el("div", "flex:0 0 auto;font-weight:600;", esc(r[2])));
       w.appendChild(line);
