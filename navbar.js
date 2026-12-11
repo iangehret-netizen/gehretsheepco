@@ -282,7 +282,10 @@
     [].forEach.call(bar.children, function (b) { var x = b.getAttribute("data-k") === on; if (b.classList.contains("on") !== x) b.classList.toggle("on", x); });
   }
   function barTap(k) {
-    if (k === "today") { showToday(true); return; }
+    if (k === "today") {
+      if (activeRoot() === "otherfarms") { goRoot(lastSec || "showbarn"); later(function () { showToday(true); }, 80); return; }
+      showToday(true); return;
+    }
     filt = null;
     showToday(false);
     if (k === "settings") {
@@ -336,7 +339,15 @@
   }
 
   // ---------- keep in step with the app ----------
+  // the black bar over the clock takes the header's own color (Other Farms has the farm's color)
+  function capColor() {
+    var cap = document.getElementById("gsc-topcap"), hd = document.querySelector(".gx-hdr"); if (!cap || !hd) return;
+    var el = hd, bg = "";
+    for (var i = 0; i < 4 && el; i++, el = el.parentElement) { var c = getComputedStyle(el).backgroundColor; if (c && c !== "transparent" && !/rgba\(\d+, \d+, \d+, 0\)/.test(c)) { bg = c; break; } }
+    bg = bg || "#1B1B1B"; if (cap.style.background !== bg) cap.style.background = bg;
+  }
   function render() {
+    capColor();
     maybeOpenToday();
     if (inToday() && isSM()) showToday(false);
     renderBar();
