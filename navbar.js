@@ -73,10 +73,10 @@
     "#gsc-nav button.on{background:" + GOLD + ";color:" + INK + ";flex-grow:1.4;padding-left:8px;padding-right:8px}",
     "@media print{#gsc-nav,#gsc-today{display:none!important}}",
     "#gsc-nav button{transition:background-color .18s ease,color .18s ease,flex-grow .18s ease}",
-    "#gsc-today,#gsc-xp{transition:opacity .12s ease}",".gx-body{transition:opacity .12s ease,background-color .3s ease}",
+    ".gx-body,#gsc-today,#gsc-xp{transition:opacity .12s ease}",
     "html.gsc-sw .gx-body,html.gsc-sw #gsc-today,html.gsc-sw #gsc-xp{opacity:0}",
-    ".gx-hdr,#gsc-topcap,#root > div,#root > div > div,.gx-body{transition:background-color .3s ease,color .2s ease}",
-    "@media (prefers-reduced-motion: reduce){#gsc-nav button,.gx-body,#gsc-today,#gsc-xp,.gx-hdr,#gsc-topcap,#root > div,#root > div > div{transition:none!important}}",
+    ".gx-hdr,#gsc-topcap{transition:background-color .25s ease}",
+    "@media (prefers-reduced-motion: reduce){#gsc-nav button,.gx-body,#gsc-today,#gsc-xp,.gx-hdr,#gsc-topcap{transition:none!important}}",
     // Today
     "html.gsc-today .gx-body{display:none!important}",
     "html:not(.gsc-today) #gsc-today{display:none!important}",
