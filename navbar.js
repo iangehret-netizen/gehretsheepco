@@ -70,7 +70,7 @@
     "#gsc-nav button{flex:1 1 0;min-width:0;background:none;border:0;color:" + MUTE + ";display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 0 5px;border-radius:999px;letter-spacing:-.01em;font:600 10px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}",
     "#gsc-nav button svg{flex-shrink:0}",
     "#gsc-nav button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}",
-    "#gsc-nav button.on{background:" + GOLD + ";color:" + INK + "}",
+    "#gsc-nav button.on{background:" + GOLD + ";color:" + INK + ";flex-grow:1.4;padding-left:8px;padding-right:8px}",
     "@media print{#gsc-nav,#gsc-today{display:none!important}}",
     // Today
     "html.gsc-today .gx-body{display:none!important}",

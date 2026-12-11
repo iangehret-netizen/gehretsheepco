@@ -1,4 +1,4 @@
-const CACHE_NAME = "gsc-app-v128";
+const CACHE_NAME = "gsc-app-v129";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
@@ -6,7 +6,7 @@ const ASSETS_TO_CACHE = [
   "./additions.js",
   "./feednames.js",
   "./v90.js",
-  "./bundle.js", "./navbar.js",
+  "./bundle.js", "./navbar.js", "./expage.js",
   "./firebase-vendor.js",
   "./sync.js",
   "./showman.js",
