@@ -936,8 +936,6 @@
     return true;
   }
   window.gscV90Open = open;
-  window.gscV90Edit = function (hit, idx) { doEdit(hit, idx || buildIndex()); };
-  window.gscV90Index = buildIndex;
   window.gscV90Subs = flSubs;
   // open a pop-up for a record the caller already has (events use this)
   window.gscV90OpenRec = function (type, rec, onEdit) {
@@ -955,9 +953,7 @@
     var tab = curTab(); if (!tab || /^(years|settings|hsettings|notebook|audit|activity|lookup)$/.test(tab)) return;
     var idx = buildIndex(), hit = hitRecord(t, idx);
     if (!hit) return;
-    try { if (window.gscRdSkip && window.gscRdSkip(hit, idx, t)) return; } catch (e) {}
     ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
-    try { if (window.gscProfile && window.gscProfile(hit, idx)) return; } catch (e) { console.error("[GSC v90] profile", e); }
     open(hit, idx);
   }, true);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closePop(); });
