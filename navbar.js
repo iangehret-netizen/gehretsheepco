@@ -72,6 +72,11 @@
     "#gsc-nav button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}",
     "#gsc-nav button.on{background:" + GOLD + ";color:" + INK + ";flex-grow:1.4;padding-left:8px;padding-right:8px}",
     "@media print{#gsc-nav,#gsc-today{display:none!important}}",
+    "#gsc-nav button{transition:background-color .18s ease,color .18s ease,flex-grow .18s ease}",
+    ".gx-body,#gsc-today,#gsc-xp{transition:opacity .12s ease}",
+    "html.gsc-sw .gx-body,html.gsc-sw #gsc-today,html.gsc-sw #gsc-xp{opacity:0}",
+    ".gx-hdr,#gsc-topcap{transition:background-color .25s ease}",
+    "@media (prefers-reduced-motion: reduce){#gsc-nav button,.gx-body,#gsc-today,#gsc-xp,.gx-hdr,#gsc-topcap{transition:none!important}}",
     // Today
     "html.gsc-today .gx-body{display:none!important}",
     "html:not(.gsc-today) #gsc-today{display:none!important}",
@@ -279,9 +284,20 @@
     var r = activeRoot();
     if (r !== "otherfarms") lastSec = r;
     var on = inToday() ? "today" : (isSettingsTab() && r !== "otherfarms") ? "settings" : r;
+    if (pendOn && Date.now() - pendOn.t < 700) on = pendOn.k; else pendOn = null;
     [].forEach.call(bar.children, function (b) { var x = b.getAttribute("data-k") === on; if (b.classList.contains("on") !== x) b.classList.toggle("on", x); });
   }
+  var pendOn = null;
   function barTap(k) {
+    pendOn = { k: k, t: Date.now() };
+    var bar = document.getElementById("gsc-nav");
+    if (bar) [].forEach.call(bar.children, function (b) { b.classList.toggle("on", b.getAttribute("data-k") === k); });
+    document.documentElement.classList.add("gsc-sw");
+    requestAnimationFrame(function () { setTimeout(function () {
+      try { barSwitch(k); } finally { setTimeout(function () { document.documentElement.classList.remove("gsc-sw"); }, 140); }
+    }, 90); });
+  }
+  function barSwitch(k) {
     if (k === "today") {
       if (activeRoot() === "otherfarms") { goRoot(lastSec || "showbarn"); later(function () { showToday(true); }, 80); return; }
       showToday(true); return;
