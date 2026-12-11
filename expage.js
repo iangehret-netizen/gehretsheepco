@@ -139,7 +139,8 @@
   }
   function open(kind, id, from) {
     if (isSM()) return false;
-    if (kind === "ex" ? !exById(id) : !sheepById(id)) return false;
+    if (kind === "rec") { if (!id || !id.rec) return false; }
+    else if (kind === "ex" ? !exById(id) : !sheepById(id)) return false;
     cur = { kind: kind, id: id, from: from || null }; lastMsg = "";
     document.documentElement.classList.remove("gsc-today");
     document.documentElement.classList.add("gsc-xp");
@@ -245,6 +246,7 @@
   function render() {
     if (!cur) return;
     var b = box(); if (!b) return;
+    if (cur.kind === "rec") { renderRec(b, cur.id); return; }
     if (cur.kind === "ex") { var ex = exById(cur.id); if (!ex) return closeAll(); renderEx(b, ex); }
     else { var s = sheepById(cur.id); if (!s) return closeAll(); renderLamb(b, s); }
   }
@@ -273,6 +275,8 @@
       return;
     }
     if (k === "more") return runMore(cur.id, a.getAttribute("data-m"));
+    if (k === "rfull") return recAction(cur.id, null);
+    if (k === "redit") return recAction(cur.id, "Edit");
     if (k === "full") return sheepAction(cur.id, null);
     if (k === "sedit") return sheepAction(cur.id, "Edit");
   }
@@ -303,6 +307,174 @@
     }, 60);
   }
 
+
+  // ================= Herd + Other Farms roster pages (v130) =================
+  function lsGet(k) { try { var v = localStorage.getItem("gsc:" + k); return v == null ? null : JSON.parse(v); } catch (e) { return null; } }
+  function lsSet(k, v) { var s2 = JSON.stringify(v); try { if (window.storage && window.storage.set) window.storage.set(k, s2); else localStorage.setItem("gsc:" + k, s2); } catch (e) { try { localStorage.setItem("gsc:" + k, s2); } catch (e2) {} } }
+  function herd() { return lsGet("sheepwrld:herd") || {}; }
+  function farmData(id) { return lsGet("sheepwrld:of:" + id) || {}; }
+  function farmName(id) { var l = lsGet("sheepwrld:otherfarms") || []; var f = l.filter(function (x) { return x && x.id === id; })[0]; return (f && f.name) || "Farm"; }
+  // tab → where its records live and what kind they are
+  function collFor(tab) {
+    var H = herd(), of = window.__gscOfId;
+    switch (tab) {
+      case "hd:roster": return { list: H.herdSheep || [], kind: "auto", where: "Herd › Roster" };
+      case "hd:soldewes": return { list: H.soldEwes || [], kind: "auto", where: "Herd › Sold / Removed" };
+      case "hd:bucks": return { list: lsGet("sheepwrld:bucks") || H.bucks || [], kind: "buck", where: "Herd › Bucks" };
+      case "hd:lambroster": return { list: (lsGet("sheepwrld:of:gehret") || {}).roster || [], kind: "lamb", where: "Herd › Lamb Roster" };
+      case "of:roster": return of ? { list: farmData(of).roster || [], kind: "lamb", where: farmName(of) + " › Roster", farm: of } : null;
+      case "of:ewes": return of ? { list: farmData(of).ewes || [], kind: "ewe", where: farmName(of) + " › Ewes", farm: of } : null;
+      case "of:bucks": return of ? { list: farmData(of).bucks || [], kind: "buck", where: farmName(of) + " › Bucks", farm: of } : null;
+    }
+    return null;
+  }
+  function recName(r) { return r.name || r.nickname || r.farmTag || r.tag || r.scrapieTag || r.rEar || r.lEar || "Record"; }
+  function recKind(c, r) { if (c.kind !== "auto") return c.kind; return /ram|buck|wether|male/i.test(r.sex || "") && !/female/i.test(r.sex || "") ? "buck" : "ewe"; }
+  function ageOf(dob) { var t = dnum(dob); if (t == null) return null; var m = Math.floor((today0() - t) / (DAY * 30.44)); return m < 24 ? m + " mo" : Math.floor(m / 12) + " yr"; }
+  function same(a, b) { return a && b && norm(a) === norm(b); }
+  function ids(r) { return [r.name, r.nickname, r.tag, r.farmTag, r.scrapieTag, r.rEar, r.lEar].filter(Boolean); }
+  function matches(val, r) { return ids(r).some(function (x) { return same(x, val); }); }
+  function offspring(r, farm) {
+    var out = [];
+    var add = function (l, src) { (l || []).forEach(function (x) { if (matches(x.dam, r) || matches(x.sire, r) || matches(x.damTag, r)) out.push({ x: x, src: src }); }); };
+    if (farm) add(farmData(farm).roster, "Roster"); else { add(herd().lambing, "Lambing"); add((lsGet("sheepwrld:of:gehret") || {}).roster, "Lamb Roster"); }
+    var seen = {}; return out.filter(function (o) { var k = norm(o.x.farmTag || o.x.tag || o.x.scrapieTag || o.x.nickname || o.x.name) || o.x.id; if (seen[k]) return false; seen[k] = 1; return true; });
+  }
+  function bredRecs(r) { return (herd().breeding || []).filter(function (b) { return matches(b.ewe, r) || matches(b.eweTag, r) || matches(b.buck, r); }); }
+  var SKIP = /^(id|year|photo|photos|logo|color|ts|order|_.*|history|weights|feeds|results|children|lambs|kids|images?)$/i;
+  function pretty(k) { return ({ lEar: "L Ear", rEar: "R Ear", dob: "DOB", farmTag: "Farm Tag", scrapieTag: "Scrapie", soldTo: "Sold To", myNotes: "My Notes", ownedWith: "Owned With", damTag: "Dam Tag" })[k] || k.replace(/([A-Z])/g, " $1").replace(/^./, function (c) { return c.toUpperCase(); }); }
+  function renderRec(b, c) {
+    var r = c.rec, k = c.k, t0 = today0(), h = "", sub1 = [r.breed, r.sex].filter(Boolean).join(" · "), tg = [r.farmTag || r.tag, r.scrapieTag ? "Scrapie " + r.scrapieTag : "", r.rEar ? "R " + r.rEar : "", r.lEar ? "L " + r.lEar : ""].filter(Boolean).join(" · ");
+    h += top(c.where, recName(r), [esc(sub1), esc(tg)].filter(Boolean).join("<br>"));
+    var dob = r.dob || r.birthdate, kids = offspring(r, c.farm), tiles = [];
+    if (k === "lamb") {
+      tiles.push(["Age", ageOf(dob) || "—", dob ? "Born " + fmtD(dob) : "No DOB"]);
+      tiles.push(["Sire", r.sire || "—", ""]); tiles.push(["Dam", r.dam || r.damTag || "—", ""]);
+      tiles.push(r.soldTo || r.price ? ["Sold", r.price ? (String(r.price).charAt(0) === "$" ? r.price : "$" + r.price) : "Yes", r.soldTo || ""] : ["Winnings", r.winnings ? "Yes" : "—", r.winnings || "None recorded"]);
+    } else {
+      var br = bredRecs(r).sort(function (a2, b2) { return (dnum(b2.breedingDate) || 0) - (dnum(a2.breedingDate) || 0); });
+      var lastKid = kids.slice().sort(function (a2, b2) { return (dnum(b2.x.dob) || 0) - (dnum(a2.x.dob) || 0); })[0];
+      tiles.push(["Age", ageOf(dob) || "—", dob ? "Born " + fmtD(dob) : "No DOB"]);
+      tiles.push([k === "buck" ? "Lambs sired" : "Lambs", String(kids.length), kids.length ? "on record" : "None yet"]);
+      tiles.push([k === "buck" ? "Ewes bred" : "Last bred", k === "buck" ? String(br.length) : (br[0] ? fmtD(br[0].breedingDate) : "—"), k === "buck" ? "breeding records" : (br[0] && br[0].buck ? "to " + br[0].buck : "No record")]);
+      tiles.push(["Last lamb", lastKid ? fmtD(lastKid.x.dob) || "—" : "—", lastKid ? recName(lastKid.x) : "None yet"]);
+    }
+    h += '<div class="xp-tiles">' + tiles.map(function (x) { return tile(x[0], x[1], x[2]); }).join("") + "</div>";
+    if (k !== "lamb" && kids.length) {
+      h += '<div class="xp-h">Lambs</div><div class="xp-card">';
+      kids.slice().sort(function (a2, b2) { return String(b2.x.dob || "").localeCompare(String(a2.x.dob || "")); }).slice(0, 30).forEach(function (o) {
+        var x = o.x; h += '<div class="xp-row"><span>' + esc(recName(x)) + (x.sex ? " · " + esc(x.sex) : "") + "</span><b>" + esc([x.dob ? fmtD(x.dob) : "", k === "buck" ? (x.dam ? "out of " + x.dam : "") : (x.sire ? "by " + x.sire : "")].filter(Boolean).join(" · ") || "—") + "</b></div>";
+      });
+      h += "</div>";
+    }
+    var rows = Object.keys(r).filter(function (key) { var v = r[key]; return !SKIP.test(key) && v != null && v !== "" && (typeof v === "string" || typeof v === "number" || typeof v === "boolean"); })
+      .map(function (key) { var v = r[key]; if (typeof v === "boolean") v = v ? "Yes" : "No"; if (/date|dob|birth/i.test(key)) v = fmtD(v) || v; return [pretty(key), String(v)]; });
+    if (rows.length) { h += '<div class="xp-h">Details</div><div class="xp-card">'; rows.forEach(function (x) { h += '<div class="xp-row"><span>' + esc(x[0]) + "</span><b>" + esc(x[1]) + "</b></div>"; }); h += "</div>"; }
+    h += '<div class="xp-acts"><button type="button" class="xp-op" data-a="rfull">Full profile</button>' + (c.hasEdit ? '<button type="button" class="xp-op" data-a="redit">Edit</button>' : "") + "</div>";
+    b.innerHTML = h;
+  }
+  function recAction(c, btnLabel) {
+    var tab = c.tab; closeAll();
+    setTimeout(function () {
+      var row = recRowEl(c.rec.id); if (!row) return;
+      bypass = true;
+      try {
+        if (btnLabel) { var bt = [].filter.call(row.querySelectorAll("button"), function (x) { return x.textContent.trim() === btnLabel; })[0]; if (bt) bt.click(); }
+        else { var tgt = [].filter.call(row.querySelectorAll("td,span,b,div"), function (x) { return x.children.length === 0 && ids(c.rec).some(function (v) { return norm(x.textContent) === norm(v); }); })[0] || row; tgt.click(); }
+      } finally { bypass = false; }
+      try { row.scrollIntoView({ block: "center" }); } catch (e) {}
+    }, 60);
+  }
+  function recRowEl(id) {
+    var els = document.querySelectorAll(".gx-body tr, .gx-body div");
+    for (var i = 0; i < els.length; i++) { var k = fiberKeyOwn(els[i]); if (k != null && String(k) === String(id)) return els[i]; }
+    return null;
+  }
+  function fiberKeyOwn(el) { for (var k in el) if (k.indexOf("__reactFiber") === 0) { var f = el[k], n = 0; while (f && n < 6) { if (f.key != null) return f.key; f = f.return; n++; if (f && typeof f.type === "string") break; } return null; } return null; }
+  function onHerdClick(e) {
+    if (bypass || isSM() || document.documentElement.classList.contains("gsc-xp")) return;
+    var tab = window.__gscTab || "", c = collFor(tab); if (!c || !c.list.length) return;
+    var t = e.target; if (!t.closest || !t.closest(".gx-body") || t.closest("input,select,textarea,label,a,.gx-tabs,#gsc-qe,#gsc-qe-host")) return;
+    var byId = {}; c.list.forEach(function (r) { if (r && r.id != null) byId[String(r.id)] = r; });
+    var el = t, rec = null, rowEl = null;
+    for (var n = 0; el && n < 12 && !rec; n++, el = el.parentElement) { if (el.classList && el.classList.contains("gx-body")) break; var key = fiberKeyOwn(el); if (key != null && byId[String(key)]) { rec = byId[String(key)]; rowEl = el; } }
+    if (!rec) return;
+    var bt = t.closest("button"); if (bt && bt !== rowEl && rowEl.contains(bt)) return;
+    var hasEdit = [].some.call(rowEl.querySelectorAll("button"), function (x) { return x.textContent.trim() === "Edit"; });
+    e.preventDefault(); e.stopImmediatePropagation();
+    open("rec", { rec: rec, k: recKind(c, rec), where: c.where, farm: c.farm || null, tab: tab, hasEdit: hasEdit });
+  }
+  window.addEventListener("click", onHerdClick, true);
+
+  // ================= Other Farms › Quick Entry (v130) =================
+  var QK = "sheepwrld:quickentry";
+  function qAll() { return lsGet(QK) || {}; }
+  function qList(f) { return (qAll()[f] || []).slice(); }
+  function qSave(f, list) { var a = qAll(); a[f] = list; lsSet(QK, a); }
+  var qEdit = null, qMsg = "";
+  var qcss = document.createElement("style"); qcss.textContent = [
+    "#gsc-qe{color:" + INK + ";font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:40rem}",
+    "#gsc-qe .qe-card{background:#fff;border:1px solid " + LINE + ";border-radius:16px;padding:14px;margin-bottom:14px}",
+    "#gsc-qe .qe-t{font:700 20px Georgia,serif;margin:0 0 2px}",
+    "#gsc-qe .qe-n{font-size:12.5px;color:" + SOFT + ";margin:0 0 10px}",
+    "#gsc-qe .qe-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}",
+    "#gsc-qe label{display:block;font-size:12px;font-weight:700;color:" + GOLDD + ";min-width:0}",
+    "#gsc-qe input{display:block;width:100%;margin-top:4px;border:1px solid #DDD8CC;border-radius:10px;padding:10px 11px;font-size:17px;box-sizing:border-box;background:#fff;color:" + INK + "}",
+    "#gsc-qe .qe-rate{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-top:4px}",
+    "#gsc-qe .qe-rate button{border:1px solid #DDD8CC;background:#fff;border-radius:8px;padding:9px 0;font-size:15px;font-weight:700;color:" + INK + "}",
+    "#gsc-qe .qe-rate button.on{background:" + GOLD + ";border-color:" + GOLD + "}",
+    "#gsc-qe .qe-bar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:12px;flex-wrap:wrap}",
+    "#gsc-qe .qe-msg{font-size:13px;color:#3B6D11;min-width:0}",
+    "#gsc-qe .qe-gp{background:linear-gradient(180deg,#E4CC96,#B8963F);color:" + INK + ";border:0;border-radius:999px;padding:11px 22px;font-weight:800;font-size:15px}",
+    "#gsc-qe .qe-op{background:#fff;color:" + GOLDD + ";border:1px solid #D9C089;border-radius:999px;padding:7px 14px;font-weight:700;font-size:13px}",
+    "#gsc-qe .qe-it{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:11px 0;border-top:1px solid #F1EBDD;min-width:0}",
+    "#gsc-qe .qe-it:first-child{border-top:0}",
+    "#gsc-qe .qe-it .t{flex:1 1 0;min-width:0}",
+    "#gsc-qe .qe-it b{display:block;font-size:15.5px;overflow-wrap:anywhere}",
+    "#gsc-qe .qe-it small{display:block;font-size:12.5px;color:" + SOFT + ";overflow-wrap:anywhere}",
+    "#gsc-qe .qe-r{flex-shrink:0;width:38px;height:38px;border-radius:10px;background:" + INK + ";color:" + GOLD2 + ";display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px}",
+    "#gsc-qe .qe-it.done{opacity:.55}",
+    "#gsc-qe .qe-act{display:flex;gap:8px;flex:1 0 100%;justify-content:flex-end}"
+  ].join("\n"); document.head.appendChild(qcss);
+  function qRender(host) {
+    var f = host.getAttribute("data-farm"), list = qList(f), e = qEdit && qEdit.f === f ? qEdit : null, v = (e && e.v) || {};
+    var h = '<div id="gsc-qe"><div class="qe-card"><div class="qe-t">' + (e && e.id ? "Edit entry" : "Quick Entry") + '</div><div class="qe-n">Saved on this phone right away, even with no signal. Fill in the rest later.</div>' +
+      '<div class="qe-g"><label>Lamb tag<input data-q="tag" value="' + esc(v.tag || "") + '" autocomplete="off" autocapitalize="characters" enterkeyhint="next"></label>' +
+      '<label>Group #<input data-q="group" value="' + esc(v.group || "") + '" inputmode="numeric" autocomplete="off" enterkeyhint="next"></label>' +
+      '<label>Sire<input data-q="sire" value="' + esc(v.sire || "") + '" autocomplete="off" enterkeyhint="next"></label>' +
+      '<label>Dam tag<input data-q="damTag" value="' + esc(v.damTag || "") + '" autocomplete="off" autocapitalize="characters" enterkeyhint="done"></label></div>' +
+      '<label style="margin-top:10px">Rating (1–10)<div class="qe-rate">';
+    for (var i = 1; i <= 10; i++) h += '<button type="button" data-rate="' + i + '"' + (String(v.rating) === String(i) ? ' class="on"' : "") + ">" + i + "</button>";
+    h += '</div></label><div class="qe-bar"><span class="qe-msg">' + esc(qMsg) + "</span><span>" + (e && e.id ? '<button type="button" class="qe-op" data-qa="cancel">Cancel</button> ' : "") + '<button type="button" class="qe-gp" data-qa="save">' + (e && e.id ? "Save changes" : "Save + add another") + "</button></span></div></div>";
+    h += '<div class="xp-h" style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:' + GOLD + ';font-weight:700;margin:4px 4px 8px">Entered (' + list.length + ")</div><div class=\"qe-card\" style=\"padding:4px 14px\">";
+    if (!list.length) h += '<div style="font-size:13px;color:' + SOFT + ';padding:10px 0">Nothing entered yet.</div>';
+    list.slice().reverse().forEach(function (x) {
+      h += '<div class="qe-it' + (x.done ? " done" : "") + '"><div class="qe-r">' + esc(x.rating || "–") + '</div><div class="t"><b>' + esc(x.tag || "No tag") + (x.group ? " · Group " + esc(x.group) : "") + "</b><small>" + esc(["Sire " + (x.sire || "—"), "Dam " + (x.damTag || "—")].join(" · ")) + "</small><small>" + esc(fmtD(iso(x.ts)) + (x.done ? " · moved ✓" : "")) + '</small></div><div class="qe-act"><button type="button" class="qe-op" data-qa="done" data-id="' + esc(x.id) + '">' + (x.done ? "Undo" : "Moved") + '</button><button type="button" class="qe-op" data-qa="edit" data-id="' + esc(x.id) + '">Edit</button><button type="button" class="qe-op" style="color:#8C4A4A;border-color:#E0B9B9" data-qa="del" data-id="' + esc(x.id) + '">✕</button></div></div>';
+    });
+    host.innerHTML = h + "</div></div>";
+    host.__qf = f;
+  }
+  function qForm(host) { var v = {}; [].forEach.call(host.querySelectorAll("input[data-q]"), function (i) { v[i.getAttribute("data-q")] = i.value.trim(); }); var on = host.querySelector(".qe-rate button.on"); v.rating = on ? on.getAttribute("data-rate") : ""; return v; }
+  document.addEventListener("click", function (ev) {
+    var host = ev.target.closest && ev.target.closest("#gsc-qe-host"); if (!host) return;
+    var f = host.getAttribute("data-farm"), rb = ev.target.closest("[data-rate]");
+    if (rb) { [].forEach.call(host.querySelectorAll(".qe-rate button"), function (x) { x.classList.toggle("on", x === rb && !rb.classList.contains("on") ? true : false); }); if (!host.querySelector(".qe-rate button.on")) {} return; }
+    var a = ev.target.closest("[data-qa]"); if (!a) return;
+    var k = a.getAttribute("data-qa"), id = a.getAttribute("data-id"), list = qList(f);
+    if (k === "save") {
+      var v = qForm(host); if (!v.tag && !v.damTag && !v.sire) { qMsg = "Type at least a tag, sire or dam tag."; qRender(host); return; }
+      if (qEdit && qEdit.id) { list = list.map(function (x) { return x.id === qEdit.id ? Object.assign({}, x, v) : x; }); qMsg = "Saved changes"; }
+      else { list.push(Object.assign({ id: rid(), ts: Date.now(), done: false }, v)); qMsg = "Saved " + (v.tag || "lamb") + " ✓ — ready for the next one"; }
+      qSave(f, list); var keep = { sire: v.sire, group: v.group }; qEdit = qEdit && qEdit.id ? null : { f: f, v: keep }; qRender(host);
+      var first = host.querySelector('input[data-q="tag"]'); if (first) try { first.focus(); } catch (e2) {}
+      return;
+    }
+    if (k === "cancel") { qEdit = null; qMsg = ""; qRender(host); return; }
+    if (k === "edit") { var x = list.filter(function (y) { return y.id === id; })[0]; if (x) { qEdit = { f: f, id: id, v: x }; qMsg = ""; qRender(host); try { window.scrollTo(0, host.getBoundingClientRect().top + window.scrollY - 80); } catch (e3) {} } return; }
+    if (k === "done") { qSave(f, list.map(function (y) { return y.id === id ? Object.assign({}, y, { done: !y.done }) : y; })); qRender(host); return; }
+    if (k === "del") { if (!window.confirm("Delete this quick entry?")) return; qSave(f, list.filter(function (y) { return y.id !== id; })); qRender(host); return; }
+  }, true);
+  setInterval(function () { var host = document.getElementById("gsc-qe-host"); if (host && (!host.firstChild || host.__qf !== host.getAttribute("data-farm"))) { qEdit = null; qMsg = ""; qRender(host); } }, 300);
   // ---------- finding the roster rows ----------
   function cardWith(re) {
     var hs = document.querySelectorAll(".gx-body .gx-h, .gx-body h2, .gx-body h3");
