@@ -115,13 +115,18 @@
     "#gsc-weighset .row:first-of-type{border-top:0}",
     "#gsc-weighset .row b{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
     "#gsc-weighset input{width:64px;padding:6px 8px;border:1px solid #DDD8CC;border-radius:10px;font-size:16px;text-align:center;box-sizing:border-box}",
-    "#gsc-weighset small{font-size:12px;color:" + SOFT + ";flex-shrink:0}"
+    "#gsc-weighset small{font-size:12px;color:" + SOFT + ";flex-shrink:0}",
+    "#gsc-weighset label.rm{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:" + INK + ";flex-shrink:0;cursor:pointer}",
+    "#gsc-weighset label.rm input{width:18px;height:18px;padding:0;margin:0;accent-color:" + GOLD + "}"
   ].join("\n");
   var st = mk("style", "gsc-nav-css"); st.textContent = css; document.head.appendChild(st);
 
   // ---------- weigh-in frequency ----------
   var WK = "sheepwrld:weighdays";
-  function weighCfg() { var c = lsGet(WK) || {}; if (!(c.def > 0)) c.def = 14; if (!c.per || typeof c.per !== "object") c.per = {}; return c; }
+  function weighCfg() { var c = lsGet(WK) || {}; if (!(c.def > 0)) c.def = 14; if (!c.per || typeof c.per !== "object") c.per = {}; if (!c.off || typeof c.off !== "object") c.off = {}; return c; }
+  // v144: per-lamb reminder on/off (e.g. a sold lamb not picked up yet)
+  function weighOff(y, id) { return !!weighCfg().off[y + "|" + id]; }
+  window.gscWeighOff = weighOff;
   function weighEveryFor(y, id) { var c = weighCfg(), v = +c.per[y + "|" + id]; return v > 0 ? v : c.def; }
 
   // ---------- data ----------
@@ -148,6 +153,7 @@
     var t0 = today0(), out = [];
     barnSheep(d).forEach(function (s) {
       var l = wts(d, s.id), last = l.length ? l[l.length - 1].t : null, days = last == null ? null : Math.round((t0 - last) / DAY);
+      if (weighOff(y, s.id)) return;
       if (last == null || days >= weighEveryFor(y, s.id)) out.push({ s: s, days: days });
     });
     return out;
@@ -327,6 +333,7 @@
       box.addEventListener("change", function (e) {
         var inp = e.target; if (!inp || inp.tagName !== "INPUT") return;
         var cfg = weighCfg(), v = Math.round(+inp.value);
+        if (inp.hasAttribute("data-off")) { var ok = inp.getAttribute("data-off"); if (inp.checked) delete cfg.off[ok]; else cfg.off[ok] = 1; lsSet(WK, cfg); box.__sig = ""; renderWeighSet(); return; }
         if (inp.hasAttribute("data-def")) { cfg.def = v > 0 ? v : 14; }
         else { var key = inp.getAttribute("data-key"); if (v > 0 && v !== cfg.def) cfg.per[key] = v; else delete cfg.per[key]; }
         lsSet(WK, cfg); box.__sig = ""; renderWeighSet();
@@ -336,11 +343,11 @@
     if (box.parentNode !== body || (tabs && box.previousSibling !== tabs)) body.insertBefore(box, anchor);
     if (box.__sig === sig || (document.activeElement && box.contains(document.activeElement))) return;
     box.__sig = sig;
-    var h = "<h3>Weigh-in Reminders</h3><p>A lamb shows up under Weigh-ins due on Today once this many days pass since its last weight.</p>";
+    var h = "<h3>Weigh-in Reminders</h3><p>A lamb shows up under Weigh-ins due on Today once this many days pass since its last weight. Turn Remind off for a lamb you don't want reminders on (like one sold but not picked up yet).</p>";
     h += '<div class="row"><b>Every lamb (default)</b><input type="number" inputmode="numeric" min="1" max="120" data-def="1" value="' + c.def + '"><small>days</small></div>';
     lambs.forEach(function (s) {
-      var key = y + "|" + s.id, v = +c.per[key] > 0 ? +c.per[key] : "";
-      h += '<div class="row"><b>' + esc(sheepName(s)) + '</b><input type="number" inputmode="numeric" min="1" max="120" data-key="' + esc(key) + '" placeholder="' + c.def + '" value="' + v + '"><small>days</small></div>';
+      var key = y + "|" + s.id, v = +c.per[key] > 0 ? +c.per[key] : "", off = !!c.off[key];
+      h += '<div class="row"' + (off ? ' style="opacity:.55"' : "") + '><b>' + esc(sheepName(s)) + '</b><label class="rm"><input type="checkbox" data-off="' + esc(key) + '"' + (off ? "" : " checked") + '>Remind</label><input type="number" inputmode="numeric" min="1" max="120" data-key="' + esc(key) + '" placeholder="' + c.def + '" value="' + v + '"' + (off ? " disabled" : "") + '><small>days</small></div>';
     });
     box.innerHTML = h;
   }
