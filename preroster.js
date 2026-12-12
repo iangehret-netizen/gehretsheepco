@@ -1,0 +1,154 @@
+// preroster.js — v141 Show Lambs > PreRoster tab (owner only).
+// Spec: project doc claude/sire-dropdown-preroster-spec.md
+//
+// A planning copy of the Roster for each year tab: every Roster exhibitor shows up here on
+// its own (one way: nothing here ever goes back to the Roster or any other tab). For each
+// exhibitor you type Number of Males and Number of Females; Number of Sheep adds itself up and
+// one lamb card is made per sheep. Each card is named from breed + sex ("Hampshire Wether",
+// numbered when the same breed + sex repeats) and has Breed, Budget, Help Finding (Yes/No +
+// notes) and Likely Breeders. Exhibitors added here stay in PreRoster only.
+// Data: sheepwrld:preroster = { [year]: { rows: { [exhibitorId]: {males, females, lambs:[...]}}, extra: [{id, name}] } }
+(function () {
+  "use strict";
+  var KEY = "sheepwrld:preroster";
+  function rid() { return Math.random().toString(36).slice(2, 10); }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function norm(s) { return String(s == null ? "" : s).trim().toLowerCase(); }
+  function lsGet(k) { try { var v = localStorage.getItem("gsc:" + k); return v == null ? null : JSON.parse(v); } catch (e) { return null; } }
+  function int(v) { var n = parseInt(v, 10); return isNaN(n) || n < 0 ? 0 : Math.min(n, 30); }
+
+  // card names: "Hampshire Wether", numbered when the same breed + sex repeats for that exhibitor
+  function lambNames(lambs) {
+    var tot = {}, seen = {};
+    lambs.forEach(function (l) { var k = norm(l.breed) + "|" + l.sex; tot[k] = (tot[k] || 0) + 1; });
+    return lambs.map(function (l) {
+      var k = norm(l.breed) + "|" + l.sex; seen[k] = (seen[k] || 0) + 1;
+      var base = [String(l.breed || "").trim(), l.sex].filter(Boolean).join(" ");
+      return tot[k] > 1 ? base + " " + seen[k] : base;
+    });
+  }
+  function isBlank(l) { return !String(l.breed || "").trim() && !String(l.budget || "").trim() && !l.help && !String(l.helpNotes || "").trim() && !String(l.breeders || "").trim(); }
+
+  var prev = window.gscAdditions;
+  window.gscAdditions = function (K) {
+    var out = prev ? prev(K) : {};
+    var ge = K.ge, h = K.h, GOLD = K.gold || "#B8963F", LINE = K.line || "#D9C089", INK = K.ink || "#1B1B1B", CREAM = K.cream || "#FAF8F3";
+    var Gn = K.Gn, mn = K.mn, tt = K.tt, Re = K.Re, note = K.gxNote;
+    var useState = ge.useState;
+    var SOFT = "#6B6457";
+    var LBL = { fontSize: 10, textTransform: "uppercase", letterSpacing: ".05em", color: GOLD, fontWeight: 600, marginBottom: 3 };
+    function field(label, el, st) { return h("div", { style: Object.assign({ minWidth: 0 }, st || {}) }, h("div", { style: LBL }, label), el); }
+    function chip(label, on, onClick) {
+      return h("button", { type: "button", onClick: onClick, style: { border: "1px solid " + (on ? GOLD : "#DDD8CC"), background: on ? LINE : "#FFFFFF", color: INK, borderRadius: 999, padding: "4px 14px", fontSize: 13, fontWeight: 600 } }, label);
+    }
+
+    // ••• pill that opens a small menu
+    function Dots(p) {
+      var s = useState(false), open = s[0], setOpen = s[1];
+      ge.useEffect(function () {
+        if (!open) return;
+        var f = function () { setOpen(false); };
+        document.addEventListener("click", f);
+        return function () { document.removeEventListener("click", f); };
+      }, [open]);
+      return h("div", { style: { position: "relative", flexShrink: 0 } },
+        h("button", { type: "button", "aria-label": "More", onClick: function (e) { e.stopPropagation(); setOpen(!open); }, style: { border: "1px solid #DDD8CC", background: "#fff", borderRadius: 999, padding: "1px 10px", fontWeight: 800, color: INK, letterSpacing: 1, lineHeight: "20px" } }, "•••"),
+        open ? h("div", { style: { position: "absolute", right: 0, top: "calc(100% + 4px)", background: "#fff", border: "1px solid #E6DECB", borderRadius: 10, boxShadow: "0 8px 22px rgba(0,0,0,.14)", zIndex: 50, minWidth: 170, overflow: "hidden" } },
+          p.items.map(function (it, i) {
+            return h("button", { key: i, type: "button", "data-gsc-noconfirm": "1", onClick: function (e) { e.stopPropagation(); setOpen(false); it[1](); }, style: { display: "block", width: "100%", textAlign: "left", padding: "9px 12px", border: "none", borderTop: i ? "1px solid #F1ECE1" : "none", background: "#fff", color: it[2] ? "#8C4A4A" : INK, fontSize: 14, fontWeight: 600 } }, it[0]);
+          })) : null);
+    }
+
+    function LambCard(p) {
+      var l = p.lamb, set = p.set;
+      var inp = function (k, ph, extra) { return h(Re, Object.assign({ value: l[k] || "", placeholder: ph || "", onChange: function (e) { var o = {}; o[k] = e.target.value; set(o); } }, extra || {})); };
+      return h("div", { style: { background: "#fff", border: "1px solid #E6DECB", borderLeft: "3px solid " + (l.sex === "Ewe" ? "#C9A0A0" : GOLD), borderRadius: 10, padding: "10px 12px", minWidth: 0 } },
+        h("div", { style: { fontWeight: 700, fontSize: 15, color: INK, marginBottom: 8, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, p.name || l.sex),
+        h("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 } },
+          field("Breed", inp("breed", "e.g. Hampshire")),
+          field("Budget", inp("budget", "$", { inputMode: "decimal" })),
+          field("Help Finding", h("div", { style: { display: "flex", gap: 6 } }, chip("Yes", l.help === true, function () { set({ help: l.help === true ? null : true }); }), chip("No", l.help === false, function () { set({ help: l.help === false ? null : false }); })), { gridColumn: "1 / -1" }),
+          field("Help Finding Notes", inp("helpNotes", "e.g. wants a fall-born, call by May"), { gridColumn: "1 / -1" }),
+          field("Likely Breeders", inp("breeders", "e.g. Wallen, Petry"), { gridColumn: "1 / -1" })));
+    }
+
+    function PreRoster(p) {
+      var all = K.useGx(K.GXK.preroster || KEY, null) || lsGet(KEY) || {};
+      var year = String(p.year || ""), yd = all[year] || {}, rowsBy = yd.rows || {}, extra = yd.extra || [];
+      var ns = useState(""), newName = ns[0], setNewName = ns[1];
+      var ad = useState(false), adding = ad[0], setAdding = ad[1];
+      var ed = useState(null), editing = ed[0], setEditing = ed[1];
+
+      function save(fn) {
+        var a = clone(K.gxGet(K.GXK.preroster || KEY, null) || lsGet(KEY) || {});
+        a[year] = a[year] || {}; a[year].rows = a[year].rows || {}; a[year].extra = a[year].extra || [];
+        fn(a[year]); K.gxSet(K.GXK.preroster || KEY, a);
+      }
+      function rowOf(y, id) { return y.rows[id] = y.rows[id] || { males: 0, females: 0, lambs: [] }; }
+      function setCount(id, sex, n) {
+        var r0 = rowsBy[id] || { lambs: [] }, mine = (r0.lambs || []).filter(function (l) { return l.sex === sex; });
+        if (n < mine.length) {
+          var drop = mine.length - n, filled = mine.slice(-drop).filter(function (l) { return !isBlank(l); }).length;
+          if (filled && !confirm("Remove " + drop + " " + sex + " card" + (drop > 1 ? "s" : "") + "? Blank cards go first, but some info you typed will be lost.")) return;
+        }
+        save(function (y) {
+          var r = rowOf(y, id), lam = r.lambs || [];
+          var cnt = lam.filter(function (l) { return l.sex === sex; }).length;
+          if (n > cnt) { for (var i = cnt; i < n; i++) lam.push({ id: rid(), sex: sex, breed: "", budget: "", help: null, helpNotes: "", breeders: "" }); }
+          else if (n < cnt) {
+            var rm = cnt - n;
+            // take blank cards off first, then the last ones
+            for (var j = lam.length - 1; j >= 0 && rm > 0; j--) if (lam[j].sex === sex && isBlank(lam[j])) { lam.splice(j, 1); rm--; }
+            for (var k = lam.length - 1; k >= 0 && rm > 0; k--) if (lam[k].sex === sex) { lam.splice(k, 1); rm--; }
+          }
+          r.lambs = lam; r[sex === "Wether" ? "males" : "females"] = n;
+        });
+      }
+      function setLamb(id, lid, patch) { save(function (y) { var r = rowOf(y, id); r.lambs = (r.lambs || []).map(function (l) { return l.id === lid ? Object.assign({}, l, patch) : l; }); }); }
+      function clearRow(id) { if (!confirm("Clear this exhibitor's PreRoster counts and lamb cards?")) return; save(function (y) { delete y.rows[id]; }); }
+      function addExtra() { var n = newName.trim(); if (!n) return; save(function (y) { y.extra.push({ id: "pr-" + rid(), name: n }); }); setNewName(""); setAdding(false); }
+      function renameExtra(id, n) { save(function (y) { y.extra = y.extra.map(function (x) { return x.id === id ? Object.assign({}, x, { name: n }) : x; }); }); }
+      function delExtra(id) { if (!confirm("Delete this PreRoster exhibitor and their lamb cards?")) return; save(function (y) { y.extra = y.extra.filter(function (x) { return x.id !== id; }); delete y.rows[id]; }); }
+
+      var people = (p.exhibitors || []).filter(function (e) { return e && e.id != null; }).map(function (e) { return { id: String(e.id), name: e.name || "Unnamed", sub: [e.age && "Age " + e.age, e.county].filter(Boolean).join(" · "), roster: true }; })
+        .concat(extra.map(function (x) { return { id: x.id, name: x.name || "Unnamed", sub: "PreRoster only", roster: false }; }));
+      var totM = 0, totF = 0;
+      people.forEach(function (e) { var r = rowsBy[e.id] || {}; (r.lambs || []).forEach(function (l) { if (l.sex === "Ewe") totF++; else totM++; }); });
+
+      return h("div", { className: "space-y-6 pb-16" },
+        h(Gn, null,
+          h("div", { style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 6 } },
+            h("div", { style: { flex: 1, minWidth: 0 } }, h(mn, null, "PreRoster (" + people.length + ")")),
+            adding ? null : h(tt, { onClick: function () { setAdding(true); } }, "+ Add Exhibitor")),
+          note("Planning list for " + year + ". Exhibitors from the Roster show up here on their own. Nothing here changes the Roster or any other tab."),
+          h("div", { style: { fontSize: 13, color: SOFT, marginTop: 6 } }, (totM + totF) + " sheep planned · " + totM + " wether" + (totM === 1 ? "" : "s") + " · " + totF + " ewe" + (totF === 1 ? "" : "s")),
+          adding ? h("div", { style: { display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap", alignItems: "flex-end" } },
+            field("Exhibitor name (PreRoster only)", h(Re, { autoFocus: true, value: newName, onChange: function (e) { setNewName(e.target.value); }, onKeyDown: function (e) { if (e.key === "Enter") addExtra(); } }), { flex: "1 1 200px" }),
+            h(tt, { variant: "outline", onClick: function () { setAdding(false); setNewName(""); } }, "Cancel"),
+            h(tt, { onClick: addExtra }, "Add")) : null),
+        people.length ? null : h(Gn, null, h("div", { style: { color: SOFT, padding: "6px 0" } }, "No exhibitors yet. Add them on the Roster tab, or tap + Add Exhibitor for a PreRoster-only one.")),
+        people.map(function (e) {
+          var r = rowsBy[e.id] || {}, lam = r.lambs || [], names = lambNames(lam);
+          var m = lam.filter(function (l) { return l.sex !== "Ewe"; }).length, f = lam.length - m;
+          var menu = e.roster ? [["Clear counts & cards", function () { clearRow(e.id); }, 1]]
+            : [["Rename", function () { setEditing(e.id); }], ["Delete", function () { delExtra(e.id); }, 1]];
+          return h(Gn, { key: "pr-" + e.id },
+            h("div", { style: { display: "flex", alignItems: "flex-start", gap: 8 } },
+              h("div", { style: { flex: 1, minWidth: 0 } },
+                editing === e.id ? h(Re, { autoFocus: true, defaultValue: e.name, onBlur: function (ev) { var n = ev.target.value.trim(); if (n) renameExtra(e.id, n); setEditing(null); }, onKeyDown: function (ev) { if (ev.key === "Enter") ev.target.blur(); } })
+                  : h("div", { style: { fontWeight: 700, fontSize: 16, color: INK, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, e.name),
+                e.sub ? h("div", { style: { fontSize: 12, color: SOFT } }, e.sub) : null),
+              h(Dots, { items: menu })),
+            h("div", { style: { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginTop: 10 } },
+              field("Number of Males", h(Re, { type: "number", inputMode: "numeric", min: 0, value: m || "", placeholder: "0", onChange: function (ev) { setCount(e.id, "Wether", int(ev.target.value)); } })),
+              field("Number of Females", h(Re, { type: "number", inputMode: "numeric", min: 0, value: f || "", placeholder: "0", onChange: function (ev) { setCount(e.id, "Ewe", int(ev.target.value)); } })),
+              field("Number of Sheep", h("div", { style: { padding: "6px 10px", border: "1px solid #EFEAE0", borderRadius: 10, background: CREAM, fontWeight: 700, color: INK, fontSize: 14 } }, String(lam.length)))),
+            lam.length ? h("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 10, marginTop: 12 } },
+              lam.map(function (l, i) { return h(LambCard, { key: "prl-" + l.id, lamb: l, name: names[i], set: function (patch) { setLamb(e.id, l.id, patch); } }); })) : null);
+        }));
+    }
+
+    out.PreRoster = PreRoster;
+    return out;
+  };
+})();
