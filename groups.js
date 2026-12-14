@@ -91,10 +91,13 @@
   // ---------- the pill row ----------
   var CSS = [
     "html.gsc-gp-on .gx-tabs.gsc-gp-hide{display:none!important}",
-    "#gsc-gp{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px;position:relative}",
-    "#gsc-gp button.gp{border:1px solid #DDD8CC;background:#FFFFFF;color:#555;border-radius:10px;padding:0 14px;min-height:42px;font:400 14px inherit;font-family:inherit;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;cursor:pointer}",
-    "#gsc-gp button.gp.on{background:" + INK + ";color:" + GOLD2 + ";border-color:" + GOLD + ";font-weight:600}",
-    "#gsc-gpm{position:absolute;z-index:60;background:#fff;border:1px solid " + LINE + ";border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.18);overflow:hidden;min-width:210px;max-width:calc(100vw - 32px)}",
+    // v148: same look as the old tab buttons, one row that scrolls sideways on a phone
+    "#gsc-gp{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;margin:0 0 24px;scrollbar-width:none;-webkit-overflow-scrolling:touch}",
+    "#gsc-gp::-webkit-scrollbar{display:none}",
+    "#gsc-gp button.gp{flex-shrink:0;white-space:nowrap;border:1px solid #DDD8CC;background:#FFFFFF;color:#555;border-radius:10px;padding:10px 12px;min-height:42px;font-family:inherit;font-size:14px;line-height:20px;font-weight:600;cursor:pointer;box-sizing:border-box}",
+    "#gsc-gp button.gp.on{background:#1B1B1B;color:#D9C089;border-color:#B8963F;font-weight:800}",
+    "@media (max-width:767px){#gsc-gp{gap:6px;margin:0 -10px 12px;padding:0 10px 2px}#gsc-gp button.gp{padding:6px 12px;min-height:38px}}",
+    "#gsc-gpm{position:fixed;z-index:9990;background:#fff;border:1px solid " + LINE + ";border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.18);overflow:hidden;min-width:210px;max-width:calc(100vw - 32px)}",
     "#gsc-gpm .k{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:" + GOLDD + ";font-weight:700;padding:10px 14px 6px}",
     "#gsc-gpm button{display:flex;justify-content:space-between;gap:12px;width:100%;background:#fff;border:0;border-top:1px solid #F1ECE1;padding:12px 14px;font:600 15px inherit;font-family:inherit;color:" + INK + ";text-align:left;cursor:pointer}",
     "#gsc-gpm button.on{background:#F3EEE2}#gsc-gpm button span{color:" + GOLDD + "}",
@@ -139,7 +142,7 @@
       if (on && g.items.length > 1) lab += cur === "__today" ? " ▾" : " · " + esc(labelOf(te, cur)) + " ▾";
       return '<button type="button" class="gp' + (on ? " on" : "") + '" data-g="' + g.id + '">' + lab + "</button>";
     }).join("");
-    if (gp.__h !== h) { gp.innerHTML = h; gp.__h = h; }
+    if (gp.__h !== h) { gp.innerHTML = h; gp.__h = h; var onb = gp.querySelector("button.gp.on"); if (onb && gp.scrollWidth > gp.clientWidth) { var l = onb.offsetLeft - 10; if (l < gp.scrollLeft || onb.offsetLeft + onb.offsetWidth > gp.scrollLeft + gp.clientWidth) gp.scrollLeft = Math.max(0, l); } }
     // menu
     if (openMenu && cg && cg.items.length > 1) drawMenu(gp, te, r, cg, cur); else closeMenuEl();
     // part panels (Today / Farms)
@@ -149,14 +152,15 @@
   function drawMenu(gp, te, r, g, cur) {
     var m = document.getElementById("gsc-gpm");
     if (!m) { m = mk("div", "gsc-gpm"); m.addEventListener("click", function (e) { var b = e.target.closest("button[data-i]"); if (!b) return; e.stopPropagation(); goItem(root(), tabsEl(), b.getAttribute("data-i")); }); }
-    if (m.parentNode !== gp) gp.appendChild(m);
-    var on = gp.querySelector("button.gp.on");
-    m.style.left = (on ? on.offsetLeft : 0) + "px"; m.style.top = (on ? on.offsetTop + on.offsetHeight + 6 : 48) + "px";
+    if (m.parentNode !== document.body) document.body.appendChild(m);
+    var on = gp.querySelector("button.gp.on"), rc = (on || gp).getBoundingClientRect();
+    m.style.left = Math.max(8, rc.left) + "px"; m.style.top = (rc.bottom + 6) + "px";
     var h = '<div class="k">' + esc(g.label) + "</div>" + g.items.map(function (id) { return '<button type="button" data-i="' + esc(id) + '"' + (id === cur ? ' class="on"' : "") + "><b style=\"font-weight:600\">" + esc(labelOf(te, id)) + "</b><span>" + (id === cur ? "✓" : "") + "</span></button>"; }).join("");
     if (m.__h !== h) { m.innerHTML = h; m.__h = h; }
     // keep it on screen
-    var rr = m.getBoundingClientRect(); if (rr.right > window.innerWidth - 8) m.style.left = Math.max(0, (parseFloat(m.style.left) || 0) - (rr.right - window.innerWidth + 8)) + "px";
+    var rr = m.getBoundingClientRect(); if (rr.right > window.innerWidth - 8) m.style.left = Math.max(8, window.innerWidth - 8 - rr.width) + "px";
   }
+  window.addEventListener("scroll", function () { if (openMenu) { openMenu = false; closeMenuEl(); schedule(); } }, true);
   document.addEventListener("click", function (e) { if (!openMenu) return; if (e.target.closest && (e.target.closest("#gsc-gpm") || e.target.closest("#gsc-gp"))) return; openMenu = false; closeMenuEl(); draw(); }, true);
 
 
