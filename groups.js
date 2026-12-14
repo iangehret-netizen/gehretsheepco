@@ -55,7 +55,7 @@
     var have = tabBtns(te).map(function (b) { return b.getAttribute("data-tab"); }), used = {};
     var out = defs.map(function (g) {
       var items = g[2].filter(function (id) {
-        if (id === "__today") return !isSM();
+        if (id === "__today") return true;
         if (id === "__farms") return true;
         return have.indexOf(id) >= 0;
       });
@@ -120,8 +120,8 @@
   function draw() {
     var r = root(), te = tabsEl(), body = document.querySelector(".gx-body");
     var gp = document.getElementById("gsc-gp");
-    var ok = te && body && !inBarToday() && GROUPS[r] && !(isSM() && r !== "showbarn");
-    if (isSM()) ok = false; // showman phones: their own release
+    if (isSM()) { smDraw(r, te, body); return; }
+    var ok = te && body && !inBarToday() && GROUPS[r];
     document.documentElement.classList.toggle("gsc-gp-on", !!ok);
     if (!ok) {
       if (gp) gp.remove(); closeMenuEl(); setPT(null);
@@ -159,6 +159,93 @@
   }
   document.addEventListener("click", function (e) { if (!openMenu) return; if (e.target.closest && (e.target.closest("#gsc-gpm") || e.target.closest("#gsc-gp"))) return; openMenu = false; closeMenuEl(); draw(); }, true);
 
+
+  // ---------- showman phones (v147): their groups ARE the bottom bar ----------
+  var SMICON = {
+    today: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+    lambs: '<circle cx="12" cy="11" r="6"/><path d="M8 19l1-3M16 19l-1-3"/>',
+    data: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+    shows: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8 20h8"/>',
+    more: '<circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/>'
+  };
+  var SMCSS = [
+    "html.gsc-sm #gsc-nav{display:none!important}",
+    "html.gsc-sm .gx-tabs.gsc-gp-hide{display:none!important}",
+    "html.gsc-sm body{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}",
+    "#gsc-smbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:9980;width:calc(100vw - 20px);max-width:460px;box-sizing:border-box;background:" + INK + ";border:1px solid " + GOLD + ";border-radius:999px;padding:5px;display:flex;gap:2px;box-shadow:0 8px 24px rgba(0,0,0,.28)}",
+    "#gsc-smbar button{flex:1 1 0;min-width:0;background:none;border:0;color:#8F8A7E;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 0 5px;border-radius:999px;font:600 10px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;cursor:pointer}",
+    "#gsc-smbar button.on{background:" + GOLD + ";color:" + INK + ";flex-grow:1.35}",
+    "#gsc-smbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}",
+    "@media print{#gsc-smbar{display:none!important}}"
+  ].join("\n");
+  function smDraw(r, te, body) {
+    var de = document.documentElement;
+    if (!de.classList.contains("gsc-sm")) { de.classList.add("gsc-sm"); var s2 = mk("style", "gsc-sm-css"); s2.textContent = SMCSS; document.head.appendChild(s2); }
+    var bar = document.getElementById("gsc-smbar"), gp = document.getElementById("gsc-gp");
+    if (!te || !body || r !== "showbarn") { if (bar) bar.style.display = "none"; return; }
+    if (!te.classList.contains("gsc-gp-hide")) te.classList.add("gsc-gp-hide");
+    de.classList.add("gsc-gp-on");
+    var groups = groupsFor(r, te);
+    if (virt[r] && !groupOf(groups, virt[r])) virt[r] = null;
+    var cur = curItem(r, te), cg = groupOf(groups, cur);
+    if (!bar) {
+      bar = mk("nav", "gsc-smbar"); bar.setAttribute("aria-label", "Main");
+      bar.addEventListener("click", function (e) {
+        var b = e.target.closest("button[data-g]"); if (!b) return;
+        var r2 = root(), te2 = tabsEl(), gs = groupsFor(r2, te2), g = gs.filter(function (x) { return x.id === b.getAttribute("data-g"); })[0]; if (!g) return;
+        var last = lastGet("sm", g.id), pick = g.items.indexOf(last) >= 0 ? last : g.items[0];
+        smGo(r2, te2, g.id, pick);
+      });
+      document.body.appendChild(bar);
+    }
+    bar.style.display = "";
+    var bh = groups.map(function (g) { return '<button type="button" data-g="' + g.id + '"' + (cg && cg.id === g.id ? ' class="on"' : "") + '><svg viewBox="0 0 24 24" aria-hidden="true">' + (SMICON[g.id] || SMICON.more) + "</svg><span>" + esc(g.label) + "</span></button>"; }).join("");
+    if (bar.__h !== bh) { bar.innerHTML = bh; bar.__h = bh; }
+    // the group's own tabs as a pill row at the top (only when it has more than one)
+    if (cg && cg.items.length > 1) {
+      if (!gp) { gp = mk("div", "gsc-gp"); gp.addEventListener("click", function (e) { var b = e.target.closest("button[data-i]"); if (!b) return; var r2 = root(), te2 = tabsEl(), g2 = groupOf(groupsFor(r2, te2), b.getAttribute("data-i")); smGo(r2, te2, g2 ? g2.id : "", b.getAttribute("data-i")); }); }
+      if (gp.parentNode !== te.parentNode || gp.nextSibling !== te) te.parentNode.insertBefore(gp, te);
+      var h = cg.items.map(function (id) { return '<button type="button" class="gp' + (id === cur ? " on" : "") + '" data-i="' + esc(id) + '">' + esc(id === "__today" ? "Today" : labelOf(te, id)) + "</button>"; }).join("");
+      if (gp.__h !== h) { gp.innerHTML = h; gp.__h = h; }
+    } else if (gp) gp.remove();
+    if (virt[r] === "__today") smToday(te); else setPT(null);
+  }
+  function smGo(r, te, gid, id) {
+    if (gid) lastSet("sm", gid, id);
+    if (id === "__today") { virt[r] = "__today"; draw(); try { window.scrollTo(0, 0); } catch (e) {} return; }
+    virt[r] = null; setPT(null);
+    var b = te && te.querySelector(':scope > button[data-tab="' + id + '"]'); if (b) b.click();
+    setTimeout(draw, 30); try { window.scrollTo(0, 0); } catch (e) {}
+  }
+  function smToday(te) {
+    var n = N(); if (!n) return;
+    var de = document.documentElement; de.classList.add("gsc-pt");
+    var host = te.parentNode, box = document.getElementById("gsc-pt");
+    if (!box) { box = mk("div", "gsc-pt"); box.addEventListener("click", function (e) { var t = e.target.closest("[data-smgo]"); if (!t) return; var r2 = root(), te2 = tabsEl(), id = t.getAttribute("data-smgo"), g = groupOf(groupsFor(r2, te2), id); smGo(r2, te2, g ? g.id : "", id); }); }
+    if (box.parentNode !== host) host.insertBefore(box, te.nextSibling);
+    var y = n.curYear(), d = n.yearData(y), now = new Date(), t0v = n.today0();
+    var lambs = n.barnSheep(d), due = n.dueList(y, d), nx = n.nextShow(y, d);
+    var sm = window.__gscShowman || {}, who = sm.name || sm.showman || "";
+    var h = '<div class="gt-day">' + n.DOW[now.getDay()] + ", " + n.MON[now.getMonth()] + " " + now.getDate() + " · " + esc(y) + '</div><div class="gt-ttl">Today' + (who ? " · " + esc(who) : "") + "</div>";
+    if (nx) { var dd = Math.round((n.dnum(nx.date) - t0v) / DAY); h += '<button type="button" class="gt-show" data-smgo="calendar"><div class="d"><b>' + dd + "</b><small>" + (dd === 1 ? "day" : "days") + '</small></div><div class="k">Next show</div><div class="n">' + esc(nx.name || "Show") + '</div><div class="s">' + n.fmtD(nx.date) + "</div></button>"; }
+    else h += '<button type="button" class="gt-show" data-smgo="calendar"><div class="k">Next show</div><div class="n">Nothing on the calendar</div></button>';
+    h += '<div class="gt-tiles"><button type="button" class="gt-tile" data-smgo="weights"><div class="k">Weigh-ins due</div><div class="v">' + due.length + '</div><div class="s">' + (due.length ? esc(due.slice(0, 3).map(function (x) { return n.sheepName(x.s); }).join(", ")) : "All weighed") + "</div></button></div>";
+    h += '<div class="gt-h">My lambs</div>';
+    var exAll = (lsGet("__smbase:" + y) || {}).exercise || {};
+    if (!lambs.length) h += '<div class="gt-empty">No lambs yet.</div>';
+    lambs.forEach(function (s) {
+      var w = n.wts(d, s.id), lw = w[w.length - 1], a = n.adg(w), tw = num(s.targetWeight), tg = lw && tw != null ? tw - lw.w : null;
+      var fl = ((d.feedLog || {})[s.id] || []).slice().sort(function (p, q) { return String(p.date).localeCompare(String(q.date)); }).pop();
+      var feed = fl ? (fl.lines || []).map(function (l) { return (l.product && window.gscFeedShort ? window.gscFeedShort(l.product) : l.product) || l.type; }).filter(Boolean).join(", ") : "";
+      var ex = (exAll[s.id] || []).slice().sort(function (p, q) { return String(p.date).localeCompare(String(q.date)) || (p.ts || 0) - (q.ts || 0); }).pop();
+      var exs = ex ? (ex.lines || []).map(function (l) { return l.type; }).filter(Boolean).join(", ") : "";
+      h += '<div class="gt-card" data-smgo="weights"><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><b style="font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(n.sheepName(s)) + '</b><span style="font-weight:700;white-space:nowrap">' + (lw ? lw.w + " lb" : "—") + "</span></div>" +
+        '<div style="font-size:13px;color:' + SOFT + ';margin-top:3px">ADG ' + (a == null ? "—" : a.toFixed(2)) + (tg == null ? "" : " · " + (tg > 0 ? tg.toFixed(1) + " lb to target" : tg === 0 ? "at target" : (-tg).toFixed(1) + " lb over target")) + "</div>" +
+        '<div style="font-size:13px;margin-top:6px"><span class="k">Feed</span> ' + esc(feed || "Not set") + "</div>" +
+        '<div style="font-size:13px;margin-top:2px"><span class="k">Exercise</span> ' + esc(exs || "Not set") + "</div></div>";
+    });
+    if (box.__h !== h) { box.innerHTML = h; box.__h = h; }
+  }
   // ---------- Today snapshot switches ----------
   var TC_K = "sheepwrld:todaycards";
   var TC = {
