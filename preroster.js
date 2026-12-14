@@ -118,7 +118,8 @@
       var ns = useState(""), newName = ns[0], setNewName = ns[1];
       var ad = useState(false), adding = ad[0], setAdding = ad[1];
       var ed = useState(null), editing = ed[0], setEditing = ed[1];
-      var sv = useState(null), sel = sv[0], setSel = sv[1];   // v153: list of exhibitors; tap one to open their card
+      var sv = useState(null), sel = sv[0], setSel = sv[1];
+      var ov = useState(null), openL = ov[0], setOpenL = ov[1];   // v157: lamb open in the edit sheet   // v153: list of exhibitors; tap one to open their card
 
       function save(fn) {
         var a = clone(K.gxGet(K.GXK.preroster || KEY, null) || lsGet(KEY) || {});
@@ -157,6 +158,8 @@
       var totM = 0, totF = 0;
       people.forEach(function (e) { var r = rowsBy[e.id] || {}; (r.lambs || []).forEach(function (l) { if (l.sex === "Ewe") totF++; else totM++; }); });
 
+      var BIGIN = { display: "block", width: "100%", boxSizing: "border-box", border: 0, outline: "none", background: "transparent", padding: 0, marginTop: 2, fontSize: 24, fontWeight: 800, color: INK, fontFamily: "inherit" };
+      var tileIn = function (k, s, el) { return h("label", { key: k, style: { display: "block", background: "#fff", border: "1.5px solid #D9C089", borderRadius: 16, padding: "10px 12px", minWidth: 0, cursor: "text" } }, h("div", { style: { fontSize: 10.5, letterSpacing: ".12em", textTransform: "uppercase", color: "#8A6D27", fontWeight: 700 } }, k), el, h("div", { style: { fontSize: 12, color: SOFT } }, s)); };
       var helpN = people.filter(function (e) { return ((rowsBy[e.id] || {}).lambs || []).some(function (l) { return l.help === true; }); }).length;
       var selP = sel ? people.filter(function (e) { return e.id === sel; })[0] : null;
       var TILE = { background: "#fff", border: "1.5px solid #D9C089", borderRadius: 16, padding: "10px 12px", minWidth: 0 };
@@ -201,13 +204,39 @@
                   : h("div", { style: { fontWeight: 700, fontSize: 16, color: INK, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, e.name),
                 e.sub ? h("div", { style: { fontSize: 12, color: SOFT } }, e.sub) : null),
               h(Dots, { items: menu })),
-            h("div", { style: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 10 } },
-              field("Number of Males", h(Re, { type: "number", inputMode: "numeric", min: 0, value: m || "", placeholder: "0", onChange: function (ev) { setCount(e.id, "Wether", int(ev.target.value)); } })),
-              field("Number of Females", h(Re, { type: "number", inputMode: "numeric", min: 0, value: f || "", placeholder: "0", onChange: function (ev) { setCount(e.id, "Ewe", int(ev.target.value)); } })),
-              field("Number of Sheep", h("div", { style: { padding: "6px 10px", border: "1px solid #EFEAE0", borderRadius: 10, background: CREAM, fontWeight: 700, color: INK, fontSize: 14 } }, String(lam.length))),
-              field("Total Budget", h(Re, { inputMode: "decimal", value: r.budget || "", placeholder: "$", onChange: function (ev) { setBudget(e.id, ev.target.value); } }))),
-            lam.length ? h("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 10, marginTop: 12 } },
-              lam.map(function (l, i) { return h(LambCard, { key: "prl-" + l.id, lamb: l, name: names[i], set: function (patch) { setLamb(e.id, l.id, patch); } }); })) : null);
+            // v157 (mockup P1): tiles you can type in, then one short row per lamb
+            h("div", { style: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10, marginTop: 12 } },
+              tileIn("Males", "wethers", h("input", { type: "number", inputMode: "numeric", min: 0, value: m || "", placeholder: "0", "aria-label": "Number of males", style: BIGIN, onChange: function (ev) { setCount(e.id, "Wether", int(ev.target.value)); } })),
+              tileIn("Females", "ewes", h("input", { type: "number", inputMode: "numeric", min: 0, value: f || "", placeholder: "0", "aria-label": "Number of females", style: BIGIN, onChange: function (ev) { setCount(e.id, "Ewe", int(ev.target.value)); } })),
+              tileIn("Sheep", "planned", h("div", { style: BIGIN }, String(lam.length))),
+              tileIn("Total budget", "typed, not added up", h("input", { inputMode: "decimal", value: r.budget || "", placeholder: "$", "aria-label": "Total budget", style: BIGIN, onChange: function (ev) { setBudget(e.id, ev.target.value); } }))),
+            h("div", { style: { fontSize: 11, letterSpacing: ".14em", textTransform: "uppercase", color: GOLD, fontWeight: 800, margin: "16px 2px 8px" } }, lam.length ? "Lambs · tap one to edit" : "Lambs"),
+            lam.length ? h("div", { style: { background: "#fff", border: "1.5px solid #D9C089", borderRadius: 16, padding: "0 14px" } },
+              lam.map(function (l, i) {
+                var bits = [String(l.budget || "").trim() ? money(l.budget) : "", l.help === true ? "Help: Yes" : l.help === false ? "Help: No" : "", String(l.helpNotes || "").trim()].filter(Boolean);
+                return h("div", { key: "prl-" + l.id, role: "button", tabIndex: 0, onClick: function () { setOpenL(l.id); }, style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "12px 0", borderTop: i ? "1px solid #EFE7D6" : "none", cursor: "pointer" } },
+                  h("div", { style: { fontWeight: 700, fontSize: 14.5, color: INK, minWidth: 0, overflowWrap: "anywhere" } }, names[i] || l.sex),
+                  h("div", { style: { fontSize: 13, color: SOFT, textAlign: "right", minWidth: 0, overflowWrap: "anywhere" } }, (bits.length ? bits.join(" · ") : "No info yet") + "  ›"));
+              })) : h("div", { style: { color: SOFT, fontSize: 13, padding: "4px 2px" } }, "Type the number of males and females above and a row shows up for each lamb."),
+            (function () {
+              var idx = -1; lam.forEach(function (l, i) { if (l.id === openL) idx = i; });
+              if (idx < 0) return null;
+              var l = lam[idx], set = function (patch) { setLamb(e.id, l.id, patch); };
+              var inp = function (k, ph, extra) { return h(Re, Object.assign({ value: l[k] || "", placeholder: ph || "", onChange: function (ev) { var o = {}; o[k] = ev.target.value; set(o); } }, extra || {})); };
+              return h("div", { onClick: function (ev) { if (ev.target === ev.currentTarget) setOpenL(null); }, style: { position: "fixed", inset: 0, zIndex: 9995, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" } },
+                h("div", { role: "dialog", "aria-label": names[idx], style: { background: "#fff", width: "100%", maxWidth: 560, borderRadius: "22px 22px 0 0", padding: "10px 18px calc(24px + env(safe-area-inset-bottom))", maxHeight: "88vh", overflowY: "auto", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 12 } },
+                  h("div", { style: { width: 40, height: 4, borderRadius: 4, background: "#D9D2C2", margin: "0 auto" } }),
+                  h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 } },
+                    h("div", { style: { fontWeight: 800, fontSize: 20, color: INK, minWidth: 0, overflowWrap: "anywhere" } }, names[idx] || l.sex),
+                    lam.length > 1 ? h("button", { type: "button", onClick: function () { setOpenL(lam[(idx + 1) % lam.length].id); }, style: { background: "none", border: 0, color: SOFT, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap" } }, (idx + 1) + " of " + lam.length + " ›") : null),
+                  h("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 } },
+                    field("Breed", inp("breed", "e.g. Hampshire")),
+                    field("Budget", inp("budget", "$", { inputMode: "decimal" })),
+                    field("Help Finding", h("div", { style: { display: "flex", gap: 6 } }, chip("Yes", l.help === true, function () { set({ help: l.help === true ? null : true }); }), chip("No", l.help === false, function () { set({ help: l.help === false ? null : false }); })), { gridColumn: "1 / -1" }),
+                    field("Help Finding Notes", inp("helpNotes", "e.g. wants a fall-born, call by May"), { gridColumn: "1 / -1" }),
+                    field("Likely Breeders", inp("breeders", "e.g. Wallen, Petry"), { gridColumn: "1 / -1" })),
+                  h("button", { type: "button", onClick: function () { var a = document.activeElement; if (a && a.blur) a.blur(); setOpenL(null); }, style: { minHeight: 46, border: 0, borderRadius: 999, background: "linear-gradient(180deg,#E4CC96,#B8963F)", fontWeight: 800, fontSize: 16, color: INK, fontFamily: "inherit", boxShadow: "0 1px 3px rgba(0,0,0,.25)" } }, "Save")));
+            })());
         }));
     }
 
