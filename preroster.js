@@ -29,6 +29,46 @@
   }
   function isBlank(l) { return !String(l.breed || "").trim() && !String(l.budget || "").trim() && !l.help && !String(l.helpNotes || "").trim() && !String(l.breeders || "").trim(); }
 
+  // ---- PDF: one row per lamb, grouped under each exhibitor ----
+  function money(v) { var s = String(v == null ? "" : v).trim(); if (!s) return ""; var n = parseFloat(s.replace(/[$,\s]/g, "")); return /^\$?[\d,]+(\.\d+)?$/.test(s.replace(/\s/g, "")) && isFinite(n) ? "$" + n.toLocaleString("en-US", { maximumFractionDigits: 2 }) : s; }
+  function prPdf(year, people, rowsBy) {
+    var go = function () {
+      var J = window.jspdf && window.jspdf.jsPDF; if (!J) { alert("Couldn't open the PDF maker. Check your signal and try again."); return; }
+      var doc = new J({ unit: "pt", format: "letter", orientation: "landscape" }), W = 792, H = 612, M = 36, y = M;
+      var cols = [["Lamb", 120], ["Breed", 100], ["Budget", 70], ["Help Finding", 82], ["Help Notes", 178], ["Likely Breeders", 170]];
+      var x0 = M + 0, xs = []; cols.reduce(function (x, c) { xs.push(x); return x + c[1]; }, x0);
+      var page = function () { doc.addPage(); y = M; head(); };
+      var head = function () {
+        doc.setFillColor(27, 27, 27); doc.rect(M, y, W - 2 * M, 22, "F"); doc.setTextColor(228, 204, 150); doc.setFont("helvetica", "bold"); doc.setFontSize(9);
+        cols.forEach(function (c, i) { doc.text(c[0].toUpperCase(), xs[i] + 6, y + 14); }); y += 26; doc.setTextColor(27, 27, 27);
+      };
+      doc.setFont("helvetica", "bold"); doc.setFontSize(18); doc.setTextColor(27, 27, 27); doc.text("PreRoster " + year, M, y + 14);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(107, 100, 87); doc.text("Gehret Sheep Co · printed " + new Date().toLocaleDateString(), W - M, y + 14, { align: "right" }); y += 30;
+      head();
+      people.forEach(function (e) {
+        var r = rowsBy[e.id] || {}, lam = r.lambs || [], names = lambNames(lam), m = lam.filter(function (l) { return l.sex !== "Ewe"; }).length;
+        if (y + 40 > H - M) page();
+        doc.setFillColor(243, 238, 226); doc.rect(M, y, W - 2 * M, 20, "F");
+        doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(27, 27, 27); doc.text(e.name + (e.sub && e.sub !== "PreRoster only" ? "  ·  " + e.sub : ""), M + 6, y + 14);
+        doc.setFont("helvetica", "normal"); doc.setFontSize(9.5);
+        var right = lam.length + (lam.length === 1 ? " sheep" : " sheep") + " (" + m + " wether" + (m === 1 ? "" : "s") + ", " + (lam.length - m) + " ewe" + (lam.length - m === 1 ? "" : "s") + ")" + (String(r.budget || "").trim() ? "   ·   Total budget " + money(r.budget) : "");
+        doc.text(right, W - M - 6, y + 14, { align: "right" }); y += 22;
+        if (!lam.length) { doc.setTextColor(107, 100, 87); doc.text("No lambs listed yet.", xs[0] + 6, y + 11); doc.setTextColor(27, 27, 27); y += 18; return; }
+        lam.forEach(function (l, i) {
+          var cells = [names[i] || l.sex, l.breed || "", money(l.budget), l.help === true ? "Yes" : l.help === false ? "No" : "", l.helpNotes || "", l.breeders || ""];
+          var wrapped = cells.map(function (t, j) { return doc.splitTextToSize(String(t), cols[j][1] - 10); });
+          var lines = Math.max.apply(null, wrapped.map(function (w) { return w.length || 1; })), rh = 8 + lines * 11;
+          if (y + rh > H - M) page();
+          wrapped.forEach(function (w, j) { doc.text(w, xs[j] + 6, y + 12); });
+          doc.setDrawColor(230, 222, 203); doc.line(M, y + rh, W - M, y + rh); y += rh + 2;
+        });
+        y += 6;
+      });
+      doc.save("PreRoster " + String(year).replace(/[^A-Za-z0-9 ]/g, "") + ".pdf");
+    };
+    if (window.jspdf) go(); else if (window.gscLoadPdf) window.gscLoadPdf().then(go, function () { alert("Couldn't open the PDF maker. Check your signal and try again."); }); else alert("PDF isn't available here.");
+  }
+
   var prev = window.gscAdditions;
   window.gscAdditions = function (K) {
     var out = prev ? prev(K) : {};
@@ -104,6 +144,7 @@
           r.lambs = lam; r[sex === "Wether" ? "males" : "females"] = n;
         });
       }
+      function setBudget(id, v) { save(function (y) { rowOf(y, id).budget = v; }); }
       function setLamb(id, lid, patch) { save(function (y) { var r = rowOf(y, id); r.lambs = (r.lambs || []).map(function (l) { return l.id === lid ? Object.assign({}, l, patch) : l; }); }); }
       function clearRow(id) { if (!confirm("Clear this exhibitor's PreRoster counts and lamb cards?")) return; save(function (y) { delete y.rows[id]; }); }
       function addExtra() { var n = newName.trim(); if (!n) return; save(function (y) { y.extra.push({ id: "pr-" + rid(), name: n }); }); setNewName(""); setAdding(false); }
@@ -119,6 +160,7 @@
         h(Gn, null,
           h("div", { style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 6 } },
             h("div", { style: { flex: 1, minWidth: 0 } }, h(mn, null, "PreRoster (" + people.length + ")")),
+            h(tt, { variant: "outline", onClick: function () { prPdf(year, people, rowsBy); } }, "PDF"),
             adding ? null : h(tt, { onClick: function () { setAdding(true); } }, "+ Add Exhibitor")),
           note("Planning list for " + year + ". Exhibitors from the Roster show up here on their own. Nothing here changes the Roster or any other tab."),
           h("div", { style: { fontSize: 13, color: SOFT, marginTop: 6 } }, (totM + totF) + " sheep planned · " + totM + " wether" + (totM === 1 ? "" : "s") + " · " + totF + " ewe" + (totF === 1 ? "" : "s")),
@@ -139,10 +181,11 @@
                   : h("div", { style: { fontWeight: 700, fontSize: 16, color: INK, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, e.name),
                 e.sub ? h("div", { style: { fontSize: 12, color: SOFT } }, e.sub) : null),
               h(Dots, { items: menu })),
-            h("div", { style: { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginTop: 10 } },
+            h("div", { style: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 10 } },
               field("Number of Males", h(Re, { type: "number", inputMode: "numeric", min: 0, value: m || "", placeholder: "0", onChange: function (ev) { setCount(e.id, "Wether", int(ev.target.value)); } })),
               field("Number of Females", h(Re, { type: "number", inputMode: "numeric", min: 0, value: f || "", placeholder: "0", onChange: function (ev) { setCount(e.id, "Ewe", int(ev.target.value)); } })),
-              field("Number of Sheep", h("div", { style: { padding: "6px 10px", border: "1px solid #EFEAE0", borderRadius: 10, background: CREAM, fontWeight: 700, color: INK, fontSize: 14 } }, String(lam.length)))),
+              field("Number of Sheep", h("div", { style: { padding: "6px 10px", border: "1px solid #EFEAE0", borderRadius: 10, background: CREAM, fontWeight: 700, color: INK, fontSize: 14 } }, String(lam.length))),
+              field("Total Budget", h(Re, { inputMode: "decimal", value: r.budget || "", placeholder: "$", onChange: function (ev) { setBudget(e.id, ev.target.value); } }))),
             lam.length ? h("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 10, marginTop: 12 } },
               lam.map(function (l, i) { return h(LambCard, { key: "prl-" + l.id, lamb: l, name: names[i], set: function (patch) { setLamb(e.id, l.id, patch); } }); })) : null);
         }));
