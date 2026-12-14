@@ -112,7 +112,9 @@
     ".gt-farm img{width:44px;height:44px;object-fit:contain;border-radius:8px;flex-shrink:0}.gt-farm b{flex:1;min-width:0;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
     "#gsc-tcset{background:#fff;border:1px solid " + LINE + ";border-radius:14px;padding:14px;margin:0 0 16px;color:" + INK + "}",
     "#gsc-tcset h3{font-size:16px;font-weight:700;margin:0 0 4px}#gsc-tcset p{font-size:12.5px;color:" + SOFT + ";margin:0 0 8px}",
-    "#gsc-tcset label{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #F1EBDD;font-size:14px;cursor:pointer}#gsc-tcset label:first-of-type{border-top:0}",
+    "#gsc-tcset .tcr{display:flex;align-items:center;gap:6px;border-top:1px solid #F1EBDD;padding:4px 0}#gsc-tcset .tcr:first-of-type{border-top:0}",
+    "#gsc-tcset label{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:14px;cursor:pointer;flex:1;min-width:0}#gsc-tcset label span{min-width:0;overflow-wrap:anywhere}",
+    "#gsc-tcset .tcr button{flex-shrink:0;width:34px;height:34px;border:1px solid " + GOLD + ";border-radius:10px;background:#fff;color:" + GOLDD + ";font-weight:700;font-size:15px;cursor:pointer}#gsc-tcset .tcr button:disabled{opacity:.35;cursor:default}",
     "#gsc-tcset input{width:20px;height:20px;accent-color:" + GOLD + ";margin:0}",
     ".gsc-ovr{margin-top:6px;border:1px solid #DDD8CC;background:#fff;color:#555;border-radius:999px;padding:4px 12px;font:600 12.5px inherit;font-family:inherit;cursor:pointer}",
     ".gsc-ovr.on{background:" + INK + ";color:" + GOLD2 + ";border-color:" + GOLD + "}",
@@ -253,10 +255,29 @@
   // ---------- Today snapshot switches ----------
   var TC_K = "sheepwrld:todaycards";
   var TC = {
-    sl: [["due", "Weigh-ins due"], ["next", "Next show"], ["adg", "Group ADG"], ["recent", "Recent activity (last 30 days)"], ["weekly", "Weekly Report"]],
-    herd: [["due", "Ewes due to lamb"], ["births", "Recent births (last 30 days)"], ["recentwins", "Recent wins (last 30 days)"], ["bestwins", "Best wins (Grand, Reserve, Top 5 Overall)"]]
+    sl: [["next", "Next show"], ["due", "Weigh-ins due"], ["adg", "Group ADG"], ["offpace", "Lambs off pace for target weight"], ["shows3", "Upcoming shows (next 3)"], ["gainers", "Top 3 gainers this week"], ["lost", "Lambs that lost weight"], ["recent", "Recent activity (last 30 days)"], ["weekly", "Weekly Report"]],
+    herd: [["due", "Ewes due to lamb"], ["births", "Recent births (last 30 days)"], ["tally", "Lambing tally this year (born, alive, M/F)"], ["sold", "Lambs sold this year + total $"], ["unsold", "Unsold lambs born this year"], ["open", "Ewes open / not bred this season"], ["recentwins", "Recent wins (last 30 days)"], ["bestwins", "Best wins (Grand, Reserve, Top 5 Overall)"]]
   };
   function tcOn(part, k) { var c = lsGet(TC_K) || {}; return !(c[part] && c[part][k] === false); }
+  // v149: order picked in Settings (↑↓); anything new goes at the end
+  function tcOrder(part) {
+    var c = lsGet(TC_K) || {}, o = ((c.order || {})[part] || []).slice(), all = TC[part].map(function (x) { return x[0]; });
+    o = o.filter(function (k) { return all.indexOf(k) >= 0; });
+    all.forEach(function (k) { if (o.indexOf(k) < 0) o.push(k); });
+    return o;
+  }
+  function tcMove(part, k, dir) {
+    var o = tcOrder(part), i = o.indexOf(k), j = i + dir; if (i < 0 || j < 0 || j >= o.length) return;
+    var t = o[i]; o[i] = o[j]; o[j] = t;
+    var c = lsGet(TC_K) || {}; c.order = c.order || {}; c.order[part] = o; lsSet(TC_K, c);
+  }
+  // lay out cards in order; tiles that sit next to each other share a 2-across row
+  function layout(items) {
+    var h = "", run = [];
+    var flush = function () { if (!run.length) return; h += '<div class="gt-tiles">' + run.join("") + "</div>"; run = []; };
+    items.forEach(function (it) { if (!it) return; if (it.tile) run.push(it.html); else { flush(); h += it.html; } });
+    flush(); return h;
+  }
   window.gscTodayOn = tcOn;
 
   // ---------- data for snapshots ----------
@@ -282,7 +303,7 @@
   }
   function lambName(L, id) { var l = (L || []).filter(function (x) { return x.id === id; })[0]; return l ? (l.tag || l.name || "Lamb") + (l.dam ? " · out of " + l.dam : "") : "Lamb"; }
   function herdSnaps() {
-    var H = herd(), now = t0(), out = {};
+    var H = herd(), now = t0(), out = {}, yr = new Date().getFullYear();
     out.due = (H.breeding || []).filter(function (b) { var t = dnum(b.expectedLambing); return t != null && !b.actualLambing && t >= now - 7 * DAY && t <= now + 45 * DAY; })
       .sort(function (a, b) { return dnum(a.expectedLambing) - dnum(b.expectedLambing); });
     out.births = (H.lambing || []).filter(function (l) { var t = dnum(l.dob); return t != null && t <= now + DAY && t >= now - 30 * DAY; });
@@ -290,30 +311,95 @@
     out.recentwins = res.filter(function (r) { var t = dnum(r._d); return r.placing && t != null && t <= now + DAY && t >= now - 30 * DAY; }).sort(function (a, b) { return dnum(b._d) - dnum(a._d); });
     out.bestwins = res.filter(function (r) { return rankOf(r.placing) > 0; }).sort(function (a, b) { return rankOf(a.placing) - rankOf(b.placing) || (dnum(b._d) || 0) - (dnum(a._d) || 0); }).slice(0, 5);
     out.L = H.lambing || [];
+    // this lambing year = lambs born this calendar year
+    var yearOf = function (s) { var t = dnum(s); return t == null ? null : new Date(t).getFullYear(); };
+    var lambed = (H.breeding || []).filter(function (b) { return yearOf(b.actualLambing) === yr; });
+    var sum = function (k) { return lambed.reduce(function (a, b) { return a + (num(b[k]) || 0); }, 0); };
+    out.tally = { ewes: lambed.length, born: sum("carriedToTerm"), alive: sum("bornAlive"), m: sum("males"), f: sum("females") };
+    var mine = out.L.filter(function (l) { return yearOf(l.dob) === yr; });
+    var isSold = function (l) { return !!(String(l.soldTo || "").trim() || num(l.price)); };
+    out.sold = mine.filter(isSold); out.soldTotal = out.sold.reduce(function (a, l) { return a + (num(l.price) || 0); }, 0);
+    out.unsold = mine.filter(function (l) { return !isSold(l); });
+    var bred = {}; (H.breeding || []).forEach(function (b) { var t = dnum(b.breedingDate); if (t != null && t >= now - 300 * DAY) [b.ewe, b.eweTag].forEach(function (k) { k = String(k || "").trim().toLowerCase(); if (k) bred[k] = 1; }); });
+    var isBred = function (s) { return [s.name, s.rEar, s.lEar].some(function (k) { k = String(k || "").trim().toLowerCase(); return k && bred[k]; }); };
+    out.open = (H.herdSheep || []).filter(function (s) { return /^ewe/i.test(s.sex || "Ewe") && s.active !== false && !isBred(s); });
     return out;
   }
-  function herdHTML(withHead) {
-    var s = herdSnaps(), h = "";
-    if (withHead) h += '<div class="gt-sec">Herd</div>';
-    var any = false;
-    if (tcOn("herd", "due") || tcOn("herd", "births")) {
-      h += '<div class="gt-tiles">'; any = true;
-      if (tcOn("herd", "due")) { var nm = s.due.slice(0, 3).map(function (b) { return b.ewe || b.eweTag; }).join(", ") + (s.due.length > 3 ? " +" + (s.due.length - 3) : ""); h += '<button type="button" class="gt-tile" data-hgo="lambing"><div class="k">Ewes due to lamb</div><div class="v">' + s.due.length + '</div><div class="s">' + (s.due.length ? esc(nm) + (s.due[0] ? " · first " + fmtD(s.due[0].expectedLambing) : "") : "None in the next 45 days") + "</div></button>"; }
-      if (tcOn("herd", "births")) { var m = s.births.filter(function (l) { return /^(male|ram|wether)/i.test(l.sex || ""); }).length, f = s.births.length - m; h += '<button type="button" class="gt-tile" data-hgo="lambing"><div class="k">Born last 30 days</div><div class="v">' + s.births.length + '</div><div class="s">' + (s.births.length ? m + " male · " + f + " female" : "No new lambs") + "</div></button>"; }
-      h += "</div>";
-    }
+  var isMale = function (l) { return /^(male|ram|wether|buck)/i.test(l.sex || ""); };
+  function herdCards() {
+    var s = herdSnaps(), names = function (arr, f, n) { n = n || 3; return arr.slice(0, n).map(f).join(", ") + (arr.length > n ? " +" + (arr.length - n) : ""); };
+    var tile = function (go, k, v, sub) { return { tile: true, html: '<button type="button" class="gt-tile" data-hgo="' + go + '"><div class="k">' + k + '</div><div class="v">' + v + '</div><div class="s">' + sub + "</div></button>" }; };
     var list = function (title, arr, empty) {
-      h += '<div class="gt-h">' + title + "</div>"; any = true;
-      if (!arr.length) { h += '<div class="gt-empty">' + empty + "</div>"; return; }
+      var h = '<div class="gt-h">' + title + "</div>";
+      if (!arr.length) return { html: h + '<div class="gt-empty">' + empty + "</div>" };
       arr.forEach(function (r) { h += '<div class="gt-li" data-hgo="results"><div class="t"><b>' + esc(r.placing) + " · " + esc(lambName(s.L, r.lambId)) + "</b><small>" + esc(r.showName || "Show") + (r.showedAs ? " · " + esc(r.showedAs) : "") + '</small></div><div class="r">' + (r._d ? fmtD(r._d) : "") + "</div></div>"; });
+      return { html: h };
     };
-    if (tcOn("herd", "recentwins")) list("Recent wins", s.recentwins.slice(0, 5), "No results in the last 30 days.");
-    if (tcOn("herd", "bestwins")) list("Best wins", s.bestwins, "No Grand, Reserve or Top 5 Overall yet. Tap Overall next to a placing to mark one.");
-    if (!any) h += '<div class="gt-empty">All Herd snapshots are turned off in Herd Settings.</div>';
-    return h;
+    var m = s.births.filter(isMale).length, um = s.unsold.filter(isMale).length, t = s.tally;
+    return {
+      due: tile("lambing", "Ewes due to lamb", s.due.length, s.due.length ? esc(names(s.due, function (b) { return b.ewe || b.eweTag; })) + " · first " + fmtD(s.due[0].expectedLambing) : "None in the next 45 days"),
+      births: tile("lambing", "Born last 30 days", s.births.length, s.births.length ? m + " male · " + (s.births.length - m) + " female" : "No new lambs"),
+      tally: tile("breeding", "Lambing " + new Date().getFullYear(), t.born, t.ewes ? t.alive + " alive · " + t.m + " M · " + t.f + " F · " + t.ewes + (t.ewes === 1 ? " ewe" : " ewes") : "No ewes lambed yet"),
+      sold: tile("lambroster", "Sold this year", s.sold.length, s.sold.length ? "$" + Math.round(s.soldTotal).toLocaleString() + " total" : "None sold yet"),
+      unsold: tile("lambroster", "Unsold lambs", s.unsold.length, s.unsold.length ? um + " male · " + (s.unsold.length - um) + " female" : "All sold"),
+      open: tile("roster", "Ewes open", s.open.length, s.open.length ? esc(names(s.open, function (e) { return e.name || e.rEar || e.lEar; })) : "Every ewe has a breeding"),
+      recentwins: list("Recent wins", s.recentwins.slice(0, 5), "No results in the last 30 days."),
+      bestwins: list("Best wins", s.bestwins, "No Grand, Reserve or Top 5 Overall yet. Tap Overall next to a placing to mark one.")
+    };
   }
+  function herdHTML(withHead) {
+    var C = herdCards(), items = tcOrder("herd").filter(function (k) { return tcOn("herd", k); }).map(function (k) { return C[k]; });
+    var h = withHead ? '<div class="gt-sec">Herd</div>' : "";
+    return h + (items.length ? layout(items) : '<div class="gt-empty">All Herd snapshots are turned off in Herd Settings.</div>');
+  }
+  // ---------- new Show Lambs snapshots ----------
+  function slExtraCards(y, d) {
+    var n = N(), lambs = n.barnSheep(d), now = t0(), out = {};
+    var link = function (go, title, rows, empty) {
+      var h = '<div class="gt-h">' + title + "</div>";
+      if (!rows.length) return { html: h + '<div class="gt-empty">' + empty + "</div>" };
+      rows.forEach(function (r) { h += '<div class="gt-li" data-sgo="' + go + '"><div class="t"><b>' + esc(r[0]) + "</b><small>" + esc(r[1]) + '</small></div><div class="r">' + esc(r[2] || "") + "</div></div>"; });
+      return { html: h };
+    };
+    // off pace: still gaining slower than needed to make target by the target date
+    var off = [];
+    lambs.forEach(function (s) {
+      var w = n.wts(d, s.id), lw = w[w.length - 1], pw = w[w.length - 2], tw = num(s.targetWeight), td = dnum(s.targetDate);
+      if (!lw || tw == null || td == null) return;
+      var days = Math.round((td - lw.t) / DAY), togo = tw - lw.w; if (days <= 0 || togo <= 0) return;
+      var need = togo / days, rec = pw && lw.t > pw.t ? (lw.w - pw.w) / ((lw.t - pw.t) / DAY) : null;
+      if (rec == null || rec < need) off.push([n.sheepName(s), "Needs " + need.toFixed(2) + " lb/day · gaining " + (rec == null ? "—" : rec.toFixed(2)), togo.toFixed(1) + " lb to go"]);
+    });
+    out.offpace = link("weights", "Off pace for target weight", off, "Every lamb with a target is on pace.");
+    // next 3 shows
+    var sh = (d.shows || []).filter(function (x) { var t = dnum(x.date); return t != null && t >= now; }).sort(function (a, b) { return dnum(a.date) - dnum(b.date); }).slice(0, 3);
+    out.shows3 = link("calendar", "Upcoming shows", sh.map(function (x) { var dd = Math.round((dnum(x.date) - now) / DAY); return [x.name || "Show", fmtD(x.date) + (x.city ? " · " + x.city : ""), dd === 0 ? "today" : dd + (dd === 1 ? " day" : " days")]; }), "Nothing on the calendar.");
+    // this week's gain (Sun–Sat) against the weight before the week
+    var dt = new Date(now); var ws = now - dt.getDay() * DAY, gains = [], lost = [];
+    lambs.forEach(function (s) {
+      var w = n.wts(d, s.id), inW = w.filter(function (p) { return p.t >= ws - DAY / 2; }), before = w.filter(function (p) { return p.t < ws - DAY / 2; });
+      if (inW.length && before.length) { var g = inW[inW.length - 1].w - before[before.length - 1].w; gains.push([s, g, inW[inW.length - 1].w]); }
+      var lw = w[w.length - 1], pw = w[w.length - 2];
+      if (lw && pw && lw.w < pw.w && now - lw.t <= 14 * DAY) lost.push([n.sheepName(s), "Down " + (pw.w - lw.w).toFixed(1) + " lb since " + fmtD(pw.date), lw.w + " lb"]);
+    });
+    gains.sort(function (a, b) { return b[1] - a[1]; });
+    out.gainers = link("weights", "Top gainers this week", gains.filter(function (g) { return g[1] > 0; }).slice(0, 3).map(function (g) { return [n.sheepName(g[0]), "+" + g[1].toFixed(1) + " lb this week", g[2] + " lb"]; }), "No gains logged this week yet.");
+    out.lost = link("weights", "Lost weight", lost, "No lamb lost weight at its last weigh-in (last 14 days).");
+    return out;
+  }
+  // body of the bottom-bar Today (and Show Lambs Today): every part, in the order picked
+  var bodyMode = "all";
+  window.gscTodayBody = function (C, ctx) {
+    var X = slExtraCards(ctx.y, ctx.d), W = weeklyHTML();
+    var map = { next: C.next ? { html: C.next } : null, due: { tile: true, html: C.due }, adg: { tile: true, html: C.adg }, recent: { html: C.recent }, weekly: W ? { html: W } : null };
+    Object.keys(X).forEach(function (k) { map[k] = X[k]; });
+    var items = tcOrder("sl").filter(function (k) { return tcOn("sl", k); }).map(function (k) { return map[k]; });
+    var h = (bodyMode === "all" ? '<div class="gt-sec" style="border-top:0;margin-top:4px;padding-top:0">Show Lambs</div>' : "") + (items.length ? layout(items) : '<div class="gt-empty">All Show Lambs snapshots are turned off in Show Lambs Settings.</div>');
+    if (bodyMode === "all") h += herdHTML(true) + farmsHTML(false);
+    return h;
+  };
   function weeklyHTML() {
-    if (!tcOn("sl", "weekly") || !N()) return "";
+    if (!N()) return "";
     var n = N(), y = n.curYear(), d = n.yearData(y), now = new Date(); now.setHours(12, 0, 0, 0);
     var ws = new Date(now.getTime() - now.getDay() * DAY), we = new Date(ws.getTime() + 6 * DAY), iso = function (x) { return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
     var a = iso(ws), b = iso(we), lambs = n.barnSheep(d), weighed = 0, gains = [], flags = 0;
@@ -339,8 +425,6 @@
     return h;
   }
   // extra sections on the bottom-bar Today (navbar.js calls these)
-  window.gscTodayHead = function () { return '<div class="gt-sec" style="border-top:0;margin-top:4px;padding-top:0">Show Lambs</div>'; };
-  window.gscTodayExtra = function () { return weeklyHTML() + herdHTML(true) + farmsHTML(false); };
 
   // ---------- part panels ----------
   function setPT(p) {
@@ -360,8 +444,7 @@
   function slPanel() {
     // the bottom-bar Today's Show Lambs part, built by navbar.js, plus the Weekly Report card
     var n = N(); if (!n) return "";
-    var keepExtra = window.gscTodayExtra, keepHead = window.gscTodayHead;
-    window.gscTodayExtra = function () { return weeklyHTML(); }; window.gscTodayHead = null;
+    bodyMode = "sl";
     var tmp = document.getElementById("gsc-today"), had = !!tmp, h = "";
     try {
       // build into a scratch box so the real Today is untouched
@@ -370,7 +453,7 @@
       var body = document.querySelector(".gx-body"); body.parentNode.insertBefore(scratch, body);
       window.gscRenderToday && window.gscRenderToday();
       h = scratch.innerHTML; scratch.remove();
-    } finally { if (had) tmp.id = "gsc-today"; window.gscTodayExtra = keepExtra; window.gscTodayHead = keepHead; }
+    } finally { if (had) tmp.id = "gsc-today"; bodyMode = "all"; }
     return h.replace('<div class="gt-ttl">Today</div>', '<div class="gt-ttl">Show Lambs Today</div>');
   }
   function ptClick(e) {
@@ -418,13 +501,16 @@
     if (!part || isSM() || inBarToday() || virt[r]) { if (box) box.remove(); return; }
     if (!box) {
       box = mk("div", "gsc-tcset");
+      box.addEventListener("click", function (e) { var b = e.target.closest("button[data-mv]"); if (!b) return; e.preventDefault(); tcMove(b.getAttribute("data-p"), b.getAttribute("data-k"), +b.getAttribute("data-mv")); box.__h = ""; drawTcSet(); });
       box.addEventListener("change", function (e) { var i = e.target; if (!i || !i.hasAttribute("data-tc")) return; var p = i.getAttribute("data-p"), k = i.getAttribute("data-tc"), c = lsGet(TC_K) || {}; c[p] = c[p] || {}; if (i.checked) delete c[p][k]; else c[p][k] = false; lsSet(TC_K, c); box.__h = ""; drawTcSet(); });
     }
     // sits right after the Weigh-in Reminders card (which keeps its spot right under the tabs)
     var ws = document.getElementById("gsc-weighset"), prev = ws && ws.parentNode === te.parentNode ? ws : te;
     if (box.parentNode !== te.parentNode || box.previousSibling !== prev) te.parentNode.insertBefore(box, prev.nextSibling);
-    var h = "<h3>Today Snapshots</h3><p>Check what shows on " + (part === "sl" ? "Show Lambs" : "Herd") + " Today and on the Today button at the bottom.</p>" +
-      TC[part].map(function (x) { return '<label><input type="checkbox" data-p="' + part + '" data-tc="' + x[0] + '"' + (tcOn(part, x[0]) ? " checked" : "") + ">" + esc(x[1]) + "</label>"; }).join("");
+    var lab = {}; TC[part].forEach(function (x) { lab[x[0]] = x[1]; });
+    var ord = tcOrder(part);
+    var h = "<h3>Today Snapshots</h3><p>Check what shows on " + (part === "sl" ? "Show Lambs" : "Herd") + " Today and on the Today button at the bottom. Use ↑ ↓ to change the order.</p>" +
+      ord.map(function (k, i) { return '<div class="tcr"><label><input type="checkbox" data-p="' + part + '" data-tc="' + k + '"' + (tcOn(part, k) ? " checked" : "") + "><span>" + esc(lab[k]) + '</span></label><button type="button" data-p="' + part + '" data-k="' + k + '" data-mv="-1"' + (i === 0 ? " disabled" : "") + ' aria-label="Move up">↑</button><button type="button" data-p="' + part + '" data-k="' + k + '" data-mv="1"' + (i === ord.length - 1 ? " disabled" : "") + ' aria-label="Move down">↓</button></div>'; }).join("");
     if (box.__h !== h) { box.innerHTML = h; box.__h = h; }
   }
 
@@ -460,12 +546,14 @@
   function tick() { pend = false; try { draw(); drawTcSet(); drawOverall(); } catch (e) { if (window.console) console.warn("groups", e); } }
   function schedule() { if (pend) return; pend = true; requestAnimationFrame(tick); }
   // a real tab tapped anywhere (search result, Today tile, tour) closes the part panel
-  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".gx-tabs > button[data-tab], .gx-rootbar button[data-root], #gsc-nav button"); if (b) { virt[root()] = null; if (b.closest("#gsc-nav")) { virt = {}; } openMenu = false; schedule(); } }, true);
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".gx-tabs > button[data-tab], .gx-rootbar button[data-root], #gsc-nav button"); if (b) { virt[root()] = null; if (b.closest("#gsc-nav")) { virt = {}; setTimeout(schedule, 250); setTimeout(schedule, 600); } openMenu = false; schedule(); } }, true);
   function start() {
     tick();
     new MutationObserver(function (ms) {
       for (var i = 0; i < ms.length; i++) { var t = ms[i].target; if (t && t.closest && (t.closest("#gsc-gp") || t.closest("#gsc-pt") || t.closest("#gsc-tcset") || t.closest("#gsc-gpm"))) continue; schedule(); return; }
     }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
+    // leaving the bottom-bar Today only flips a class on <html>; redraw when it does
+    new MutationObserver(schedule).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     window.addEventListener("storage", schedule);
   }
   window.gscGroups = { groupsFor: groupsFor, draw: schedule, rankOf: rankOf, herdSnaps: herdSnaps };

@@ -228,27 +228,21 @@
     var due = dueList(y, d), nx = nextShow(y, d), g = [];
     barnSheep(d).forEach(function (s) { var a = adg(wts(d, s.id)); if (a != null) g.push(a); });
     var ga = g.length ? g.reduce(function (a, b) { return a + b; }, 0) / g.length : null;
-    var tc = (window.gscTodayOn || function () { return true; });
-    var h = '<div class="gt-day">' + DOW[now.getDay()] + ", " + MON[now.getMonth()] + " " + now.getDate() + " · " + esc(y) + '</div><div class="gt-ttl">Today</div>';
-    h += window.gscTodayHead ? window.gscTodayHead("sl") : "";
-    if (!tc("sl", "next")) {} else if (nx) {
+    // v149: each snapshot is built on its own; groups.js puts them in the order picked in Settings
+    var C = {};
+    if (nx) {
       var dd = Math.round((dnum(nx.date) - t0) / DAY), n = lambsGoing(y, nx);
-      h += '<button type="button" class="gt-show" data-go="show"><div class="d"><b>' + (dd === 0 ? "0" : dd) + "</b><small>" + (dd === 0 ? "today" : dd === 1 ? "day" : "days") + '</small></div><div class="k">Next show</div><div class="n">' + esc(nx.name || "Show") + '</div><div class="s">' + fmtD(nx.date) + (n ? " · " + n + (n === 1 ? " lamb" : " lambs") + " entered" : "") + "</div></button>";
-    } else {
-      h += '<button type="button" class="gt-show" data-go="show"><div class="k">Next show</div><div class="n">Nothing on the calendar</div><div class="s">Tap to open Show Calendar</div></button>';
-    }
+      C.next = '<button type="button" class="gt-show" data-go="show"><div class="d"><b>' + (dd === 0 ? "0" : dd) + "</b><small>" + (dd === 0 ? "today" : dd === 1 ? "day" : "days") + '</small></div><div class="k">Next show</div><div class="n">' + esc(nx.name || "Show") + '</div><div class="s">' + fmtD(nx.date) + (n ? " · " + n + (n === 1 ? " lamb" : " lambs") + " entered" : "") + "</div></button>";
+    } else C.next = '<button type="button" class="gt-show" data-go="show"><div class="k">Next show</div><div class="n">Nothing on the calendar</div><div class="s">Tap to open Show Calendar</div></button>';
     var names = due.slice(0, 3).map(function (x) { return sheepName(x.s); }).join(", ") + (due.length > 3 ? " +" + (due.length - 3) : "");
-    h += '<div class="gt-tiles">';
-    if (tc("sl", "due")) h += '<button type="button" class="gt-tile" data-go="due"><div class="k">Weigh-ins due</div><div class="v">' + due.length + '</div><div class="s">' + (due.length ? esc(names) : "All weighed") + "</div></button>";
-    if (tc("sl", "adg")) h += '<button type="button" class="gt-tile" data-go="adg"><div class="k">Group ADG</div><div class="v">' + (ga == null ? "—" : ga.toFixed(2)) + '</div><div class="s">' + (ga == null ? "Needs 2 weigh-ins" : "lb/day · all show lambs") + "</div></button>";
-    h += "</div>";
+    C.due = '<button type="button" class="gt-tile" data-go="due"><div class="k">Weigh-ins due</div><div class="v">' + due.length + '</div><div class="s">' + (due.length ? esc(names) : "All weighed") + "</div></button>";
+    C.adg = '<button type="button" class="gt-tile" data-go="adg"><div class="k">Group ADG</div><div class="v">' + (ga == null ? "—" : ga.toFixed(2)) + '</div><div class="s">' + (ga == null ? "Needs 2 weigh-ins" : "lb/day · all show lambs") + "</div></button>";
     var acts = recent(y, d);
-    if (tc("sl", "recent")) {
-      h += '<div class="gt-h">Recent activity</div>';
-      if (!acts.length) h += '<div class="gt-empty">No weights or results in the last 30 days.</div>';
-      acts.forEach(function (a, i) { h += '<div class="gt-li" data-act="' + i + '"><div class="t"><b>' + esc(a.title) + "</b><small>" + esc(a.sub) + '</small></div><div class="r">' + fmtD(a.date) + "</div></div>"; });
-    }
-    if (window.gscTodayExtra) h += window.gscTodayExtra();
+    C.recent = '<div class="gt-h">Recent activity</div>' + (acts.length ? "" : '<div class="gt-empty">No weights or results in the last 30 days.</div>');
+    acts.forEach(function (a, i) { C.recent += '<div class="gt-li" data-act="' + i + '"><div class="t"><b>' + esc(a.title) + "</b><small>" + esc(a.sub) + '</small></div><div class="r">' + fmtD(a.date) + "</div></div>"; });
+    var h = '<div class="gt-day">' + DOW[now.getDay()] + ", " + MON[now.getMonth()] + " " + now.getDate() + " · " + esc(y) + '</div><div class="gt-ttl">Today</div>';
+    if (window.gscTodayBody) h += window.gscTodayBody(C, { y: y, d: d });
+    else h += C.next + '<div class="gt-tiles">' + C.due + C.adg + "</div>" + C.recent;
     box.__acts = acts; box.__due = due;
     if (box.__html !== h) { box.innerHTML = h; box.__html = h; }
   }
