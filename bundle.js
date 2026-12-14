@@ -338,6 +338,26 @@ function gxTagNameCol(cols){var ti=-1,ni=-1;cols.forEach(function(c,i){if(c[0]==
     a&&b?gxE("span",{style:{display:"block",fontSize:8,fontWeight:500,lineHeight:1.2,color:"#8A8270",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}},b):null)};
   var out=cols.slice();out[f]=[A[0],A[1]+" / "+B[1],A[2]+B[2],get];out.splice(s,1);return out}
 /* ---- v105: Lamb Roster cards follow Settings → Fields on Each Tab → Lamb Roster (on/off, order, labels) ---- */
+/* ---- v153: Herd Lamb Roster year = tiles + one short row per lamb (like the ewe page). Tap a row for the lamb's page (Edit is on it). ---- */
+function gxLRSold(r){return!!(String(r.soldTo||"").trim()||String(r.finalPrice||r.price||"").trim())}
+function gxLRList(list,d,setEdit,del,yr){
+  var ewes=list.filter(function(r){return/^ewe|female/i.test(r.sex||"")}).length,rams=list.length-ewes,sold=list.filter(gxLRSold).length;
+  var tile=function(k,v,s){return gxE("div",{key:k,style:{background:"#fff",border:"1.5px solid #D9C089",borderRadius:16,padding:"10px 12px",minWidth:0}},
+    gxE("div",{style:{fontSize:10.5,letterSpacing:".12em",textTransform:"uppercase",color:"#8A6D27",fontWeight:700}},k),
+    gxE("div",{style:{fontSize:22,fontWeight:800,color:"#1B1B1B",marginTop:2}},v),
+    gxE("div",{style:{fontSize:12,color:"#6B6457"}},s))};
+  var nf=window.gscLambNameFirst&&window.gscLambNameFirst();
+  return gxE("div",null,
+    gxE("div",{style:{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:8,marginBottom:14}},
+      tile("Lambs",list.length,yr+" roster"),tile("Ewes · Rams",ewes+" · "+rams,"ewe · ram lambs"),tile("Sold · Unsold",sold+" · "+(list.length-sold),sold?"sold so far":"none sold yet")),
+    gxE("div",{style:{fontSize:11,letterSpacing:".14em",textTransform:"uppercase",color:"#B8963F",fontWeight:800,margin:"0 2px 8px"}},"Lambs · tap one to open"),
+    gxE("div",{style:{background:"#fff",border:"1.5px solid #D9C089",borderRadius:16,padding:"0 14px"}},
+      list.map(function(r,i){var t=String(r.farmTag||"").trim(),n=String(r.nickname||r.name||"").trim(),a=nf?(n||t):(t||n),b=nf?(n?t:""):(t?n:"");
+        var sire=String(r.sire||"").replace(/\s*\(.*\)\s*$/,"").trim(),right=[r.breed,sire?"by "+sire:""].filter(Boolean).join(" · ");
+        return gxE("div",{key:r.id,role:"button",tabIndex:0,style:{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,padding:"12px 0",borderTop:i?"1px solid #EFE7D6":"none",cursor:"pointer",minWidth:0}},
+          gxE("div",{style:{minWidth:0,fontWeight:700,fontSize:14.5,color:"#1B1B1B",overflowWrap:"anywhere"}},(a||"No tag or name")+(b?" ":""),b?gxE("span",{style:{fontWeight:500,color:"#8A8270",fontSize:13}},b+" "):null,r.sex?gxE("span",{style:{fontWeight:700}},"· "+r.sex):null),
+          gxE("div",{style:{fontSize:13,color:"#6B6457",textAlign:"right",flexShrink:1,minWidth:0,overflowWrap:"anywhere"}},right||"—"),
+          gxE("span",{style:{display:"none"}},gxBtn("Edit",function(){setEdit(r)}),gxBtn("✕",function(){del(r)},{danger:!0,title:"Delete"})))})))}
 function gxLRCard(r,d,ew,rbab,p,setEdit,del){var lay=[];try{lay=window.gscFL.layout("hd.lambroster")}catch(e){}
   var damTxt=r.dam&&(r.dam+(ew&&ew.name&&gxNorm(ew.name)!==gxNorm(r.dam)?" ("+ew.name+")":""));
   var mk={scrapieTag:function(l){return r.scrapieTag?ofKV(l,r.scrapieTag):null},sibs:function(){return ofSibBadges(ofSibs(rbab,ofRosterUid(d,r)),p.goEwe)},sex:function(l){return ofKV(l,r.sex)},breed:function(l){return ofKV(l,r.breed)},
@@ -1298,7 +1318,7 @@ function GxOfRoster(p){var d=p.data,ys=ge.useState(function(){var v=gxS.vals["gx
   var list=(d.roster||[]).filter(function(r){return r.year===yr&&ofMatch(d,r.breed,r.dam)}).sort(function(a,b){return ofCmp(a.farmTag,b.farmTag)}),rbab=ofBabies(d);
   return gxE(Gn,null,ofBack("All years",function(){setYr(null)}),
     gxE("div",{className:"flex items-center justify-between mb-4 gap-2 flex-wrap"},ofBig(yr+" Roster"),gxE("div",{className:"flex gap-2 flex-wrap"},gxBtn("Rename",function(){renYear(yr)}),gxBtn("Delete",function(){delYear(yr)},{danger:!0}),gxE(tt,{variant:"outline",onClick:function(){setImpR(!0)}},"Import PDF / Photos"),gxE(tt,{onClick:function(){setEdit({year:yr,showmen:[]})}},"+ Add Lamb"))),
-    list.length===0?ofEmpty("No lambs in "+yr+" yet."):gxE("div",{className:"grid grid-cols-1 md:grid-cols-2 gap-2"},list.map(function(r){var ew=ofEweFor(d,r.dam);
+    list.length===0?ofEmpty("No lambs in "+yr+" yet."):d.__herd?gxLRList(list,d,setEdit,del,yr):gxE("div",{className:"grid grid-cols-1 md:grid-cols-2 gap-2"},list.map(function(r){var ew=ofEweFor(d,r.dam);
       if(d.__herd&&window.gscFL)return gxLRCard(r,d,ew,rbab,p,setEdit,del);return ofCard(r.id,[gxE("div",{key:"h",className:"flex items-start justify-between gap-2"},gxE("div",null,ofBig((r.farmTag?"Tag "+r.farmTag:"No farm tag")+(r.nickname?" “"+r.nickname+"”":"")),r.scrapieTag?gxE("div",{className:"text-[11px] text-neutral-500"},"Scrapie "+r.scrapieTag):null),gxE("div",{className:"flex gap-1"},gxBtn("Copy",function(){gxClipCopy(r,d.__herd?"Lamb Roster":"Other Farms")}),gxBtn("Edit",function(){setEdit(r)}),gxBtn("✕",function(){del(r)},{danger:!0,title:"Delete"}))),ofSibBadges(ofSibs(rbab,ofRosterUid(d,r)),p.goEwe),
         gxE("div",{key:"b",className:"mt-1 space-y-0.5"},ofKV("Sex",r.sex),ofKV("Breed",r.breed),ofKV("Sire",r.sire&&gxSireLink(r.sire)),ofKV("Dam",r.dam&&(r.dam+(ew&&ew.name&&gxNorm(ew.name)!==gxNorm(r.dam)?" ("+ew.name+")":""))),ofKV("Winnings",r.winnings),ofKV("Sold To",r.soldTo),ofKV("My Notes",r.myNotes),r.notes?gxE("div",{className:"text-xs mt-1",style:{color:"#555",whiteSpace:"pre-wrap"}},r.notes):null,ofChips(r.showmen))])})),form,impR&&gxE(GxOfImport,{mode:"roster",year:yr,data:d,save:p.save,onClose:function(){setImpR(!1)}}))}
 

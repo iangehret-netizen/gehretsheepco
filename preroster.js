@@ -118,6 +118,7 @@
       var ns = useState(""), newName = ns[0], setNewName = ns[1];
       var ad = useState(false), adding = ad[0], setAdding = ad[1];
       var ed = useState(null), editing = ed[0], setEditing = ed[1];
+      var sv = useState(null), sel = sv[0], setSel = sv[1];   // v153: list of exhibitors; tap one to open their card
 
       function save(fn) {
         var a = clone(K.gxGet(K.GXK.preroster || KEY, null) || lsGet(KEY) || {});
@@ -156,20 +157,39 @@
       var totM = 0, totF = 0;
       people.forEach(function (e) { var r = rowsBy[e.id] || {}; (r.lambs || []).forEach(function (l) { if (l.sex === "Ewe") totF++; else totM++; }); });
 
+      var helpN = people.filter(function (e) { return ((rowsBy[e.id] || {}).lambs || []).some(function (l) { return l.help === true; }); }).length;
+      var selP = sel ? people.filter(function (e) { return e.id === sel; })[0] : null;
+      var TILE = { background: "#fff", border: "1.5px solid #D9C089", borderRadius: 16, padding: "10px 12px", minWidth: 0 };
+      var tile = function (k, v, s) { return h("div", { key: k, style: TILE }, h("div", { style: { fontSize: 10.5, letterSpacing: ".12em", textTransform: "uppercase", color: "#8A6D27", fontWeight: 700 } }, k), h("div", { style: { fontSize: 22, fontWeight: 800, color: INK, marginTop: 2 } }, v), h("div", { style: { fontSize: 12, color: SOFT } }, s)); };
+      var listView = h("div", null,
+        h("div", { style: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10, marginBottom: 14 } },
+          tile("Sheep planned", totM + totF, totM + " wether" + (totM === 1 ? "" : "s") + " · " + totF + " ewe" + (totF === 1 ? "" : "s")),
+          tile("Exhibitors", people.length, helpN ? helpN + " need" + (helpN === 1 ? "s" : "") + " help finding" : "none need help finding")),
+        h("div", { style: { fontSize: 11, letterSpacing: ".14em", textTransform: "uppercase", color: GOLD, fontWeight: 800, margin: "0 2px 8px" } }, "Exhibitors · tap one to open"),
+        h("div", { style: { background: "#fff", border: "1.5px solid #D9C089", borderRadius: 16, padding: "0 14px" } },
+          people.map(function (e, i) {
+            var r = rowsBy[e.id] || {}, lam = r.lambs || [], m = lam.filter(function (l) { return l.sex !== "Ewe"; }).length, f = lam.length - m;
+            var help = lam.some(function (l) { return l.help === true; }), bud = String(r.budget || "").trim();
+            return h("div", { key: "pl-" + e.id, role: "button", tabIndex: 0, onClick: function () { setSel(e.id); try { window.scrollTo(0, 0); } catch (x) {} }, style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "12px 0", borderTop: i ? "1px solid #EFE7D6" : "none", cursor: "pointer" } },
+              h("div", { style: { minWidth: 0 } }, h("div", { style: { fontWeight: 700, fontSize: 15, color: INK, overflowWrap: "anywhere" } }, e.name, help ? h("span", { style: { marginLeft: 8, fontSize: 11, fontWeight: 700, color: "#8A6D27", border: "1px solid #D9C089", background: "#F6EEDB", borderRadius: 999, padding: "1px 8px", verticalAlign: "2px" } }, "Help") : null),
+                e.sub ? h("div", { style: { fontSize: 12, color: SOFT } }, e.sub) : null),
+              h("div", { style: { fontSize: 13, color: SOFT, textAlign: "right", whiteSpace: "nowrap", flexShrink: 0 } }, lam.length + " · " + m + "W " + f + "E" + (bud ? " · " + money(bud) : "") + "  ›"));
+          })));
       return h("div", { className: "space-y-6 pb-16" },
-        h(Gn, null,
+        selP ? h("button", { type: "button", onClick: function () { setSel(null); }, style: { background: "none", border: 0, color: GOLD, fontWeight: 700, fontSize: 14, padding: "2px 0", cursor: "pointer" } }, "← All exhibitors") : null,
+        selP ? null : h(Gn, null,
           h("div", { style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 6 } },
             h("div", { style: { flex: 1, minWidth: 0 } }, h(mn, null, "PreRoster (" + people.length + ")")),
             h(tt, { variant: "outline", onClick: function () { prPdf(year, people, rowsBy); } }, "PDF"),
             adding ? null : h(tt, { onClick: function () { setAdding(true); } }, "+ Add Exhibitor")),
           note("Planning list for " + year + ". Exhibitors from the Roster show up here on their own. Nothing here changes the Roster or any other tab."),
-          h("div", { style: { fontSize: 13, color: SOFT, marginTop: 6 } }, (totM + totF) + " sheep planned · " + totM + " wether" + (totM === 1 ? "" : "s") + " · " + totF + " ewe" + (totF === 1 ? "" : "s")),
           adding ? h("div", { style: { display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap", alignItems: "flex-end" } },
             field("Exhibitor name (PreRoster only)", h(Re, { autoFocus: true, value: newName, onChange: function (e) { setNewName(e.target.value); }, onKeyDown: function (e) { if (e.key === "Enter") addExtra(); } }), { flex: "1 1 200px" }),
             h(tt, { variant: "outline", onClick: function () { setAdding(false); setNewName(""); } }, "Cancel"),
             h(tt, { onClick: addExtra }, "Add")) : null),
         people.length ? null : h(Gn, null, h("div", { style: { color: SOFT, padding: "6px 0" } }, "No exhibitors yet. Add them on the Roster tab, or tap + Add Exhibitor for a PreRoster-only one.")),
-        people.map(function (e) {
+        !selP && people.length ? listView : null,
+        (selP ? [selP] : []).map(function (e) {
           var r = rowsBy[e.id] || {}, lam = r.lambs || [], names = lambNames(lam);
           var m = lam.filter(function (l) { return l.sex !== "Ewe"; }).length, f = lam.length - m;
           var menu = e.roster ? [["Clear counts & cards", function () { clearRow(e.id); }, 1]]
