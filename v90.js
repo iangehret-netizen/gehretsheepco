@@ -858,7 +858,7 @@
     if (!lambs.length) { w.appendChild(el("div", "font-size:13px;color:" + SOFT + ";", "No lambs recorded yet.")); return w; }
     var inHerd = {}; (herd || []).forEach(function (e) { if (e && e.fromLambId) inHerd[e.fromLambId] = 1; });
     var nameFirst = window.gscLambNameFirst && window.gscLambNameFirst();
-    var groups = {}; lambs.forEach(function (l) { var y = String(l.dob || "").slice(0, 4) || "No date"; (groups[y] = groups[y] || []).push(l); });
+    var groups = {}; lambs.forEach(function (l) { var y = (window.gxBornYear ? window.gxBornYear(l) : String(l.dob || "").slice(0, 4)) || "No date"; (groups[y] = groups[y] || []).push(l); });
     Object.keys(groups).sort().reverse().forEach(function (y) {
       var list = groups[y].slice().sort(function (a, b) { return String(a.dob || "").localeCompare(String(b.dob || "")) || String(a.tag || "").localeCompare(String(b.tag || ""), void 0, { numeric: true }); });
       var h = el("div", "display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid " + LINE + ";padding:8px 0 3px;margin-top:4px;");
