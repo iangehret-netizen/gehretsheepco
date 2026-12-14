@@ -714,10 +714,36 @@
     g += "</svg>";
     return el("div", "", g);
   }
+  // v146: same numbers as the in-tab card — tiles, Show Day Target, projection; view only
   function popWeights(s, d) {
-    var w = sortedW((d.weights || {})[s.id]), lw = w[w.length - 1], a = adgOf(w);
+    var w = sortedW((d.weights || {})[s.id]), lw = w[w.length - 1], fw = w[0], pw = w[w.length - 2];
+    var f2 = function (v, n) { return v == null || isNaN(v) ? "—" : (+v).toFixed(n == null ? 2 : n); };
+    var overall = null, recent = null;
+    if (fw && lw && fw !== lw) { var od = daysBetween(fw.date, lw.date); if (od > 0) overall = (num(lw.weight) - num(fw.weight)) / od; }
+    if (pw && lw) { var rd = daysBetween(pw.date, lw.date); if (rd > 0) recent = (num(lw.weight) - num(pw.weight)) / rd; }
     var body = [chartSvg(w, s)];
-    body.push(el("div", "margin:10px 0 4px;font-size:14px;", lw ? "<b>Last " + esc(lw.weight) + " lb</b> · " + esc(fmt(lw.date)) + (a != null ? " · ADG " + a.toFixed(2) : "") + (s.targetWeight && lw ? " · " + (num(s.targetWeight) - num(lw.weight) > 0 ? (num(s.targetWeight) - num(lw.weight)).toFixed(1) + " lb to target" : "at/over target") : "") : "No weigh-ins yet."));
+    var tile = function (k, v) { return '<div style="background:' + CREAM + ';border-radius:10px;padding:9px 10px;min-width:0"><div style="' + LBL + '">' + k + '</div><div style="font-weight:700;font-size:16px;margin-top:2px;overflow-wrap:anywhere">' + v + "</div></div>"; };
+    body.push(el("div", "display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px;",
+      tile("Current Weight", lw ? esc(lw.weight) + " lbs" : "—") + tile("Overall ADG", f2(overall) + " lb/day") + tile("ADG Since Last", f2(recent) + " lb/day")));
+    body.push(section("Show Day Target"));
+    var tw = num(s.targetWeight), td = s.targetDate, H = null;
+    if (lw && tw != null && td) { var dl = daysBetween(lw.date, td), tg = tw - num(lw.weight); H = { toGo: tg, days: dl, need: dl > 0 ? tg / dl : null }; }
+    body.push(facts([["Target Weight", tw != null ? tw + " lbs" : "Not set"], ["Target Show Date", td ? fmt(td) : "Not set"],
+      ["Lbs To Go", H ? (H.toGo < 0 ? f2(-H.toGo, 1) + " over" : H.toGo === 0 ? "At target" : f2(H.toGo, 1)) : "—"],
+      ["Lbs/Day Needed", H ? (H.days <= 0 ? "Show date passed" : H.toGo <= 0 ? "0.00" : f2(H.need)) : "—"]]));
+    var note = function (txt, bg, fg) { body.push(el("div", "font-size:12.5px;padding:7px 10px;margin-top:8px;border-radius:10px;background:" + bg + ";color:" + fg + ";", esc(txt))); };
+    if (lw && td) {
+      var w3 = w.slice(-3), a3 = null;
+      if (w3.length >= 2) { var d3 = daysBetween(w3[0].date, w3[w3.length - 1].date); if (d3 > 0) a3 = (num(w3[w3.length - 1].weight) - num(w3[0].weight)) / d3; }
+      if (a3 == null) a3 = overall;
+      var dleft = daysBetween(lw.date, td);
+      if (a3 != null && a3 <= 0) note("No projection — not gaining over the last 3 weigh-ins.", "#FBEAEA", "#8C4A4A");
+      else if (a3 != null && dleft > 0) note("Projected " + (Math.round((num(lw.weight) + a3 * dleft) * 10) / 10) + " lbs on " + fmt(td) + " at " + f2(a3) + " lb/day (average of the last 3 weigh-ins).", "#FBF6E9", "#7A6A3A");
+    }
+    if (H && H.days <= 0) note("Target show date has passed — set the next show date to track pace." + (H.toGo < 0 ? " Last weigh-in was " + f2(-H.toGo, 1) + " lbs over target." : ""), "#F3F1EC", "#6B6457");
+    else if (H && H.toGo <= 0) note(H.toGo === 0 ? "At target weight." : "Over target by " + f2(-H.toGo, 1) + " lbs.", "#FBF6E9", "#7A6A3A");
+    else if (H && recent != null) note(recent >= H.need ? "On track — current pace covers the " + f2(H.need) + " lb/day needed." : "Behind pace — need " + f2(H.need) + " lb/day, currently gaining " + f2(recent) + ".", recent >= H.need ? "#EAF3EA" : "#FBEAEA", recent >= H.need ? "#4A6C4A" : "#8C4A4A");
+    body.push(section("Weigh-ins"));
     var rows = w.slice().reverse().map(function (p, i, arr) { var prev = arr[i + 1]; var ch = prev ? num(p.weight) - num(prev.weight) : null; return [fmt(p.date), ch == null ? "" : (ch >= 0 ? "+" : "") + ch.toFixed(1) + " lb", p.weight + " lb"]; });
     if (rows.length) body.push(listRows(rows));
     return { title: s.name || "Unnamed", sub: "Weights" + (s.showman ? " · " + s.showman : ""), body: body, addLabel: "+ Weight" };

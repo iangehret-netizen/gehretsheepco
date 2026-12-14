@@ -1,0 +1,382 @@
+// groups.js — v146 group pills inside each part (spec: project doc claude/group-pills-spec.md)
+// The bottom bar stays. Inside Show Lambs, Herd and Other Farms, the long tab row becomes a short
+// row of group pills (Show Lambs: Today · Lambs · Data · Shows · More). Tap a group to go to the tab
+// you last used in it; tap the selected group again for a menu of its tabs. The real tab buttons
+// are only hidden, so every tab, field and screen works exactly as before.
+// Also: each part's Today (Show Lambs, Herd), the Farms list, Today snapshot switches in each
+// part's Settings, the Herd + Farms sections on the bottom-bar Today, and an "Overall" switch next
+// to every Placing box (3rd vs 3rd Overall).
+(function () {
+  "use strict";
+  if (window.__gscGroups) return; window.__gscGroups = true;
+  var INK = "#1B1B1B", GOLD = "#B8963F", GOLD2 = "#E4CC96", GOLDD = "#8A6D27", CREAM = "#FAF8F3", LINE = "#E6DECB", SOFT = "#6B6457";
+  var N = function () { return window.gscNav || null; };
+
+  var GROUPS = {
+    showbarn: [["today", "Today", ["__today", "weekly"]], ["lambs", "Lambs", ["roster", "preroster"]], ["data", "Data", ["weights", "feeds", "exercise", "health"]], ["shows", "Shows", ["calendar", "results"]], ["more", "More", ["years"]]],
+    herd: [["today", "Today", ["__today"]], ["lambs", "Lambs", ["lambroster", "hsales"]], ["ewes", "Ewes", ["roster", "breeding", "lambing", "results"]], ["bucks", "Bucks", ["bucks", "refsires"]], ["other", "Other", ["hhealth", "soldewes", "notebook", "activity", "hsettings"]]],
+    otherfarms: [["farms", "Farms", ["__farms"]], ["lambs", "Lambs", ["quick", "roster", "sales", "results"]], ["stock", "Stock", ["ewes", "bucks"]], ["more", "More", ["notes", "settings"]]]
+  };
+  var VIRT = { __today: "Today", __farms: "Farms" };
+
+  // ---------- small helpers ----------
+  function mk(tag, id, html) { var e = document.createElement(tag); if (id) e.id = id; if (html != null) e.innerHTML = html; return e; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function lsGet(k) { try { var v = localStorage.getItem("gsc:" + k); return v == null ? null : JSON.parse(v); } catch (e) { return null; } }
+  function lsSet(k, v) { var s = JSON.stringify(v); try { if (window.storage && window.storage.set) window.storage.set(k, s); else localStorage.setItem("gsc:" + k, s); } catch (e) { try { localStorage.setItem("gsc:" + k, s); } catch (e2) {} } }
+  function root() { var n = N(); return n ? n.activeRoot() : "showbarn"; }
+  function inBarToday() { return document.documentElement.classList.contains("gsc-today"); }
+  function isSM() { return !!window.__gscShowman; }
+  function tabsEl() {
+    var body = document.querySelector(".gx-body"); if (!body) return null;
+    var t = body.querySelectorAll(".gx-tabs"); return t.length ? t[0] : null;
+  }
+  function tabBtns(te) { return te ? [].slice.call(te.querySelectorAll(":scope > button[data-tab]")) : []; }
+  function activeTab(te) {
+    var b = tabBtns(te);
+    for (var i = 0; i < b.length; i++) if (b[i].style.fontWeight === "600") return b[i].getAttribute("data-tab");
+    return b[0] ? b[0].getAttribute("data-tab") : null;
+  }
+  function labelOf(te, id) {
+    if (VIRT[id]) return VIRT[id];
+    var b = te && te.querySelector(':scope > button[data-tab="' + id + '"]'); if (!b) return id;
+    var t = (b.textContent || "").trim(); return t.replace(/\s+/g, " ");
+  }
+
+  // ---------- state ----------
+  var virt = {};   // root -> "__today" / "__farms" while that panel is open
+  var openMenu = false;
+  var LAST_K = "gx:grouplast";
+  function lastGet(r, g) { var o = lsGet(LAST_K) || {}; return (o[r] || {})[g]; }
+  function lastSet(r, g, t) { var o = lsGet(LAST_K) || {}; o[r] = o[r] || {}; o[r][g] = t; try { localStorage.setItem("gsc:" + LAST_K, JSON.stringify(o)); } catch (e) {} }
+
+  function groupsFor(r, te) {
+    var defs = GROUPS[r]; if (!defs) return null;
+    var have = tabBtns(te).map(function (b) { return b.getAttribute("data-tab"); }), used = {};
+    var out = defs.map(function (g) {
+      var items = g[2].filter(function (id) {
+        if (id === "__today") return !isSM();
+        if (id === "__farms") return true;
+        return have.indexOf(id) >= 0;
+      });
+      items.forEach(function (id) { used[id] = 1; });
+      return { id: g[0], label: g[1], items: items };
+    });
+    // any tab not in a group (new or renamed ids) joins the last group, so nothing is ever lost
+    var extra = have.filter(function (id) { return !used[id]; });
+    if (extra.length) out[out.length - 1].items = out[out.length - 1].items.concat(extra);
+    return out.filter(function (g) { return g.items.length; });
+  }
+  function curItem(r, te) { return virt[r] || activeTab(te); }
+  function groupOf(groups, item) { for (var i = 0; i < groups.length; i++) if (groups[i].items.indexOf(item) >= 0) return groups[i]; return null; }
+
+  function goItem(r, te, id) {
+    openMenu = false;
+    var g = groupOf(groupsFor(r, te) || [], id); if (g) lastSet(r, g.id, id);
+    if (VIRT[id]) { virt[r] = id; draw(); try { window.scrollTo(0, 0); } catch (e) {} return; }
+    virt[r] = null;
+    var b = te && te.querySelector(':scope > button[data-tab="' + id + '"]');
+    if (b) b.click();
+    setTimeout(draw, 30);
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }
+  function tapGroup(r, te, gid) {
+    var groups = groupsFor(r, te), g = groups.filter(function (x) { return x.id === gid; })[0]; if (!g) return;
+    var cur = curItem(r, te), cg = groupOf(groups, cur);
+    if (cg && cg.id === gid) { if (g.items.length > 1) { openMenu = !openMenu; draw(); } return; }
+    var last = lastGet(r, gid), pick = g.items.indexOf(last) >= 0 ? last : g.items[0];
+    goItem(r, te, pick);
+  }
+
+  // ---------- the pill row ----------
+  var CSS = [
+    "html.gsc-gp-on .gx-tabs.gsc-gp-hide{display:none!important}",
+    "#gsc-gp{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px;position:relative}",
+    "#gsc-gp button.gp{border:1px solid #DDD8CC;background:#FFFFFF;color:#555;border-radius:10px;padding:0 14px;min-height:42px;font:400 14px inherit;font-family:inherit;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;cursor:pointer}",
+    "#gsc-gp button.gp.on{background:" + INK + ";color:" + GOLD2 + ";border-color:" + GOLD + ";font-weight:600}",
+    "#gsc-gpm{position:absolute;z-index:60;background:#fff;border:1px solid " + LINE + ";border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.18);overflow:hidden;min-width:210px;max-width:calc(100vw - 32px)}",
+    "#gsc-gpm .k{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:" + GOLDD + ";font-weight:700;padding:10px 14px 6px}",
+    "#gsc-gpm button{display:flex;justify-content:space-between;gap:12px;width:100%;background:#fff;border:0;border-top:1px solid #F1ECE1;padding:12px 14px;font:600 15px inherit;font-family:inherit;color:" + INK + ";text-align:left;cursor:pointer}",
+    "#gsc-gpm button.on{background:#F3EEE2}#gsc-gpm button span{color:" + GOLDD + "}",
+    "html.gsc-pt .gx-body > :not(#gsc-gp):not(#gsc-pt):not(.gx-tabs){display:none!important}",
+    "html.gsc-ptf #gsc-ofhost > :not(#gsc-gp):not(#gsc-pt):not(.gx-tabs){display:none!important}",
+    "#gsc-pt{color:" + INK + ";padding-bottom:24px}#gsc-pt .gt-ttl{color:" + INK + "!important}",
+    "#gsc-pt .gt-card{background:#fff;border:1px solid " + LINE + ";border-radius:16px;padding:12px 14px;margin-bottom:10px;cursor:pointer}",
+    "#gsc-pt .gt-card .k,#gsc-today .gt-card .k{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:" + GOLDD + ";font-weight:700}",
+    "#gsc-today .gt-card{background:#fff;border:1px solid " + LINE + ";border-radius:16px;padding:12px 14px;margin-bottom:10px;cursor:pointer;color:" + INK + "}",
+    ".gt-sec{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:" + GOLD + ";font-weight:800;margin:22px 2px 8px;padding-top:12px;border-top:1px solid " + LINE + "}",
+    ".gt-farm{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid " + LINE + ";border-radius:14px;padding:12px 14px;margin-bottom:8px;cursor:pointer;width:100%;text-align:left;font:inherit;color:" + INK + "}",
+    ".gt-farm img{width:44px;height:44px;object-fit:contain;border-radius:8px;flex-shrink:0}.gt-farm b{flex:1;min-width:0;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    "#gsc-tcset{background:#fff;border:1px solid " + LINE + ";border-radius:14px;padding:14px;margin:0 0 16px;color:" + INK + "}",
+    "#gsc-tcset h3{font-size:16px;font-weight:700;margin:0 0 4px}#gsc-tcset p{font-size:12.5px;color:" + SOFT + ";margin:0 0 8px}",
+    "#gsc-tcset label{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #F1EBDD;font-size:14px;cursor:pointer}#gsc-tcset label:first-of-type{border-top:0}",
+    "#gsc-tcset input{width:20px;height:20px;accent-color:" + GOLD + ";margin:0}",
+    ".gsc-ovr{margin-top:6px;border:1px solid #DDD8CC;background:#fff;color:#555;border-radius:999px;padding:4px 12px;font:600 12.5px inherit;font-family:inherit;cursor:pointer}",
+    ".gsc-ovr.on{background:" + INK + ";color:" + GOLD2 + ";border-color:" + GOLD + "}",
+    "@media print{#gsc-gp,#gsc-gpm,#gsc-pt{display:none!important}}"
+  ].join("\n");
+  var st = mk("style", "gsc-gp-css"); st.textContent = CSS; document.head.appendChild(st);
+
+  function draw() {
+    var r = root(), te = tabsEl(), body = document.querySelector(".gx-body");
+    var gp = document.getElementById("gsc-gp");
+    var ok = te && body && !inBarToday() && GROUPS[r] && !(isSM() && r !== "showbarn");
+    if (isSM()) ok = false; // showman phones: their own release
+    document.documentElement.classList.toggle("gsc-gp-on", !!ok);
+    if (!ok) {
+      if (gp) gp.remove(); closeMenuEl(); setPT(null);
+      [].forEach.call(document.querySelectorAll(".gsc-gp-hide"), function (x) { x.classList.remove("gsc-gp-hide"); });
+      return;
+    }
+    if (!te.classList.contains("gsc-gp-hide")) te.classList.add("gsc-gp-hide");
+    var groups = groupsFor(r, te);
+    if (virt[r] && !groupOf(groups, virt[r])) virt[r] = null;
+    var cur = curItem(r, te), cg = groupOf(groups, cur);
+    if (!gp) { gp = mk("div", "gsc-gp"); gp.addEventListener("click", function (e) { var b = e.target.closest("button[data-g]"); if (!b) return; e.stopPropagation(); tapGroup(root(), tabsEl(), b.getAttribute("data-g")); }); }
+    if (gp.parentNode !== te.parentNode || gp.nextSibling !== te) te.parentNode.insertBefore(gp, te);
+    var h = groups.map(function (g) {
+      var on = cg && cg.id === g.id, lab = esc(g.label);
+      if (on && g.items.length > 1) lab += cur === "__today" ? " ▾" : " · " + esc(labelOf(te, cur)) + " ▾";
+      return '<button type="button" class="gp' + (on ? " on" : "") + '" data-g="' + g.id + '">' + lab + "</button>";
+    }).join("");
+    if (gp.__h !== h) { gp.innerHTML = h; gp.__h = h; }
+    // menu
+    if (openMenu && cg && cg.items.length > 1) drawMenu(gp, te, r, cg, cur); else closeMenuEl();
+    // part panels (Today / Farms)
+    setPT(virt[r] ? { r: r, id: virt[r], te: te } : null);
+  }
+  function closeMenuEl() { var m = document.getElementById("gsc-gpm"); if (m) m.remove(); }
+  function drawMenu(gp, te, r, g, cur) {
+    var m = document.getElementById("gsc-gpm");
+    if (!m) { m = mk("div", "gsc-gpm"); m.addEventListener("click", function (e) { var b = e.target.closest("button[data-i]"); if (!b) return; e.stopPropagation(); goItem(root(), tabsEl(), b.getAttribute("data-i")); }); }
+    if (m.parentNode !== gp) gp.appendChild(m);
+    var on = gp.querySelector("button.gp.on");
+    m.style.left = (on ? on.offsetLeft : 0) + "px"; m.style.top = (on ? on.offsetTop + on.offsetHeight + 6 : 48) + "px";
+    var h = '<div class="k">' + esc(g.label) + "</div>" + g.items.map(function (id) { return '<button type="button" data-i="' + esc(id) + '"' + (id === cur ? ' class="on"' : "") + "><b style=\"font-weight:600\">" + esc(labelOf(te, id)) + "</b><span>" + (id === cur ? "✓" : "") + "</span></button>"; }).join("");
+    if (m.__h !== h) { m.innerHTML = h; m.__h = h; }
+    // keep it on screen
+    var rr = m.getBoundingClientRect(); if (rr.right > window.innerWidth - 8) m.style.left = Math.max(0, (parseFloat(m.style.left) || 0) - (rr.right - window.innerWidth + 8)) + "px";
+  }
+  document.addEventListener("click", function (e) { if (!openMenu) return; if (e.target.closest && (e.target.closest("#gsc-gpm") || e.target.closest("#gsc-gp"))) return; openMenu = false; closeMenuEl(); draw(); }, true);
+
+  // ---------- Today snapshot switches ----------
+  var TC_K = "sheepwrld:todaycards";
+  var TC = {
+    sl: [["due", "Weigh-ins due"], ["next", "Next show"], ["adg", "Group ADG"], ["recent", "Recent activity (last 30 days)"], ["weekly", "Weekly Report"]],
+    herd: [["due", "Ewes due to lamb"], ["births", "Recent births (last 30 days)"], ["recentwins", "Recent wins (last 30 days)"], ["bestwins", "Best wins (Grand, Reserve, Top 5 Overall)"]]
+  };
+  function tcOn(part, k) { var c = lsGet(TC_K) || {}; return !(c[part] && c[part][k] === false); }
+  window.gscTodayOn = tcOn;
+
+  // ---------- data for snapshots ----------
+  function num(v) { var n = parseFloat(String(v == null ? "" : v).replace(/[^0-9.\-]/g, "")); return isFinite(n) ? n : null; }
+  function dnum(s) { return N() ? N().dnum(s) : null; }
+  function herd() { return lsGet("sheepwrld:herd") || {}; }
+  var DAY = 864e5;
+  function t0() { return N() ? N().today0() : Date.now(); }
+  function fmtD(s) { return N() ? N().fmtD(s) : s; }
+  function showDates() {
+    // show name -> date, from every Show Lambs year (herd results have no date of their own)
+    var out = {}, yrs = lsGet("sheepwrld:years") || [];
+    yrs.forEach(function (y) { var d = lsGet("sheepwrld:showbarn:" + y) || {}; (d.shows || []).forEach(function (s) { if (s && s.name && s.date) out[String(s.name).trim().toLowerCase()] = s.date; }); });
+    var ev = lsGet("sheepwrld:events") || {}; Object.keys(ev).forEach(function (y) { (ev[y] || []).forEach(function (e) { if (e && e.name && e.date && !out[String(e.name).trim().toLowerCase()]) out[String(e.name).trim().toLowerCase()] = e.date; }); });
+    return out;
+  }
+  function rankOf(p) {
+    p = String(p || "").toLowerCase();
+    if (/\bgrand\b|\bsupreme\b/.test(p)) return 1;
+    if (/\breserve\b/.test(p)) return 2;
+    var m = /(\d+)\s*(st|nd|rd|th)?\s+overall/.exec(p); if (m && +m[1] <= 5) return 2 + +m[1];
+    return 0;
+  }
+  function lambName(L, id) { var l = (L || []).filter(function (x) { return x.id === id; })[0]; return l ? (l.tag || l.name || "Lamb") + (l.dam ? " · out of " + l.dam : "") : "Lamb"; }
+  function herdSnaps() {
+    var H = herd(), now = t0(), out = {};
+    out.due = (H.breeding || []).filter(function (b) { var t = dnum(b.expectedLambing); return t != null && !b.actualLambing && t >= now - 7 * DAY && t <= now + 45 * DAY; })
+      .sort(function (a, b) { return dnum(a.expectedLambing) - dnum(b.expectedLambing); });
+    out.births = (H.lambing || []).filter(function (l) { var t = dnum(l.dob); return t != null && t <= now + DAY && t >= now - 30 * DAY; });
+    var sd = showDates(), res = (H.herdShowResults || []).map(function (r) { return Object.assign({ _d: sd[String(r.showName || "").trim().toLowerCase()] || r.date || "" }, r); });
+    out.recentwins = res.filter(function (r) { var t = dnum(r._d); return r.placing && t != null && t <= now + DAY && t >= now - 30 * DAY; }).sort(function (a, b) { return dnum(b._d) - dnum(a._d); });
+    out.bestwins = res.filter(function (r) { return rankOf(r.placing) > 0; }).sort(function (a, b) { return rankOf(a.placing) - rankOf(b.placing) || (dnum(b._d) || 0) - (dnum(a._d) || 0); }).slice(0, 5);
+    out.L = H.lambing || [];
+    return out;
+  }
+  function herdHTML(withHead) {
+    var s = herdSnaps(), h = "";
+    if (withHead) h += '<div class="gt-sec">Herd</div>';
+    var any = false;
+    if (tcOn("herd", "due") || tcOn("herd", "births")) {
+      h += '<div class="gt-tiles">'; any = true;
+      if (tcOn("herd", "due")) { var nm = s.due.slice(0, 3).map(function (b) { return b.ewe || b.eweTag; }).join(", ") + (s.due.length > 3 ? " +" + (s.due.length - 3) : ""); h += '<button type="button" class="gt-tile" data-hgo="lambing"><div class="k">Ewes due to lamb</div><div class="v">' + s.due.length + '</div><div class="s">' + (s.due.length ? esc(nm) + (s.due[0] ? " · first " + fmtD(s.due[0].expectedLambing) : "") : "None in the next 45 days") + "</div></button>"; }
+      if (tcOn("herd", "births")) { var m = s.births.filter(function (l) { return /^(male|ram|wether)/i.test(l.sex || ""); }).length, f = s.births.length - m; h += '<button type="button" class="gt-tile" data-hgo="lambing"><div class="k">Born last 30 days</div><div class="v">' + s.births.length + '</div><div class="s">' + (s.births.length ? m + " male · " + f + " female" : "No new lambs") + "</div></button>"; }
+      h += "</div>";
+    }
+    var list = function (title, arr, empty) {
+      h += '<div class="gt-h">' + title + "</div>"; any = true;
+      if (!arr.length) { h += '<div class="gt-empty">' + empty + "</div>"; return; }
+      arr.forEach(function (r) { h += '<div class="gt-li" data-hgo="results"><div class="t"><b>' + esc(r.placing) + " · " + esc(lambName(s.L, r.lambId)) + "</b><small>" + esc(r.showName || "Show") + (r.showedAs ? " · " + esc(r.showedAs) : "") + '</small></div><div class="r">' + (r._d ? fmtD(r._d) : "") + "</div></div>"; });
+    };
+    if (tcOn("herd", "recentwins")) list("Recent wins", s.recentwins.slice(0, 5), "No results in the last 30 days.");
+    if (tcOn("herd", "bestwins")) list("Best wins", s.bestwins, "No Grand, Reserve or Top 5 Overall yet. Tap Overall next to a placing to mark one.");
+    if (!any) h += '<div class="gt-empty">All Herd snapshots are turned off in Herd Settings.</div>';
+    return h;
+  }
+  function weeklyHTML() {
+    if (!tcOn("sl", "weekly") || !N()) return "";
+    var n = N(), y = n.curYear(), d = n.yearData(y), now = new Date(); now.setHours(12, 0, 0, 0);
+    var ws = new Date(now.getTime() - now.getDay() * DAY), we = new Date(ws.getTime() + 6 * DAY), iso = function (x) { return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
+    var a = iso(ws), b = iso(we), lambs = n.barnSheep(d), weighed = 0, gains = [], flags = 0;
+    lambs.forEach(function (s) {
+      var w = n.wts(d, s.id), inW = w.filter(function (p) { return p.date >= a && p.date <= b; }), before = w.filter(function (p) { return p.date < a; });
+      if (inW.length) { weighed++; var last = inW[inW.length - 1], prev = before[before.length - 1]; if (prev) { var g = last.w - prev.w; gains.push(g); if (g < 0) flags++; } }
+      else if (!(window.gscWeighOff && window.gscWeighOff(y, s.id))) { var l = w[w.length - 1]; if (!l || (now.getTime() - l.t) / DAY >= 10) flags++; }
+    });
+    var avg = gains.length ? gains.reduce(function (p, c) { return p + c; }, 0) / gains.length : null;
+    return '<div class="gt-card" data-sgo="weekly"><div style="display:flex;justify-content:space-between;align-items:center"><span class="k">Weekly Report · ' + fmtD(a) + "–" + fmtD(b) + '</span><span style="font-size:12.5px;font-weight:700;color:' + GOLDD + '">Open ›</span></div>' +
+      '<div class="gt-tiles" style="margin-top:8px"><div><div class="s" style="font-size:12px;color:' + SOFT + '">Lambs weighed</div><div style="font-weight:700;font-size:20px">' + weighed + " of " + lambs.length + '</div></div><div><div class="s" style="font-size:12px;color:' + SOFT + '">Avg gain · Needs attention</div><div style="font-weight:700;font-size:20px">' + (avg == null ? "—" : (avg >= 0 ? "+" : "") + avg.toFixed(1) + " lb") + " · " + flags + "</div></div></div></div>";
+  }
+  function farmsHTML(full) {
+    var list = lsGet("sheepwrld:otherfarms") || [], cur = "";
+    try { cur = JSON.parse(localStorage.getItem("gsc:gx:ofcur") || '""'); } catch (e) {}
+    var h = full ? '<div class="gt-ttl">Farms</div>' : '<div class="gt-sec">Other Farms</div>';
+    if (!list.length) return h + '<div class="gt-empty">No farms yet.</div>' + (full ? '<button type="button" class="gt-farm" data-fadd="1"><b>+ Add Farm</b></button>' : "");
+    list.forEach(function (f) {
+      var dd = lsGet("sheepwrld:of:" + f.id) || {}, n = (dd.roster || dd.lambs || []).length;
+      h += '<button type="button" class="gt-farm" data-farm="' + esc(f.id) + '">' + (dd.logo ? '<img alt="" src="' + esc(dd.logo) + '">' : "") + "<b>" + esc(f.name || "Unnamed farm") + "</b>" + (f.id === cur && full ? '<span style="color:' + GOLDD + ';font-weight:700;font-size:13px">Open</span>' : '<span style="color:' + GOLDD + ';font-size:18px">›</span>') + "</button>";
+    });
+    if (full) h += '<button type="button" class="gt-farm" data-fadd="1" style="justify-content:center"><b style="flex:0 1 auto;color:' + GOLDD + '">+ Add Farm</b></button>';
+    return h;
+  }
+  // extra sections on the bottom-bar Today (navbar.js calls these)
+  window.gscTodayHead = function () { return '<div class="gt-sec" style="border-top:0;margin-top:4px;padding-top:0">Show Lambs</div>'; };
+  window.gscTodayExtra = function () { return weeklyHTML() + herdHTML(true) + farmsHTML(false); };
+
+  // ---------- part panels ----------
+  function setPT(p) {
+    var de = document.documentElement, box = document.getElementById("gsc-pt");
+    if (!p) { de.classList.remove("gsc-pt"); de.classList.remove("gsc-ptf"); if (box) box.remove(); return; }
+    var host = p.te.parentNode;
+    if (p.r === "otherfarms") { if (host.id !== "gsc-ofhost") host.id = "gsc-ofhost"; de.classList.add("gsc-ptf"); de.classList.remove("gsc-pt"); }
+    else { de.classList.add("gsc-pt"); de.classList.remove("gsc-ptf"); }
+    if (!box) { box = mk("div", "gsc-pt"); box.addEventListener("click", ptClick); }
+    if (box.parentNode !== host) host.insertBefore(box, p.te.nextSibling);
+    var h = "";
+    if (p.id === "__farms") h = farmsHTML(true);
+    else if (p.r === "herd") { var now = new Date(), n = N(); h = '<div class="gt-day">' + n.DOW[now.getDay()] + ", " + n.MON[now.getMonth()] + " " + now.getDate() + '</div><div class="gt-ttl">Herd Today</div>' + herdHTML(false); }
+    else h = slPanel();
+    if (box.__h !== h) { box.innerHTML = h; box.__h = h; }
+  }
+  function slPanel() {
+    // the bottom-bar Today's Show Lambs part, built by navbar.js, plus the Weekly Report card
+    var n = N(); if (!n) return "";
+    var keepExtra = window.gscTodayExtra, keepHead = window.gscTodayHead;
+    window.gscTodayExtra = function () { return weeklyHTML(); }; window.gscTodayHead = null;
+    var tmp = document.getElementById("gsc-today"), had = !!tmp, h = "";
+    try {
+      // build into a scratch box so the real Today is untouched
+      var scratch = mk("div"); scratch.id = "gsc-today"; scratch.style.display = "none";
+      if (had) tmp.id = "gsc-today-keep";
+      var body = document.querySelector(".gx-body"); body.parentNode.insertBefore(scratch, body);
+      window.gscRenderToday && window.gscRenderToday();
+      h = scratch.innerHTML; scratch.remove();
+    } finally { if (had) tmp.id = "gsc-today"; window.gscTodayExtra = keepExtra; window.gscTodayHead = keepHead; }
+    return h.replace('<div class="gt-ttl">Today</div>', '<div class="gt-ttl">Show Lambs Today</div>');
+  }
+  function ptClick(e) {
+    var t = e.target.closest("[data-go],[data-act],[data-hgo],[data-sgo],[data-farm],[data-fadd]"); if (!t) return;
+    var r = root(), te = tabsEl();
+    if (t.hasAttribute("data-farm")) { pickFarm(t.getAttribute("data-farm")); return; }
+    if (t.hasAttribute("data-fadd")) { var ab = [].slice.call(document.querySelectorAll(".gx-hdr button, header button")).filter(function (b) { return /Add Farm/.test(b.textContent); })[0]; if (ab) ab.click(); return; }
+    if (t.hasAttribute("data-sgo")) { goItem(r, te, t.getAttribute("data-sgo")); return; }
+    if (t.hasAttribute("data-hgo")) { goItem(r, te, t.getAttribute("data-hgo")); return; }
+    // Show Lambs tiles: same targets as the bottom-bar Today
+    virt[r] = null; setPT(null);
+    var box = document.getElementById("gsc-today");
+    if (N() && N().todayClick) {
+      // todayClick reads its lists from #gsc-today; rebuild them there first
+      window.gscRenderToday && window.gscRenderToday();
+      var k = t.getAttribute("data-go"), a = t.getAttribute("data-act");
+      var fake = box && (k ? box.querySelector('[data-go="' + k + '"]') : box.querySelector('[data-act="' + a + '"]'));
+      if (fake) N().todayClick({ target: fake });
+    }
+  }
+  function pickFarm(id) {
+    var sel = document.querySelector('select[aria-label="Farm"]');
+    virt.otherfarms = null; draw();
+    if (sel && sel.value !== id) {
+      var set = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, "value").set;
+      set.call(sel, id); sel.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    setTimeout(function () { var te = tabsEl(), last = lastGet("otherfarms", "lambs") || "roster"; var b = te && te.querySelector(':scope > button[data-tab="' + last + '"]'); if (b) b.click(); draw(); }, 80);
+  }
+  // bottom-bar Today: Herd / Farms parts are tappable too
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest && e.target.closest("#gsc-today [data-hgo],#gsc-today [data-sgo],#gsc-today [data-farm]"); if (!t) return;
+    e.stopPropagation();
+    var go = t.getAttribute("data-hgo"), sg = t.getAttribute("data-sgo"), fm = t.getAttribute("data-farm");
+    window.gscShowToday && window.gscShowToday(false);
+    var r = go ? "herd" : sg ? "showbarn" : "otherfarms";
+    N() && N().goRoot(r);
+    setTimeout(function () { if (fm) pickFarm(fm); else goItem(r, tabsEl(), go || sg); }, 90);
+  }, true);
+
+  // ---------- Today snapshot switches card (in each part's Settings) ----------
+  function drawTcSet() {
+    var r = root(), te = tabsEl(), body = document.querySelector(".gx-body"), box = document.getElementById("gsc-tcset");
+    var cur = te ? activeTab(te) : null, part = r === "showbarn" && cur === "years" ? "sl" : r === "herd" && cur === "hsettings" ? "herd" : null;
+    if (!part || isSM() || inBarToday() || virt[r]) { if (box) box.remove(); return; }
+    if (!box) {
+      box = mk("div", "gsc-tcset");
+      box.addEventListener("change", function (e) { var i = e.target; if (!i || !i.hasAttribute("data-tc")) return; var p = i.getAttribute("data-p"), k = i.getAttribute("data-tc"), c = lsGet(TC_K) || {}; c[p] = c[p] || {}; if (i.checked) delete c[p][k]; else c[p][k] = false; lsSet(TC_K, c); box.__h = ""; drawTcSet(); });
+    }
+    // sits right after the Weigh-in Reminders card (which keeps its spot right under the tabs)
+    var ws = document.getElementById("gsc-weighset"), prev = ws && ws.parentNode === te.parentNode ? ws : te;
+    if (box.parentNode !== te.parentNode || box.previousSibling !== prev) te.parentNode.insertBefore(box, prev.nextSibling);
+    var h = "<h3>Today Snapshots</h3><p>Check what shows on " + (part === "sl" ? "Show Lambs" : "Herd") + " Today and on the Today button at the bottom.</p>" +
+      TC[part].map(function (x) { return '<label><input type="checkbox" data-p="' + part + '" data-tc="' + x[0] + '"' + (tcOn(part, x[0]) ? " checked" : "") + ">" + esc(x[1]) + "</label>"; }).join("");
+    if (box.__h !== h) { box.innerHTML = h; box.__h = h; }
+  }
+
+  // ---------- "Overall" switch next to every Placing box ----------
+  function labelText(inp) {
+    var el = inp;
+    for (var n = 0; n < 3; n++) { var p = el.parentElement; if (!p) break; var c = p.firstElementChild; if (c && c !== el && !c.contains(inp) && !/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(c.tagName)) { var t = (c.textContent || "").trim(); if (t && t.length < 30) return t; } el = p; }
+    return "";
+  }
+  function setVal(inp, v) { var s = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set; s.call(inp, v); inp.dispatchEvent(new Event("input", { bubbles: true })); }
+  function drawOverall() {
+    [].forEach.call(document.querySelectorAll(".gx-body input[type=text], .gx-body input:not([type]), .gx-v90-pop input:not([type]), .gx-v90-pop input[type=text]"), function (inp) {
+      if (!/^placing$/i.test(labelText(inp))) return;
+      var b = inp.__gscOvr;
+      if (!b) {
+        b = mk("button"); b.type = "button"; b.className = "gsc-ovr"; b.textContent = "Overall"; inp.__gscOvr = b;
+        b.addEventListener("click", function (e) {
+          e.preventDefault(); e.stopPropagation();
+          var v = inp.value || "", on = /\boverall\b/i.test(v);
+          setVal(inp, on ? v.replace(/\s*\boverall\b/ig, "").trim() : (v.trim() + " Overall").trim());
+          drawOverall();
+        });
+      }
+      if (b.previousSibling !== inp) inp.parentNode.insertBefore(b, inp.nextSibling);
+      var on = /\boverall\b/i.test(inp.value || "");
+      if (b.classList.contains("on") !== on) b.classList.toggle("on", on);
+    });
+  }
+  document.addEventListener("input", function (e) { if (e.target && e.target.__gscOvr) drawOverall(); }, true);
+
+  // ---------- keep in step ----------
+  var pend = false;
+  function tick() { pend = false; try { draw(); drawTcSet(); drawOverall(); } catch (e) { if (window.console) console.warn("groups", e); } }
+  function schedule() { if (pend) return; pend = true; requestAnimationFrame(tick); }
+  // a real tab tapped anywhere (search result, Today tile, tour) closes the part panel
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".gx-tabs > button[data-tab], .gx-rootbar button[data-root], #gsc-nav button"); if (b) { virt[root()] = null; if (b.closest("#gsc-nav")) { virt = {}; } openMenu = false; schedule(); } }, true);
+  function start() {
+    tick();
+    new MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) { var t = ms[i].target; if (t && t.closest && (t.closest("#gsc-gp") || t.closest("#gsc-pt") || t.closest("#gsc-tcset") || t.closest("#gsc-gpm"))) continue; schedule(); return; }
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
+    window.addEventListener("storage", schedule);
+  }
+  window.gscGroups = { groupsFor: groupsFor, draw: schedule, rankOf: rankOf, herdSnaps: herdSnaps };
+  if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+})();
