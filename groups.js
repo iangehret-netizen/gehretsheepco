@@ -118,7 +118,9 @@
     "#gsc-tcset input{width:20px;height:20px;accent-color:" + GOLD + ";margin:0}",
     ".gsc-ovr{margin-top:6px;border:1px solid #DDD8CC;background:#fff;color:#555;border-radius:999px;padding:4px 12px;font:600 12.5px inherit;font-family:inherit;cursor:pointer}",
     ".gsc-ovr.on{background:" + INK + ";color:" + GOLD2 + ";border-color:" + GOLD + "}",
-    "@media print{#gsc-gp,#gsc-gpm,#gsc-pt{display:none!important}}"
+    ".gsc-save-row{display:flex;justify-content:flex-end;margin-top:14px}",
+    ".gsc-save-row button{min-width:120px;min-height:44px;padding:10px 22px;border:0;border-radius:999px;background:linear-gradient(180deg,#E4CC96,#B8963F);color:#1B1B1B;font-weight:700;font-size:15px;font-family:inherit;box-shadow:0 1px 3px rgba(0,0,0,.25);cursor:pointer}",
+    "@media print{#gsc-gp,#gsc-gpm,#gsc-pt,.gsc-save-row{display:none!important}}"
   ].join("\n");
   var st = mk("style", "gsc-gp-css"); st.textContent = CSS; document.head.appendChild(st);
 
@@ -541,9 +543,36 @@
   }
   document.addEventListener("input", function (e) { if (e.target && e.target.__gscOvr) drawOverall(); }, true);
 
+  // ---------- v151: Save button at the bottom of an open row editor (Herd Roster ewes, Show Lambs roster…) ----------
+  // Edits already save as you type; Save closes the editor (same as the row's Done) and brings you back to the row.
+  function doneBtnOf(tr) {
+    var bs = tr ? tr.querySelectorAll("td.gx-act button, td:last-child button") : [];
+    for (var i = 0; i < bs.length; i++) if (/^\s*done\s*$/i.test(bs[i].textContent || "")) return bs[i];
+    return null;
+  }
+  function drawSaveBtns() {
+    [].forEach.call(document.querySelectorAll(".gx-body tr > td[colspan]"), function (td) {
+      var tr = td.parentElement, row = tr && tr.previousElementSibling, done = doneBtnOf(row);
+      var host = td.firstElementChild || td, have = host.querySelector(":scope > .gsc-save-row");
+      if (!done || !td.querySelector("input, select, textarea")) { if (have) have.remove(); return; }
+      if (have) { if (have !== host.lastElementChild) host.appendChild(have); return; }
+      var wrap = mk("div"); wrap.className = "gsc-save-row";
+      wrap.innerHTML = '<button type="button">Save</button>';
+      wrap.firstChild.addEventListener("click", function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var ae = document.activeElement; if (ae && ae.blur) ae.blur();
+        var r2 = wrap.closest("tr") && wrap.closest("tr").previousElementSibling, b = doneBtnOf(r2); if (!b) return;
+        var cell = b.closest("td"), had = cell && cell.hasAttribute("data-opts");
+        if (had) cell.removeAttribute("data-opts");       // let the click reach the real Done button
+        setTimeout(function () { b.click(); if (had && cell.isConnected) cell.setAttribute("data-opts", ""); setTimeout(function () { if (r2 && r2.isConnected && r2.scrollIntoView) r2.scrollIntoView({ block: "center", behavior: "smooth" }); }, 60); }, 30);
+      });
+      host.appendChild(wrap);
+    });
+  }
+
   // ---------- keep in step ----------
   var pend = false;
-  function tick() { pend = false; try { draw(); drawTcSet(); drawOverall(); } catch (e) { if (window.console) console.warn("groups", e); } }
+  function tick() { pend = false; try { draw(); drawTcSet(); drawOverall(); drawSaveBtns(); } catch (e) { if (window.console) console.warn("groups", e); } }
   function schedule() { if (pend) return; pend = true; requestAnimationFrame(tick); }
   // a real tab tapped anywhere (search result, Today tile, tour) closes the part panel
   document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".gx-tabs > button[data-tab], .gx-rootbar button[data-root], #gsc-nav button"); if (b) { virt[root()] = null; if (b.closest("#gsc-nav")) { virt = {}; setTimeout(schedule, 250); setTimeout(schedule, 600); } openMenu = false; schedule(); } }, true);

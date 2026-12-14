@@ -958,6 +958,8 @@
   function isEditBtn(b) {
     if (!b || b.tagName !== "BUTTON" || b.__gscViewBtn) return false;
     if (b.closest("#gsc-view-pop, [data-gsc-noview]")) return false;
+    // v151: never inside a ••• / options menu (the menu already lists View, or would get a 2nd one)
+    if (b.closest(".gx-opts-menu, .gx-opts-item, #gsc-gpm, [role=menu], [data-gsc-menu]")) return false;
     if (/rename/i.test(b.title || "")) return false;
     if (b.querySelector("svg.lucide-pencil")) return true;
     return /^\s*edit\s*$/i.test(b.textContent || "");
