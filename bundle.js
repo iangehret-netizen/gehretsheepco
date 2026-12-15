@@ -340,6 +340,11 @@ function gxTagNameCol(cols){var ti=-1,ni=-1;cols.forEach(function(c,i){if(c[0]==
 /* ---- v105: Lamb Roster cards follow Settings → Fields on Each Tab → Lamb Roster (on/off, order, labels) ---- */
 /* ---- v153: Herd Lamb Roster year = tiles + one short row per lamb (like the ewe page). Tap a row for the lamb's page (Edit is on it). ---- */
 function gxLRSold(r){return!!(String(r.soldTo||"").trim()||String(r.finalPrice||r.price||"").trim())}
+function gxLRRow(r){var lay=[];try{lay=window.gscFL.layout("hd.lambroster")||[]}catch(e){}if(!lay.length)lay=[{id:"sex",on:1},{id:"breed",on:1},{id:"sire",on:1},{id:"dam",on:1}];
+  var on={},out=[],cl=function(v){return String(v||"").replace(/\s*\(.*\)\s*$/,"").trim()};lay.forEach(function(f){if(f.on)on[f.id]=1});
+  lay.forEach(function(f){if(!f.on)return;var v="";switch(f.id){case"breed":v=r.breed;break;case"sire":v=cl(r.sire)?"by "+cl(r.sire):"";break;case"dam":v=cl(r.dam)?"out of "+cl(r.dam):"";break;case"dob":v=r.dob?(typeof gxFmt==="function"?gxFmt(r.dob):r.dob):"";break;case"scrapieTag":v=r.scrapieTag;break;case"soldTo":v=r.soldTo?"sold to "+r.soldTo:"";break;case"winnings":v=r.winnings;break}if(v)out.push(String(v))});
+  return{sex:!!on.sex,right:out.join(" \u00b7 ")}}
+/* v-next: each Lamb Roster row follows Settings › Fields on Each Tab › Lamb Roster (order, on/off) */
 function gxLRList(list,d,setEdit,del,yr){
   var ewes=list.filter(function(r){return/^ewe|female/i.test(r.sex||"")}).length,rams=list.length-ewes,sold=list.filter(gxLRSold).length;
   var tile=function(k,v,s){return gxE("div",{key:k,style:{background:"#fff",border:"1.5px solid #D9C089",borderRadius:16,padding:"10px 12px",minWidth:0}},
@@ -353,10 +358,10 @@ function gxLRList(list,d,setEdit,del,yr){
     gxE("div",{style:{fontSize:11,letterSpacing:".14em",textTransform:"uppercase",color:"#B8963F",fontWeight:800,margin:"0 2px 8px"}},"Lambs · tap one to open"),
     gxE("div",{style:{background:"#fff",border:"1.5px solid #D9C089",borderRadius:16,padding:"0 14px"}},
       list.map(function(r,i){var t=String(r.farmTag||"").trim(),n=String(r.nickname||r.name||"").trim(),a=nf?(n||t):(t||n),b=nf?(n?t:""):(t?n:"");
-        var sire=String(r.sire||"").replace(/\s*\(.*\)\s*$/,"").trim(),right=[r.breed,sire?"by "+sire:""].filter(Boolean).join(" · ");
-        return gxE("div",{key:r.id,role:"button",tabIndex:0,style:{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,padding:"12px 0",borderTop:i?"1px solid #EFE7D6":"none",cursor:"pointer",minWidth:0}},
-          gxE("div",{style:{minWidth:0,fontWeight:700,fontSize:14.5,color:"#1B1B1B",overflowWrap:"anywhere"}},(a||"No tag or name")+(b?" ":""),b?gxE("span",{style:{fontWeight:500,color:"#8A8270",fontSize:13}},b+" "):null,r.sex?gxE("span",{style:{fontWeight:700}},(b?"":" ")+"· "+r.sex):null),
-          gxE("div",{style:{fontSize:13,color:"#6B6457",textAlign:"right",flexShrink:1,minWidth:0,overflowWrap:"anywhere"}},right||"—"),
+        var rp=gxLRRow(r),right=rp.right;
+        return gxE("div",{key:r.id,role:"button",tabIndex:0,style:{display:"flex",flexWrap:"wrap",justifyContent:"space-between",alignItems:"baseline",columnGap:10,rowGap:2,padding:"12px 0",borderTop:i?"1px solid #EFE7D6":"none",cursor:"pointer",minWidth:0}},
+          gxE("div",{style:{minWidth:0,flex:"0 1 auto",fontWeight:700,fontSize:14.5,color:"#1B1B1B",overflowWrap:"anywhere"}},(a||"No tag or name")+(b?" ":""),b?gxE("span",{style:{fontWeight:500,color:"#8A8270",fontSize:13}},b+" "):null,rp.sex&&r.sex?gxE("span",{style:{fontWeight:700}},(b?"":" ")+"· "+r.sex):null),
+          gxE("div",{style:{marginLeft:"auto",fontSize:13,color:"#6B6457",textAlign:"right",flexShrink:1,minWidth:0,overflowWrap:"anywhere"}},right||"—"),
           gxE("span",{style:{display:"none"}},gxBtn("Edit",function(){setEdit(r)}),gxBtn("✕",function(){del(r)},{danger:!0,title:"Delete"})))})))}
 function gxLRCard(r,d,ew,rbab,p,setEdit,del){var lay=[];try{lay=window.gscFL.layout("hd.lambroster")}catch(e){}
   var damTxt=r.dam&&(r.dam+(ew&&ew.name&&gxNorm(ew.name)!==gxNorm(r.dam)?" ("+ew.name+")":""));
