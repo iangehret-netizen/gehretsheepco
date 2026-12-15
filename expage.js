@@ -114,6 +114,11 @@
     "#gsc-xp .xp-lm input.xp-in{width:74px;flex-shrink:0;text-align:center}",
     "#gsc-xp .xp-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #F1EBDD;font-size:14.5px;min-width:0}",
     "#gsc-xp .xp-row:first-child{border-top:0}",
+    "#gsc-xp .xp-res{padding:10px 0;border-top:1px solid #F1EBDD;min-width:0}#gsc-xp .xp-res:first-child{border-top:0}",
+    "#gsc-xp .xp-res-top{display:flex;gap:12px;align-items:baseline;min-width:0}",
+    "#gsc-xp .xp-res-d{color:" + SOFT + ";font-size:14px;flex-shrink:0;min-width:64px}",
+    "#gsc-xp .xp-res-top b{font-weight:700;font-size:15px;min-width:0;overflow-wrap:anywhere}",
+    "#gsc-xp .xp-res-r{margin:3px 0 0 76px;font-size:14px;color:" + INK + ";overflow-wrap:anywhere}",
     "#gsc-xp .xp-row span{color:" + SOFT + ";flex-shrink:0}",
     "#gsc-xp .xp-row b{font-weight:600;text-align:right;min-width:0;overflow-wrap:anywhere}",
     "#gsc-xp .xp-kid b{text-align:left;font-weight:700;color:" + INK + "}",
@@ -242,7 +247,8 @@
     var rs = results(s.id);
     h += '<div class="xp-h">Show results</div><div class="xp-card">';
     if (!rs.length) h += '<div class="xp-empty">No results yet this year.</div>';
-    rs.forEach(function (r) { var sh = showOf(r); h += '<div class="xp-row"><span>' + esc(r.showName || (sh && sh.name) || "Show") + (sh && sh.date ? " · " + fmtD(sh.date) : "") + "</span><b>" + esc([r.placing, r.showedAs].filter(Boolean).join(" · ") || "—") + "</b></div>"; });
+    // v159: date on the left, then the show; the result runs on the line below
+    rs.forEach(function (r) { var sh = showOf(r); h += '<div class="xp-res"><div class="xp-res-top"><span class="xp-res-d">' + (sh && sh.date ? fmtD(sh.date) : "—") + '</span><b>' + esc(r.showName || (sh && sh.name) || "Show") + '</b></div><div class="xp-res-r">' + esc([r.placing, r.showedAs].filter(Boolean).join(" · ") || "—") + "</div></div>"; });
     h += "</div>";
     if (String(s.notes || "").trim()) h += '<div class="xp-h">Notes</div><div class="xp-card"><div class="xp-note">' + esc(s.notes) + "</div></div>";
     h += '<div class="xp-acts"><button type="button" class="xp-op" data-a="full">Full profile</button><button type="button" class="xp-op" data-a="sedit">Edit</button></div>';
