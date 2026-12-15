@@ -15,9 +15,12 @@
   var GROUPS = {
     showbarn: [["today", "Today", ["__today", "weekly"]], ["lambs", "Lambs", ["roster", "preroster"]], ["data", "Data", ["weights", "feeds", "exercise", "health"]], ["shows", "Shows", ["calendar", "results"]], ["more", "More", ["years"]]],
     herd: [["today", "Today", ["__today"]], ["lambs", "Lambs", ["lambroster", "hsales"]], ["ewes", "Ewes", ["roster", "breeding", "lambing", "results"]], ["bucks", "Bucks", ["bucks", "refsires"]], ["other", "Other", ["hhealth", "soldewes", "notebook", "activity", "hsettings"]]],
-    otherfarms: [["farms", "Farms", ["__farms"]], ["lambs", "Lambs", ["quick", "roster", "sales", "results"]], ["stock", "Stock", ["ewes", "bucks"]], ["more", "More", ["notes", "settings"]]]
+    otherfarms: [["farms", "Farms", ["__farms"]], ["lambs", "Lambs", ["quick", "roster", "sales", "results"]], ["stock", "Ewes", ["ewes", "bucks"]], ["more", "More", ["notes", "settings"]], ["travels", "Travels", ["__travels"]]]
   };
-  var VIRT = { __today: "Today", __farms: "Farms" };
+  var VIRT = { __today: "Today", __farms: "Farms", __travels: "Travels" };
+  // v160: each part's Settings tab lives only under the bottom-bar Settings (owner phones)
+  var SETT = { showbarn: "years", herd: "hsettings", otherfarms: "settings" };
+  var settingsMode = false;
 
   // ---------- small helpers ----------
   function mk(tag, id, html) { var e = document.createElement(tag); if (id) e.id = id; if (html != null) e.innerHTML = html; return e; }
@@ -56,15 +59,16 @@
     var out = defs.map(function (g) {
       var items = g[2].filter(function (id) {
         if (id === "__today") return true;
-        if (id === "__farms") return true;
+        if (id === "__farms" || id === "__travels") return true;
+        if (!isSM() && id === SETT[r]) return false;
         return have.indexOf(id) >= 0;
       });
       items.forEach(function (id) { used[id] = 1; });
       return { id: g[0], label: g[1], items: items };
     });
     // any tab not in a group (new or renamed ids) joins the last group, so nothing is ever lost
-    var extra = have.filter(function (id) { return !used[id]; });
-    if (extra.length) out[out.length - 1].items = out[out.length - 1].items.concat(extra);
+    var extra = have.filter(function (id) { return !used[id] && (isSM() || id !== SETT[r]); });
+    if (extra.length) { var home = out.filter(function (g) { return g.id === "more" || g.id === "other"; })[0] || out[out.length - 1]; home.items = home.items.concat(extra); }
     return out.filter(function (g) { return g.items.length; });
   }
   function curItem(r, te) { return virt[r] || activeTab(te); }
@@ -95,6 +99,7 @@
     "#gsc-gp{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;margin:0 0 24px;scrollbar-width:none;-webkit-overflow-scrolling:touch}",
     "#gsc-gp::-webkit-scrollbar{display:none}",
     "#gsc-gp button.gp{flex-shrink:0;white-space:nowrap;border:1px solid #DDD8CC;background:#FFFFFF;color:#555;border-radius:10px;padding:10px 12px;min-height:42px;font-family:inherit;font-size:14px;line-height:20px;font-weight:600;cursor:pointer;box-sizing:border-box}",
+    "#gsc-gp .gp-set{align-self:center;flex-shrink:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:" + GOLD + ";font-weight:800;margin-right:2px}",
     "#gsc-gp button.gp.on{background:#1B1B1B;color:#D9C089;border-color:#B8963F;font-weight:800}",
     "@media (max-width:767px){#gsc-gp{gap:6px;margin:0 -10px 12px;padding:0 10px 2px}#gsc-gp button.gp{padding:6px 12px;min-height:38px}}",
     "#gsc-gpm{position:fixed;z-index:9990;background:#fff;border:1px solid " + LINE + ";border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.18);overflow:hidden;min-width:210px;max-width:calc(100vw - 32px)}",
@@ -144,7 +149,12 @@
     var groups = groupsFor(r, te);
     if (virt[r] && !groupOf(groups, virt[r])) virt[r] = null;
     var cur = curItem(r, te), cg = groupOf(groups, cur);
-    if (!gp) { gp = mk("div", "gsc-gp"); gp.addEventListener("click", function (e) { var b = e.target.closest("button[data-g]"); if (!b) return; e.stopPropagation(); tapGroup(root(), tabsEl(), b.getAttribute("data-g")); }); }
+    // v160: on a Settings tab → a "Settings" row to switch parts; off it → never land on Settings by accident
+    if (cur === SETT[r] && !virt[r]) {
+      if (!settingsMode) { var fg = groups[0], now2 = Date.now(); if (fg && (!draw.__leave || now2 - draw.__leave > 600)) { draw.__leave = now2; var pick0 = lastGet(r, fg.id); goItem(r, te, fg.items.indexOf(pick0) >= 0 ? pick0 : fg.items[0]); } return; }
+      setDrawRow(te, settingsRowHTML(r)); closeMenuEl(); setPT(null); return;
+    }
+    if (!gp) { gp = mk("div", "gsc-gp"); gp.addEventListener("click", function (e) { var b = e.target.closest("button[data-g]"); if (b) { e.stopPropagation(); tapGroup(root(), tabsEl(), b.getAttribute("data-g")); return; } var s = e.target.closest("button[data-set]"); if (s) { e.stopPropagation(); goSettings(s.getAttribute("data-set")); } }); }
     if (gp.parentNode !== te.parentNode || gp.nextSibling !== te) te.parentNode.insertBefore(gp, te);
     var h = groups.map(function (g) {
       var on = cg && cg.id === g.id, lab = esc(g.label);
@@ -157,6 +167,23 @@
     // part panels (Today / Farms)
     setPT(virt[r] ? { r: r, id: virt[r], te: te } : null);
   }
+  function setDrawRow(te, h) {
+    var gp = document.getElementById("gsc-gp");
+    if (!gp) { gp = mk("div", "gsc-gp"); gp.addEventListener("click", function (e) { var b = e.target.closest("button[data-g]"); if (b) { e.stopPropagation(); tapGroup(root(), tabsEl(), b.getAttribute("data-g")); return; } var s = e.target.closest("button[data-set]"); if (s) { e.stopPropagation(); goSettings(s.getAttribute("data-set")); } }); }
+    if (gp.parentNode !== te.parentNode || gp.nextSibling !== te) te.parentNode.insertBefore(gp, te);
+    if (gp.__h !== h) { gp.innerHTML = h; gp.__h = h; }
+  }
+  function settingsRowHTML(r) {
+    var parts = [["showbarn", "Show Lambs"], ["herd", "Herd"], ["otherfarms", "Other Farms"]];
+    return '<span class="gp-set">Settings</span>' + parts.map(function (p) { return '<button type="button" class="gp' + (p[0] === r ? " on" : "") + '" data-set="' + p[0] + '">' + p[1] + "</button>"; }).join("");
+  }
+  function goSettings(part) {
+    settingsMode = true; virt = {}; openMenu = false;
+    var go = function () { var te = tabsEl(), b = te && te.querySelector(':scope > button[data-tab="' + SETT[part] + '"]'); if (b) b.click(); setTimeout(schedule, 60); };
+    if (root() !== part && N()) { N().goRoot(part); setTimeout(go, 160); } else go();
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }
+  window.gscGoSettings = goSettings;
   function closeMenuEl() { var m = document.getElementById("gsc-gpm"); if (m) m.remove(); }
   function drawMenu(gp, te, r, g, cur) {
     var m = document.getElementById("gsc-gpm");
@@ -263,6 +290,7 @@
   var TC_K = "sheepwrld:todaycards";
   var TC = {
     sl: [["next", "Next show"], ["due", "Weigh-ins due"], ["adg", "Group ADG"], ["offpace", "Lambs off pace for target weight"], ["shows3", "Upcoming shows (next 3)"], ["gainers", "Top 3 gainers this week"], ["lost", "Lambs that lost weight"], ["recent", "Recent activity (last 30 days)"], ["weekly", "Weekly Report"]],
+    farms: [["sales", "Upcoming sales (Travels, next 60 days)"]],
     herd: [["due", "Ewes due to lamb"], ["births", "Recent births (last 30 days)"], ["tally", "Lambing tally this year (born, alive, M/F)"], ["sold", "Lambs sold this year + total $"], ["unsold", "Unsold lambs born this year"], ["open", "Ewes open / not bred this season"], ["recentwins", "Recent wins (last 30 days)"], ["bestwins", "Best wins (Grand, Reserve, Top 5 Overall)"]]
   };
   function tcOn(part, k) { var c = lsGet(TC_K) || {}; return !(c[part] && c[part][k] === false); }
@@ -402,7 +430,7 @@
     Object.keys(X).forEach(function (k) { map[k] = X[k]; });
     var items = tcOrder("sl").filter(function (k) { return tcOn("sl", k); }).map(function (k) { return map[k]; });
     var h = (bodyMode === "all" ? '<div class="gt-sec" style="border-top:0;margin-top:4px;padding-top:0">Show Lambs</div>' : "") + (items.length ? layout(items) : '<div class="gt-empty">All Show Lambs snapshots are turned off in Show Lambs Settings.</div>');
-    if (bodyMode === "all") h += herdHTML(true) + farmsHTML(false);
+    if (bodyMode === "all") { var fh = farmsHTML(false), ss = salesSoonHTML(); h += herdHTML(true) + (ss ? fh.replace('<div class="gt-sec">Other Farms</div>', '<div class="gt-sec">Other Farms</div>' + ss) : fh); }
     return h;
   };
   function weeklyHTML() {
@@ -433,6 +461,167 @@
   }
   // extra sections on the bottom-bar Today (navbar.js calls these)
 
+
+  // ---------- v160: Travels (Other Farms) — farms to visit, not tied to any one farm ----------
+  var TRV_K = "sheepwrld:travels", TRV_SORT = "gx:trvsort";
+  var VIA = ["Online", "On-farm", "Private treaty", "Consignment"], SALE_T = ["Online", "On-farm", "Consignment", "Private treaty", "Other"];
+  function trvAll() { var a = lsGet(TRV_K); return Array.isArray(a) ? a : []; }
+  function trvSave(a) { lsSet(TRV_K, a); var b = document.getElementById("gsc-pt"); if (b) b.__h = ""; schedule(); }
+  function trvSort() { return localStorage.getItem(TRV_SORT) || "next"; }
+  function isoToday() { var x = new Date(); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); }
+  function nextSale(e) { var t = isoToday(); return (e.sales || []).filter(function (s) { return s.date && s.date >= t; }).sort(function (a, b) { return a.date.localeCompare(b.date); })[0] || null; }
+  function miles(a, b) { if (a.lat == null || b.lat == null) return null; var R = 3958.8, r = Math.PI / 180, dl = (b.lat - a.lat) * r, dn = (b.lon - a.lon) * r, x = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dn / 2) * Math.sin(dn / 2); return 2 * R * Math.asin(Math.sqrt(x)); }
+  function stateOf(e) { if (e.state) return e.state; var m = /,\s*([A-Za-z]{2})\b[^,]*$/.exec(String(e.address || "")); return m ? m[1].toUpperCase() : ""; }
+  var NEAR = 60;
+  function clusters(list) {
+    var geo = list.filter(function (e) { return e.lat != null; }), left = geo.slice(), out = [];
+    while (left.length) {
+      var seed = left.shift(), grp = [seed], grew = true;
+      while (grew) { grew = false; for (var i = left.length - 1; i >= 0; i--) { if (grp.some(function (g) { var m = miles(g, left[i]); return m != null && m <= NEAR; })) { grp.push(left[i]); left.splice(i, 1); grew = true; } } }
+      var cty = {}; grp.forEach(function (g) { var k = [g.county, stateOf(g)].filter(Boolean).join(", "); if (k) cty[k] = (cty[k] || 0) + 1; });
+      var lab = Object.keys(cty).sort(function (a, b) { return cty[b] - cty[a]; })[0] || "";
+      out.push({ label: lab ? "Around " + lab : "Close together", items: grp });
+    }
+    var rest = list.filter(function (e) { return e.lat == null; });
+    if (rest.length) out.push({ label: "No map spot yet", items: rest, nogeo: true });
+    return out;
+  }
+  // free map lookup (OpenStreetMap), one address at a time, only when the address changed
+  var geoBusy = false;
+  function geoQueue() {
+    if (geoBusy || !navigator.onLine) return;
+    var a = trvAll(), e = a.filter(function (x) { return String(x.address || "").trim() && x.geoAddr !== x.address && !(x.geoFail && x.geoFail === x.address); })[0];
+    if (!e) return;
+    geoBusy = true;
+    fetch("https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&countrycodes=us&q=" + encodeURIComponent(e.address), { headers: { "Accept": "application/json" } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var all = trvAll(), x = all.filter(function (y) { return y.id === e.id; })[0]; if (!x || x.address !== e.address) return;
+        if (j && j[0]) { var ad = j[0].address || {}; x.lat = +j[0].lat; x.lon = +j[0].lon; x.county = String(ad.county || "").replace(/ County$/, " Co."); x.state = ST[(ad.state || "")] || ""; x.geoAddr = e.address; delete x.geoFail; }
+        else { x.geoFail = e.address; delete x.lat; delete x.lon; x.geoAddr = ""; }
+        trvSave(all);
+      }).catch(function () {}).then(function () { setTimeout(function () { geoBusy = false; geoQueue(); }, 1200); });
+  }
+  var ST = { Alabama: "AL", Alaska: "AK", Arizona: "AZ", Arkansas: "AR", California: "CA", Colorado: "CO", Connecticut: "CT", Delaware: "DE", Florida: "FL", Georgia: "GA", Hawaii: "HI", Idaho: "ID", Illinois: "IL", Indiana: "IN", Iowa: "IA", Kansas: "KS", Kentucky: "KY", Louisiana: "LA", Maine: "ME", Maryland: "MD", Massachusetts: "MA", Michigan: "MI", Minnesota: "MN", Mississippi: "MS", Missouri: "MO", Montana: "MT", Nebraska: "NE", Nevada: "NV", "New Hampshire": "NH", "New Jersey": "NJ", "New Mexico": "NM", "New York": "NY", "North Carolina": "NC", "North Dakota": "ND", Ohio: "OH", Oklahoma: "OK", Oregon: "OR", Pennsylvania: "PA", "Rhode Island": "RI", "South Carolina": "SC", "South Dakota": "SD", Tennessee: "TN", Texas: "TX", Utah: "UT", Vermont: "VT", Virginia: "VA", Washington: "WA", "West Virginia": "WV", Wisconsin: "WI", Wyoming: "WY" };
+  function trvCard(e, all) {
+    var ns = nextSale(e), near = all.filter(function (o) { return o.id !== e.id; }).map(function (o) { return { o: o, m: miles(e, o) }; }).filter(function (x) { return x.m != null && x.m <= 75; }).sort(function (a, b) { return a.m - b.m; });
+    var h = '<div class="trv-card" data-gsc-noview="1"><div class="trv-top"><b>' + esc(e.farm || "Unnamed farm") + '</b><button type="button" class="trv-ed" data-trv="edit" data-id="' + esc(e.id) + '">Edit</button></div>';
+    if (e.address) h += '<a class="trv-addr" href="https://maps.apple.com/?q=' + encodeURIComponent(e.address) + '" target="_blank" rel="noopener">' + esc(e.address) + " ›</a>";
+    var tags = (e.via || []).map(function (v) { return '<span class="trv-tag">' + esc(v) + "</span>"; }).join("");
+    if (tags || e.breeds) h += '<div class="trv-meta">' + tags + (e.breeds ? '<span class="trv-br">' + esc(e.breeds) + "</span>" : "") + "</div>";
+    var sales = (e.sales || []).slice().sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); }), t = isoToday();
+    if (sales.length) {
+      h += '<div class="trv-sales">';
+      sales.forEach(function (s) { var past = s.date && s.date < t; h += '<div class="trv-sale' + (past ? " past" : "") + '"><span class="d">' + (s.date ? fmtD(s.date) : "No date") + '</span><span class="n">' + esc([s.type, s.note].filter(Boolean).join(" · ") || "Sale") + "</span>" + (s.date && !past ? '<button type="button" data-trv="cal" data-id="' + esc(e.id) + '" data-sid="' + esc(s.id) + '">+ Calendar</button>' : "") + "</div>"; });
+      h += "</div>";
+    }
+    if (near.length) {
+      h += '<div class="trv-near"><span class="k">Nearby</span> ' + near.slice(0, 3).map(function (x) { return esc(x.o.farm || "Farm") + " · " + Math.round(x.m) + " mi"; }).join(" &nbsp;·&nbsp; ") + "</div>";
+      if (ns) { var wk = near.map(function (x) { var s2 = (x.o.sales || []).filter(function (s) { if (!s.date) return false; var dd = Math.abs((dnum(s.date) - dnum(ns.date)) / DAY); return dd <= 4; })[0]; return s2 ? esc(x.o.farm || "Farm") + " " + fmtD(s2.date) + " (" + Math.round(x.m) + " mi)" : null; }).filter(Boolean);
+        if (wk.length) h += '<div class="trv-near hot"><span class="k">Same trip</span> ' + wk.join(" &nbsp;·&nbsp; ") + "</div>"; }
+    }
+    return h + "</div>";
+  }
+  function travelsHTML() {
+    var all = trvAll(), mode = trvSort(), list = all.slice();
+    var sorts = [["next", "Next sale"], ["name", "Name"], ["loc", "Location"], ["state", "State"], ["added", "Newest"]];
+    var h = '<div class="trv-head"><div class="gt-ttl" style="margin:0">Travels</div><button type="button" class="trv-add" data-trv="add">+ Add Farm</button></div>' +
+      '<div class="trv-note">Farms to visit and their sale dates. The same list shows on every farm.</div>' +
+      '<div class="trv-sort"><span>Sort</span>' + sorts.map(function (s) { return '<button type="button" data-trv="sort" data-v="' + s[0] + '"' + (s[0] === mode ? ' class="on"' : "") + ">" + s[1] + "</button>"; }).join("") + "</div>";
+    if (!all.length) return h + '<div class="gt-empty">No farms yet. Tap + Add Farm.</div>';
+    var byName = function (a, b) { return String(a.farm || "").localeCompare(String(b.farm || ""), void 0, { sensitivity: "base" }); };
+    if (mode === "loc") { clusters(list).forEach(function (c) { h += '<div class="gt-sec">' + esc(c.label) + " · " + c.items.length + "</div>" + c.items.sort(byName).map(function (e) { return trvCard(e, all); }).join(""); }); return h; }
+    if (mode === "state") { var g = {}; list.forEach(function (e) { var s = stateOf(e) || "No state"; (g[s] = g[s] || []).push(e); }); Object.keys(g).sort().forEach(function (s) { h += '<div class="gt-sec">' + esc(s) + " · " + g[s].length + "</div>" + g[s].sort(byName).map(function (e) { return trvCard(e, all); }).join(""); }); return h; }
+    if (mode === "name") list.sort(byName);
+    else if (mode === "added") list.sort(function (a, b) { return (b.added || 0) - (a.added || 0); });
+    else list.sort(function (a, b) { var x = nextSale(a), y = nextSale(b); if (x && y) return x.date.localeCompare(y.date); if (x) return -1; if (y) return 1; return byName(a, b); });
+    return h + list.map(function (e) { return trvCard(e, all); }).join("");
+  }
+  function salesSoonHTML() {
+    if (!tcOn("farms", "sales")) return "";
+    var t = isoToday(), lim = new Date(Date.now() + 60 * DAY), limS = lim.getFullYear() + "-" + String(lim.getMonth() + 1).padStart(2, "0") + "-" + String(lim.getDate()).padStart(2, "0"), rows = [];
+    trvAll().forEach(function (e) { (e.sales || []).forEach(function (s) { if (s.date && s.date >= t && s.date <= limS) rows.push({ e: e, s: s }); }); });
+    rows.sort(function (a, b) { return a.s.date.localeCompare(b.s.date); });
+    var h = '<div class="gt-h">Upcoming sales (Travels)</div>';
+    if (!rows.length) return h + '<div class="gt-empty">No sales in the next 60 days.</div>';
+    rows.slice(0, 6).forEach(function (x) { var dd = Math.round((dnum(x.s.date) - t0()) / DAY); h += '<div class="gt-li" data-trvgo="1"><div class="t"><b>' + esc(x.e.farm || "Farm") + "</b><small>" + esc([x.s.type, x.s.note].filter(Boolean).join(" · ") || "Sale") + '</small></div><div class="r">' + fmtD(x.s.date) + (dd >= 0 ? " · " + (dd === 0 ? "today" : dd + "d") : "") + "</div></div>"; });
+    return h;
+  }
+  // edit sheet
+  function trvSheet(id) {
+    var all = trvAll(), e = id ? all.filter(function (x) { return x.id === id; })[0] : null;
+    var f = e ? JSON.parse(JSON.stringify(e)) : { id: "t" + Date.now().toString(36), farm: "", address: "", via: [], breeds: "", sales: [], added: Date.now() };
+    var old = document.getElementById("gsc-trv-sheet"); if (old) old.remove();
+    var ov = mk("div", "gsc-trv-sheet");
+    var saleRow = function (s) { return '<div class="trv-srow" data-sid="' + esc(s.id) + '"><input type="date" data-k="date" value="' + esc(s.date || "") + '" aria-label="Sale date"><select data-k="type" aria-label="Sale type">' + SALE_T.map(function (t) { return "<option" + (t === (s.type || "Online") ? " selected" : "") + ">" + t + "</option>"; }).join("") + '</select><input data-k="note" placeholder="Note, e.g. Lot list out Feb 1" value="' + esc(s.note || "") + '"><button type="button" data-x="1" aria-label="Remove sale date">✕</button></div>'; };
+    var other = (f.via || []).filter(function (v) { return VIA.indexOf(v) < 0; }).join(", ");
+    ov.innerHTML = '<div class="trv-sh" role="dialog" aria-label="Travels farm"><div class="hd"><b>' + (e ? "Edit farm" : "Add farm") + '</b><button type="button" data-a="close" aria-label="Close">✕</button></div>' +
+      '<label>Farm name<input data-f="farm" value="' + esc(f.farm) + '" placeholder="e.g. Petry Club Lambs"></label>' +
+      '<label>Full address<textarea data-f="address" rows="2" placeholder="Street, town, state ZIP">' + esc(f.address) + "</textarea></label>" +
+      '<div class="lb">Selling via</div><div class="trv-chips">' + VIA.map(function (v) { return '<button type="button" data-via="' + v + '"' + ((f.via || []).indexOf(v) >= 0 ? ' class="on"' : "") + ">" + v + "</button>"; }).join("") + '</div><input data-f="viaOther" value="' + esc(other) + '" placeholder="Other (type your own)">' +
+      '<label>Breeds<input data-f="breeds" value="' + esc(f.breeds) + '" placeholder="e.g. Hampshire, Southdown"></label>' +
+      '<div class="lb">Sale dates</div><div class="trv-slist">' + (f.sales || []).map(saleRow).join("") + '</div><button type="button" class="trv-more" data-a="addsale">+ Add sale date</button>' +
+      '<div class="ft">' + (e ? '<button type="button" class="del" data-a="del">Delete</button>' : "<span></span>") + '<button type="button" class="sv" data-a="save">Save</button></div></div>';
+    document.body.appendChild(ov);
+    var q = function (s) { return ov.querySelector(s); };
+    ov.addEventListener("click", function (ev) {
+      var t = ev.target;
+      if (t === ov) { ov.remove(); return; }
+      var v = t.closest("[data-via]"); if (v) { v.classList.toggle("on"); return; }
+      var x = t.closest("[data-x]"); if (x) { x.closest(".trv-srow").remove(); return; }
+      var a = t.closest("[data-a]"); if (!a) return; var act = a.getAttribute("data-a");
+      if (act === "close") ov.remove();
+      else if (act === "addsale") { var w = mk("div"); w.innerHTML = saleRow({ id: "s" + Date.now().toString(36) }); q(".trv-slist").appendChild(w.firstChild); }
+      else if (act === "del") { if (!confirm("Delete " + (f.farm || "this farm") + " from Travels?")) return; trvSave(trvAll().filter(function (y) { return y.id !== f.id; })); ov.remove(); }
+      else if (act === "save") {
+        f.farm = q('[data-f="farm"]').value.trim(); f.address = q('[data-f="address"]').value.trim(); f.breeds = q('[data-f="breeds"]').value.trim();
+        f.via = [].map.call(ov.querySelectorAll("[data-via].on"), function (b) { return b.getAttribute("data-via"); }).concat(q('[data-f="viaOther"]').value.split(",").map(function (s) { return s.trim(); }).filter(Boolean));
+        f.sales = [].map.call(ov.querySelectorAll(".trv-srow"), function (r) { return { id: r.getAttribute("data-sid"), date: r.querySelector('[data-k="date"]').value, type: r.querySelector('[data-k="type"]').value, note: r.querySelector('[data-k="note"]').value.trim() }; }).filter(function (s) { return s.date || s.note; });
+        if (!f.farm) { alert("Add the farm name first."); return; }
+        var cur = trvAll(), i = -1; cur.forEach(function (y, j) { if (y.id === f.id) i = j; });
+        if (i >= 0) cur[i] = f; else cur.push(f);
+        trvSave(cur); ov.remove(); setTimeout(geoQueue, 300);
+      }
+    });
+    setTimeout(function () { var i = q('[data-f="farm"]'); if (i && !e) i.focus(); }, 50);
+  }
+  function trvClick(t) {
+    var a = t.getAttribute("data-trv"), id = t.getAttribute("data-id");
+    if (a === "add") trvSheet(null);
+    else if (a === "edit") trvSheet(id);
+    else if (a === "sort") { try { localStorage.setItem(TRV_SORT, t.getAttribute("data-v")); } catch (e) {} var b = document.getElementById("gsc-pt"); if (b) b.__h = ""; schedule(); }
+    else if (a === "cal") { var e = trvAll().filter(function (x) { return x.id === id; })[0], s = e && (e.sales || []).filter(function (y) { return y.id === t.getAttribute("data-sid"); })[0]; if (e && s && window.gscIcs) window.gscIcs({ uid: "trv-" + e.id + "-" + s.id, title: (e.farm || "Farm") + " sale" + (s.type ? " (" + s.type + ")" : ""), date: s.date, location: e.address || "", notes: [s.note, e.breeds && "Breeds: " + e.breeds].filter(Boolean).join("\n") }); }
+  }
+  var TRVCSS = [
+    ".trv-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}",
+    ".trv-add,.trv-ed{border:1.5px solid " + GOLD + ";background:#fff;color:" + GOLDD + ";border-radius:999px;padding:6px 14px;font:700 13.5px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}",
+    ".trv-add{background:linear-gradient(180deg,#E4CC96,#B8963F);color:" + INK + ";border:0}",
+    ".trv-note{font-size:12.5px;color:#C9C3B6;margin-bottom:10px}",
+    ".trv-sort{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px;align-items:center}.trv-sort::-webkit-scrollbar{display:none}",
+    ".trv-sort span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:" + GOLD + ";font-weight:800;flex-shrink:0}",
+    ".trv-sort button{flex-shrink:0;border:1px solid #DDD8CC;background:#fff;color:#555;border-radius:999px;padding:5px 12px;font-weight:600;font-size:13px;font-family:inherit;cursor:pointer}",
+    ".trv-sort button.on{background:" + INK + ";color:#D9C089;border-color:" + GOLD + "}",
+    ".trv-card{background:#fff;border:1.5px solid #D9C089;border-radius:16px;padding:12px 14px;margin-bottom:10px;color:" + INK + "}",
+    ".trv-top{display:flex;justify-content:space-between;align-items:center;gap:10px}.trv-top b{font-size:16px;min-width:0;overflow-wrap:anywhere}",
+    ".trv-addr{display:block;margin-top:4px;font-size:13.5px;color:" + GOLDD + ";text-decoration:none;overflow-wrap:anywhere}",
+    ".trv-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}.trv-tag{font-size:12px;font-weight:700;background:#F6EEDB;border:1px solid #E4CC96;color:" + GOLDD + ";border-radius:999px;padding:2px 9px}.trv-br{font-size:13px;color:" + SOFT + "}",
+    ".trv-sales{margin-top:8px;border-top:1px solid #EFE7D6}.trv-sale{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #F4EEE2;font-size:13.5px}.trv-sale .d{font-weight:700;min-width:62px}.trv-sale .n{flex:1;min-width:0;color:" + SOFT + ";overflow-wrap:anywhere}",
+    ".trv-sale.past{opacity:.5}.trv-sale button{border:1px solid #DDD8CC;background:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;color:" + GOLDD + ";cursor:pointer;flex-shrink:0}",
+    ".trv-near{margin-top:8px;font-size:12.5px;color:" + SOFT + "}.trv-near .k,.trv-near.hot .k{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:" + GOLDD + ";margin-right:4px}.trv-near.hot{color:" + INK + "}",
+    "#gsc-trv-sheet{position:fixed;inset:0;z-index:9995;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}",
+    ".trv-sh{background:#fff;color:" + INK + ";width:100%;max-width:560px;max-height:90vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:14px 18px calc(24px + env(safe-area-inset-bottom));box-sizing:border-box;font-size:14px}",
+    ".trv-sh .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.trv-sh .hd b{font-size:19px}.trv-sh .hd button{border:0;background:none;font-size:18px;color:" + SOFT + ";cursor:pointer}",
+    ".trv-sh label,.trv-sh .lb{display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:" + GOLDD + ";font-weight:700;margin:10px 0 4px}",
+    ".trv-sh input,.trv-sh textarea,.trv-sh select{display:block;width:100%;box-sizing:border-box;margin-top:4px;border:1px solid #DDD8CC;border-radius:10px;padding:9px 11px;font-size:15px;font-family:inherit;color:" + INK + ";background:#fff;text-transform:none;letter-spacing:0;font-weight:400}",
+    ".trv-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.trv-chips button{border:1px solid #DDD8CC;background:#fff;border-radius:999px;padding:6px 13px;font-weight:600;font-size:13.5px;font-family:inherit;cursor:pointer;color:" + INK + "}.trv-chips button.on{background:#E4CC96;border-color:" + GOLD + "}",
+    ".trv-srow{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:center;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #F1ECE1}.trv-srow input[data-k=note]{grid-column:1 / 3}.trv-srow input,.trv-srow select{margin:0}",
+    ".trv-srow button{border:0;background:none;color:#8C4A4A;font-size:16px;cursor:pointer;grid-row:1 / 3;grid-column:3}",
+    ".trv-more{border:1px dashed " + GOLD + ";background:#fff;color:" + GOLDD + ";border-radius:10px;padding:8px;width:100%;font-weight:700;font-family:inherit;cursor:pointer}",
+    ".trv-sh .ft{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px}.trv-sh .sv{min-width:130px;min-height:44px;border:0;border-radius:999px;background:linear-gradient(180deg,#E4CC96,#B8963F);font-weight:800;font-size:15px;font-family:inherit;cursor:pointer}.trv-sh .del{border:0;background:none;color:#8C4A4A;font-weight:700;font-family:inherit;cursor:pointer}"
+  ].join("\n");
+  var stT = mk("style", "gsc-trv-css"); stT.textContent = TRVCSS; document.head.appendChild(stT);
+  window.addEventListener("online", function () { setTimeout(geoQueue, 500); });
+
   // ---------- part panels ----------
   function setPT(p) {
     var de = document.documentElement, box = document.getElementById("gsc-pt");
@@ -444,6 +633,7 @@
     if (box.parentNode !== host) host.insertBefore(box, p.te.nextSibling);
     var h = "";
     if (p.id === "__farms") h = farmsHTML(true);
+    else if (p.id === "__travels") { h = travelsHTML(); setTimeout(geoQueue, 400); }
     else if (p.r === "herd") { var now = new Date(), n = N(); h = '<div class="gt-day">' + n.DOW[now.getDay()] + ", " + n.MON[now.getMonth()] + " " + now.getDate() + '</div><div class="gt-ttl">Herd Today</div>' + herdHTML(false); }
     else h = slPanel();
     if (box.__h !== h) { box.innerHTML = h; box.__h = h; }
@@ -464,6 +654,8 @@
     return h.replace('<div class="gt-ttl">Today</div>', '<div class="gt-ttl">Show Lambs Today</div>');
   }
   function ptClick(e) {
+    var tv = e.target.closest("[data-trv]"); if (tv) { e.preventDefault(); trvClick(tv); return; }
+    if (e.target.closest(".trv-addr")) return;
     var t = e.target.closest("[data-go],[data-act],[data-hgo],[data-sgo],[data-farm],[data-fadd]"); if (!t) return;
     var r = root(), te = tabsEl();
     if (t.hasAttribute("data-farm")) { pickFarm(t.getAttribute("data-farm")); return; }
@@ -504,7 +696,7 @@
   // ---------- Today snapshot switches card (in each part's Settings) ----------
   function drawTcSet() {
     var r = root(), te = tabsEl(), body = document.querySelector(".gx-body"), box = document.getElementById("gsc-tcset");
-    var cur = te ? activeTab(te) : null, part = r === "showbarn" && cur === "years" ? "sl" : r === "herd" && cur === "hsettings" ? "herd" : null;
+    var cur = te ? activeTab(te) : null, part = r === "showbarn" && cur === "years" ? "sl" : r === "herd" && cur === "hsettings" ? "herd" : r === "otherfarms" && cur === "settings" ? "farms" : null;
     if (!part || isSM() || inBarToday() || virt[r]) { if (box) box.remove(); return; }
     if (!box) {
       box = mk("div", "gsc-tcset");
@@ -517,11 +709,11 @@
     var ws = document.getElementById("gsc-weighset"), prev = ws && ws.parentNode === te.parentNode ? ws : te;
     if (box.parentNode !== te.parentNode || box.previousSibling !== prev) te.parentNode.insertBefore(box, prev.nextSibling);
     // v153: both Show Lambs and Herd snapshots show in either Settings; this part's list comes first
-    var parts = part === "sl" ? ["sl", "herd"] : ["herd", "sl"], fo = tcFold();
+    var parts = (part === "sl" ? ["sl", "herd"] : part === "farms" ? ["farms", "sl", "herd"] : ["herd", "sl"]).concat(part === "farms" ? [] : ["farms"]), fo = tcFold();
     var sec = function (p) {
       var lab = {}; TC[p].forEach(function (x) { lab[x[0]] = x[1]; });
       var ord = tcOrder(p), on = ord.filter(function (k) { return tcOn(p, k); }).length, key = "p:" + p, open = fo[key] != null ? fo[key] : p === part;
-      return '<details class="tcs" data-fold="' + key + '"' + (open ? " open" : "") + '><summary><span>' + (p === "sl" ? "Show Lambs" : "Herd") + ' Today</span><em>' + on + " of " + ord.length + " on</em></summary>" +
+      return '<details class="tcs" data-fold="' + key + '"' + (open ? " open" : "") + '><summary><span>' + (p === "sl" ? "Show Lambs" : p === "farms" ? "Other Farms" : "Herd") + ' Today</span><em>' + on + " of " + ord.length + " on</em></summary>" +
         ord.map(function (k, i) { return '<div class="tcr"><label><input type="checkbox" data-p="' + p + '" data-tc="' + k + '"' + (tcOn(p, k) ? " checked" : "") + "><span>" + esc(lab[k]) + '</span></label><button type="button" data-p="' + p + '" data-k="' + k + '" data-mv="-1"' + (i === 0 ? " disabled" : "") + ' aria-label="Move up">↑</button><button type="button" data-p="' + p + '" data-k="' + k + '" data-mv="1"' + (i === ord.length - 1 ? " disabled" : "") + ' aria-label="Move down">↓</button></div>'; }).join("") + "</details>";
     };
     var all = fo.card == null ? true : fo.card;
@@ -590,7 +782,7 @@
   function tick() { pend = false; try { draw(); drawTcSet(); drawOverall(); drawSaveBtns(); } catch (e) { if (window.console) console.warn("groups", e); } }
   function schedule() { if (pend) return; pend = true; requestAnimationFrame(tick); }
   // a real tab tapped anywhere (search result, Today tile, tour) closes the part panel
-  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".gx-tabs > button[data-tab], .gx-rootbar button[data-root], #gsc-nav button"); if (b) { virt[root()] = null; if (b.closest("#gsc-nav")) { virt = {}; setTimeout(schedule, 250); setTimeout(schedule, 600); } openMenu = false; schedule(); } }, true);
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".gx-tabs > button[data-tab], .gx-rootbar button[data-root], #gsc-nav button"); if (b) { virt[root()] = null; if (b.closest("#gsc-nav")) { virt = {}; settingsMode = /settings/i.test(b.textContent || ""); setTimeout(schedule, 250); setTimeout(schedule, 600); } openMenu = false; schedule(); } }, true);
   function start() {
     tick();
     new MutationObserver(function (ms) {

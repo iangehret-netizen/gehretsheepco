@@ -414,6 +414,7 @@ function gxIcs(ev){
   var ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//"+gxBrand()+"//EN","BEGIN:VEVENT","UID:"+uid,"DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z","DTSTART;VALUE=DATE:"+d,"DTEND;VALUE=DATE:"+e2,"SUMMARY:"+gxIcsEsc(ev.title),ev.location?"LOCATION:"+gxIcsEsc(ev.location):"","DESCRIPTION:"+gxIcsEsc(ev.notes||""),"END:VEVENT","END:VCALENDAR"].filter(Boolean).join("\r\n");
   gxDownload((ev.title||"event").replace(/[^\w\- ]+/g,"").trim()+".ics",ics,"text/calendar")
 }
+window.gscIcs=function(ev){gxIcs(ev)};
 function gxIcsShow(s){gxIcs({uid:"show-"+s.id,title:s.name,date:s.date,location:[s.city,s.state].filter(Boolean).join(", "),notes:[s.judge&&"Judge: "+s.judge,s.notes].filter(Boolean).join("\n")})}
 function gxExpLamb(b){var base=b.rebreedDate||b.breedingDate;return base?xf(base,147):""}
 function gxIcsLambing(b){var d=gxExpLamb(b);gxIcs({uid:"lamb-"+b.id,title:"Lambing due: "+(b.ewe||"ewe"),date:d,notes:["Bred "+(b.rebreedDate||b.breedingDate)+" to "+((b.rebreedDate?b.rebreedBuck:b.buck)||"?"),b.via].filter(Boolean).join(" \u00b7 ")})}

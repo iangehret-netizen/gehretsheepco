@@ -288,7 +288,7 @@
     });
     var r = activeRoot();
     if (r !== "otherfarms") lastSec = r;
-    var on = inToday() ? "today" : (isSettingsTab() && r !== "otherfarms") ? "settings" : r;
+    var on = inToday() ? "today" : isSettingsTab() ? "settings" : r;
     if (pendOn && Date.now() - pendOn.t < 700) on = pendOn.k; else pendOn = null;
     [].forEach.call(bar.children, function (b) { var x = b.getAttribute("data-k") === on; if (b.classList.contains("on") !== x) b.classList.toggle("on", x); });
   }
@@ -310,7 +310,8 @@
     filt = null;
     showToday(false);
     if (k === "settings") {
-      var r = activeRoot(); if (r === "otherfarms") r = lastSec;
+      // v160: Settings opens the Settings of the part you're in (Other Farms too, when a farm is open)
+      var r = activeRoot(); if (r === "otherfarms" && !tabBtns().some(function (x) { return /^settings$/i.test(x.textContent.trim()); })) r = lastSec;
       goRoot(r);
       later(function () { goSettingsTab(); later(render, 80); try { window.scrollTo(0, 0); } catch (e) {} }, 60);
       return;
