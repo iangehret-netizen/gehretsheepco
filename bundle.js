@@ -1588,6 +1588,13 @@ function wfGuard(id,cur,n){if(wfApplying||!wfLive(id))return n;var blocked=!1;
   if(blocked&&Date.now()-wfWarnAt>8000){wfWarnAt=Date.now();setTimeout(function(){alert("Wallen's records come from the Wallen app, so they're view-only here. Make the change in the Wallen app and approve it here. My Price and My Notes are yours to change.")},30)}
   return n}
 window.gscWfCheck=function(){try{var st=wfS();if(!st.on||!st.farm)return;gxOfData(st.farm);setTimeout(function(){wfCheck()},1500)}catch(e){}};
+/* v170: the first load keeps your own My Notes / My Price on records that match */
+function wfKeepOwn(arr,rec,t){var o=(arr||[]).filter(function(z){return z&&String(z.id)===String(rec.id)})[0],n=Object.assign({},rec);if(o)(WF_OWN[t]||[]).forEach(function(f){if(o[f]!==undefined&&o[f]!==""&&!(Array.isArray(o[f])&&!o[f].length))n[f]=o[f]});return n}
+/* v170: lets the Club App Feed card (clubfeed.js) run this same Wallen feed */
+window.gscWf={st:wfS,ui:function(){return gxGet("gx:wfui",{})||{}},sub:function(fn){gxSub(WF_KEY,fn);gxSub("gx:wfui",fn)},check:function(){return wfCheck()},
+  counts:function(id){var d=gxOfData(id);return d?[(d.ewes||[]).length,(d.roster||[]).length,(d.sales||[]).reduce(function(a,s){return a+(s.lots||[]).length},0)]:null},
+  on:function(id){var s=wfS();wfSet(s.farm===id&&s.loaded?{on:!0}:{on:!0,farm:id,loaded:0,pending:[],denied:{},lastOk:0,lastErr:""});setTimeout(wfCheck,50)},off:function(){wfSet({on:!1})},
+  unlock:function(p){return wfSignIn(p).then(function(){wfUi({needPass:!1});wfCheck()})}};
 function wfApply(fid,fn){wfApplying=!0;try{gxOfSave(fid,fn)}finally{wfApplying=!1}}
 
 /* ---- check Wallen and build the approval list ---- */
@@ -1597,9 +1604,9 @@ async function wfCheck(){var st=wfS(),fid=st.farm;if(!st.on||!fid||wfBusy)return
     var herd=await wfRead("sheepwrld:herd"),of=await wfRead("sheepwrld:of:wallen");if(!herd&&!of)throw new Error("Nothing came back from the Wallen app yet.");
     var W=wfWallen(herd,of);st=wfS();if(!st.on||st.farm!==fid)return;
     if(!st.loaded){var ne=0,nr=0,nl=0;
-      wfApply(fid,function(x){x.ewes=Object.keys(W).filter(function(k){return k[0]==="e"}).map(function(k){ne++;return W[k]});
-        x.roster=Object.keys(W).filter(function(k){return k[0]==="r"}).map(function(k){nr++;return W[k]});
-        x.sales=Object.keys(W).filter(function(k){return k[0]==="s"}).map(function(k){var s=wfSaleOut(W,k);nl+=s.lots.length;return s});
+      wfApply(fid,function(x){x.ewes=Object.keys(W).filter(function(k){return k[0]==="e"}).map(function(k){ne++;return wfKeepOwn(x.ewes,W[k],"ewe")});
+        x.roster=Object.keys(W).filter(function(k){return k[0]==="r"}).map(function(k){nr++;return wfKeepOwn(x.roster,W[k],"roster")});
+        var oldL={};(x.sales||[]).forEach(function(s){oldL[s.id]=s.lots});x.sales=Object.keys(W).filter(function(k){return k[0]==="s"}).map(function(k){var s=wfSaleOut(W,k);nl+=s.lots.length;s.lots=s.lots.map(function(l){return wfKeepOwn(oldL[s.id],l,"lot")});return s});
         var ys=(of&&of.years||[]).slice();x.roster.forEach(function(r){if(r.year&&ys.indexOf(r.year)<0)ys.push(r.year)});x.years=ys;return x});
       wfSet({loaded:Date.now(),lastOk:Date.now(),lastErr:"",pending:[],denied:{},log:[{at:Date.now(),label:"First load from the Wallen app",act:"loaded",ch:[["Ewes","",String(ne)],["Roster lambs","",String(nr)],["Sale lots","",String(nl)]]}].concat(wfLogTrim(st.log))});return}
     var d=Object.assign(gxOfBlank(),gxOfData(fid)||{}),G=wfGehret(d),keys={},newS={},goneS={},old={};(st.pending||[]).forEach(function(p){old[p.k+"|"+p.h]=p.at});

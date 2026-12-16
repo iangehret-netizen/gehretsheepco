@@ -11,14 +11,22 @@
     { id: "petry", name: "Petry Club Lambs", coll: "petry_sync", of: "sheepwrld:of:petry",
       cfg: { apiKey: "AIzaSyCaw0zLhU8TrgoPbpp8UUjb2mI3JkbmS9E", authDomain: "petry-club-lambs.firebaseapp.com", projectId: "petry-club-lambs", storageBucket: "petry-club-lambs.firebasestorage.app", messagingSenderId: "31545090358", appId: "1:31545090358:web:44f8dca8a0f7c771465397" } },
     { id: "stickley", name: "Gehret Stickley Livestock", coll: "gsl_sync", of: "sheepwrld:of:stickley",
-      cfg: { apiKey: "AIzaSyBJtqx43RwQjMzBBN7fZxUAPNZ1AlY55WY", authDomain: "gehret-stickley-livestock.firebaseapp.com", projectId: "gehret-stickley-livestock", storageBucket: "gehret-stickley-livestock.firebasestorage.app", messagingSenderId: "1013331047640", appId: "1:1013331047640:web:6f39eb1540b94645a353ad" } }
+      cfg: { apiKey: "AIzaSyBJtqx43RwQjMzBBN7fZxUAPNZ1AlY55WY", authDomain: "gehret-stickley-livestock.firebaseapp.com", projectId: "gehret-stickley-livestock", storageBucket: "gehret-stickley-livestock.firebasestorage.app", messagingSenderId: "1013331047640", appId: "1:1013331047640:web:6f39eb1540b94645a353ad" } },
+    { id: "wallen", name: "Wallen Club Lambs", wf: true } // v170: the Wallen feed itself runs in bundle.js (sheepwrld:wlfeed); this card only shows and steers it
   ];
   var OWN = { ewe: ["myNotes", "babies"], roster: ["myNotes"], lot: ["myPrice", "myNotes"] };
   function srcById(id) { for (var i = 0; i < SRC.length; i++) if (SRC[i].id === id) return SRC[i]; return null; }
   function lsGet(k) { try { return JSON.parse(localStorage.getItem(P + k) || "null"); } catch (e) { return null; } }
   function lsSet(k, v) { var s = JSON.stringify(v); try { if (window.storage && window.storage.set) window.storage.set(k, s); else localStorage.setItem(P + k, s); } catch (e) {} try { localStorage.setItem(P + k, s); } catch (e) {} }
   function cfgAll() { var v = lsGet(KEY); return v && typeof v === "object" ? v : {}; }
-  function cfgOf(id) { return cfgAll()[id] || {}; }
+  var wfErr = "";
+  function wfCfg() {
+    var W = window.gscWf; if (!W) return {};
+    var s = W.st(), u = W.ui(), on = !!(s.on && s.farm);
+    return { on: on, farm: s.farm, lastOk: s.lastOk, needPass: on && !!u.needPass, busy: !!u.checking, counts: on && s.loaded ? W.counts(s.farm) : null,
+      lastErr: wfErr || (s.lastErr && (!s.lastOk || s.lastErrAt > s.lastOk) ? s.lastErr : "") };
+  }
+  function cfgOf(id) { return id === "wallen" ? wfCfg() : cfgAll()[id] || {}; }
   function cfgSet(id, patch) { var c = cfgAll(); c[id] = Object.assign({}, c[id] || {}, patch); lsSet(KEY, c); }
   function srcForFarm(fid) { for (var i = 0; i < SRC.length; i++) { var c = cfgOf(SRC[i].id); if (c.on && c.farm === fid) return SRC[i]; } return null; }
   window.gscFeedFarm = function (fid) { return !!srcForFarm(fid); };
@@ -53,6 +61,7 @@
   }
   var busy = {};
   async function check(s, force) {
+    if (s.wf) { if (force && window.gscWf) window.gscWf.check(); return; } // Wallen checks itself when its farm opens
     var c = cfgOf(s.id), fid = c.farm;
     if (!c.on || !fid || busy[s.id]) return;
     if (!force && c.lastOk && Date.now() - c.lastOk < EVERY) return;
@@ -83,7 +92,7 @@
       cfgSet(s.id, { lastErr: msg, lastErrAt: Date.now(), needPass: /permission|unauth/i.test(code) || cfgOf(s.id).needPass });
     } finally { busy[s.id] = 0; ui(); }
   }
-  function checkAll(force) { SRC.forEach(function (s) { check(s, force); }); }
+  function checkAll(force) { SRC.forEach(function (s) { if (!s.wf) check(s, force); }); }
 
   // ---------- Settings card on the farm's Settings tab ----------
   function farms() { var l = lsGet("sheepwrld:otherfarms"); return Array.isArray(l) ? l : []; }
@@ -99,7 +108,16 @@
       box.style.cssText = "background:#fff;border:1px solid #DDD8CC;border-radius:16px;padding:14px 16px;margin:0 0 14px;color:#1B1B1B;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;box-sizing:border-box;max-width:100%";
       box.addEventListener("change", function (e) {
         var t = e.target; if (!t || t.id !== "gcf-src") return; var fid = curFarm(), v = t.value;
-        SRC.forEach(function (s) { var c = cfgOf(s.id); if (s.id === v) cfgSet(s.id, { on: true, farm: fid, lastOk: 0 }); else if (c.farm === fid && c.on) cfgSet(s.id, { on: false }); });
+        var W = window.gscWf, ws = W ? W.st() : {}; wfErr = "";
+        if (v === "wallen") {
+          if (!W) { box.__h = ""; ui(); return; }
+          var fm = farms().filter(function (f) { return f.id === fid; })[0] || {}, n = W.counts(fid) || [0, 0, 0], was = ws.on && ws.farm && ws.farm !== fid;
+          if (!(ws.farm === fid && ws.loaded) && !confirm("Link " + (fm.name || "this farm") + " to the Wallen app?\n\nThe first update replaces this farm's Ewes (" + n[0] + "), Roster lambs (" + n[1] + ") and Sale lots (" + n[2] + ") with the ones in the Wallen app. Your My Notes and My Price on matching records stay, and so do Notes, Results, Bucks and the logo." + (was ? "\n\nThe feed moves here from the farm it's on now." : ""))) { box.__h = ""; ui(); return; }
+          SRC.forEach(function (s) { if (!s.wf) { var c = cfgOf(s.id); if (c.farm === fid && c.on) cfgSet(s.id, { on: false }); } });
+          W.on(fid); box.__h = ""; ui(); return;
+        }
+        if (ws.on && ws.farm === fid) W.off();
+        SRC.forEach(function (s) { if (s.wf) return; var c = cfgOf(s.id); if (s.id === v) cfgSet(s.id, { on: true, farm: fid, lastOk: 0 }); else if (c.farm === fid && c.on) cfgSet(s.id, { on: false }); });
         box.__h = ""; ui(); if (v) check(srcById(v), true);
       });
       box.addEventListener("click", function (e) {
@@ -108,6 +126,7 @@
         if (b.getAttribute("data-a") === "now") { check(s, true); return; }
         if (b.getAttribute("data-a") === "pass") {
           var inp = box.querySelector("#gcf-pass"), pw = inp && inp.value; if (!pw) return; b.disabled = true; inp.blur();
+          if (s.wf) { window.gscWf.unlock(pw.trim()).then(function () { wfErr = ""; box.__h = ""; ui(); }).catch(function () { wfErr = "That passcode didn't work for " + s.name + "."; box.__h = ""; ui(); }); return; }
           window.__fb.signInWithEmailAndPassword(app(s).auth, READER, pw).then(function () { cfgSet(s.id, { needPass: false, lastErr: "" }); box.__h = ""; check(s, true); })
             .catch(function () { cfgSet(s.id, { lastErr: "That passcode didn't work for " + s.name + "." }); box.__h = ""; ui(); });
         }
@@ -123,12 +142,12 @@
       '<div style="font-size:13px;color:#6B6457;margin-bottom:10px">Link this farm to one of your club apps. Its Ewes, Roster and Sales update here on their own (one way — nothing goes back, and they aren\'t told). My Notes and My Price are yours and stay.</div>' +
       '<select id="gcf-src" style="width:100%;max-width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px;border:1px solid #DDD8CC;border-radius:10px;background:#fff">' + opts + "</select>";
     if (linked) {
-      h += '<div style="font-size:13px;margin-top:10px;color:#1B1B1B">' + (busy[linked.id] ? "Checking " + esc(linked.name) + "…" : "Updated from " + esc(linked.name) + " " + ago(c.lastOk)) +
+      h += '<div style="font-size:13px;margin-top:10px;color:#1B1B1B">' + (busy[linked.id] || c.busy ? "Checking " + esc(linked.name) + "…" : "Updated from " + esc(linked.name) + " " + ago(c.lastOk)) +
         (c.counts ? ' · <span style="color:#6B6457">' + c.counts[0] + " ewes · " + c.counts[1] + " roster lambs · " + c.counts[2] + " sale lots</span>" : "") + "</div>";
       if (c.lastErr) h += '<div style="font-size:13px;margin-top:6px;color:#8C4A4A">' + esc(c.lastErr) + "</div>";
       if (c.needPass) h += '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><input id="gcf-pass" type="password" autocomplete="off" placeholder="Reader passcode for ' + esc(linked.name) + '" style="flex:1;min-width:0;font-size:16px;padding:10px 12px;border:1px solid #DDD8CC;border-radius:10px"><button type="button" data-a="pass" data-s="' + linked.id + '" style="padding:10px 16px;border-radius:999px;border:0;background:linear-gradient(180deg,#E4CC96,#B8963F);color:#1B1B1B;font-weight:700">Unlock</button></div>';
       h += '<div style="margin-top:10px"><button type="button" data-a="now" data-s="' + linked.id + '" style="padding:9px 16px;border-radius:999px;border:1px solid #B8963F;background:#fff;color:#1B1B1B;font-weight:600">Check now</button>' +
-        '<span style="font-size:12px;color:#6B6457;margin-left:10px">Updates on its own each time you open the app. Edits to their records here get replaced.</span></div>';
+        '<span style="font-size:12px;color:#6B6457;margin-left:10px">Updates on its own each time you open the app. ' + (linked.wf ? "Wallen\'s records are view-only here." : "Edits to their records here get replaced.") + '</span></div>';
     }
     if (b2.__h !== h && !(document.activeElement && document.activeElement.id === "gcf-pass" && b2.contains(document.activeElement))) { var keepPw = b2.querySelector && b2.querySelector("#gcf-pass"), pv = keepPw ? keepPw.value : ""; b2.innerHTML = h; b2.__h = h; var np = b2.querySelector("#gcf-pass"); if (np && pv) np.value = pv; }
   }
@@ -145,8 +164,9 @@
   // v163: every time the app opens (or comes back to the front), Petry, Stickley and Wallen all update together — no buttons
   function autoLink() {
     var fs = farms(), c = cfgAll(), pat = { petry: /petry/i, stickley: /stickley/i };
-    SRC.forEach(function (s) { if (c[s.id] && c[s.id].farm) return; var f = fs.filter(function (x) { return pat[s.id].test(x.name || ""); })[0]; if (f) cfgSet(s.id, { on: true, farm: f.id, lastOk: 0 }); });
+    SRC.forEach(function (s) { if (s.wf || c[s.id] && c[s.id].farm) return; var f = fs.filter(function (x) { return pat[s.id].test(x.name || ""); })[0]; if (f) cfgSet(s.id, { on: true, farm: f.id, lastOk: 0 }); });
   }
+  if (window.gscWf) window.gscWf.sub(function () { setTimeout(ui, 0); });
   var lastOpen = 0, hiddenAt = 0;
   function onOpen() { lastOpen = Date.now(); try { autoLink(); } catch (e) {} checkAll(true); if (window.gscWfCheck) window.gscWfCheck(); }
   setTimeout(onOpen, 4000);
