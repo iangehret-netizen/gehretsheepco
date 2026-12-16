@@ -1545,6 +1545,7 @@ function wfGuard(id,cur,n){if(wfApplying||!wfLive(id))return n;var blocked=!1;
     return Object.assign({},s,{lots:keep(s.lots,m.lots,"lot","l:")})});
   if(blocked&&Date.now()-wfWarnAt>8000){wfWarnAt=Date.now();setTimeout(function(){alert("Wallen's records come from the Wallen app, so they're view-only here. Make the change in the Wallen app and approve it here. My Price and My Notes are yours to change.")},30)}
   return n}
+window.gscWfCheck=function(){try{var st=wfS();if(!st.on||!st.farm)return;gxOfData(st.farm);setTimeout(function(){wfCheck()},1500)}catch(e){}};
 function wfApply(fid,fn){wfApplying=!0;try{gxOfSave(fid,fn)}finally{wfApplying=!1}}
 
 /* ---- check Wallen and build the approval list ---- */
@@ -1569,7 +1570,7 @@ async function wfCheck(){var st=wfS(),fid=st.farm;if(!st.on||!fid||wfBusy)return
       if(st.denied&&st.denied[k]===h)return;
       items.push({k:k,op:op,h:h,label:wfLabel(k,w||g,W),ch:ch,after:w?(t==="sale"?(op==="add"?wfSaleOut(W,k):Object.assign({},w,{__lots:void 0})):w):null,at:old[k+"|"+h]||Date.now()})});
     var ord={e:0,s:1,l:2,r:3};items.sort(function(a,b){return ord[a.k[0]]-ord[b.k[0]]||ofCmp(a.label,b.label)});
-    wfSet({pending:items,lastOk:Date.now(),lastErr:""})}
+    wfSet({pending:items,lastOk:Date.now(),lastErr:""});if(items.length)wfDecide(items,!0)}
   catch(e){var c=e&&e.code||"",msg=/permission|unauth/i.test(c)?"Wallen said no — the reader login or Wallen's Firebase rules need a look.":/network|unavailable/i.test(c)||navigator.onLine===!1?"Couldn't reach the Wallen app — no signal?":(e&&e.message)||"Couldn't reach the Wallen app.";
     if(/permission|unauth/i.test(c))wfUi({needPass:!0});wfSet({lastErr:msg,lastErrAt:Date.now()})}
   finally{wfBusy=!1;wfUi({checking:!1})}}
@@ -1623,12 +1624,12 @@ function WfPanel(p){var st=useGx(WF_KEY,{})||{},ui=useGx("gx:wfui",{})||{},os=ge
 function WfAuto(p){var on=useGx(WF_KEY,{})&&wfOnFor(p.farm.id);ge.useEffect(function(){if(on)wfCheck()},[on,p.farm.id,!!p.data]);return null}
 function WfSettings(p){var st=useGx(WF_KEY,{})||{},f=p.farm,on=wfOnFor(f.id),other=st.on&&st.farm&&st.farm!==f.id?(gxOfList().filter(function(z){return z.id===st.farm})[0]||{}).name||"another farm":"";
   function turnOn(){var same=st.farm===f.id&&st.loaded;
-    if(!same&&!confirm("Turn on the Wallen App Feed for "+(f.name||"this farm")+"?\n\nThe first check wipes this farm's Roster, Sales and Ewes and loads them from the Wallen app. Notes, Results, Bucks and the logo stay. After that, every change made in the Wallen app waits here for your approval."))return;
+    if(!same&&!confirm("Turn on the Wallen App Feed for "+(f.name||"this farm")+"?\n\nThe first check wipes this farm's Roster, Sales and Ewes and loads them from the Wallen app. Notes, Results, Bucks and the logo stay. After that, Wallen's changes come in on their own each time you open the app."))return;
     if(other&&!confirm("The feed is on for "+other+" right now. Move it to "+(f.name||"this farm")+"?"))return;
     wfSet(same?{on:!0}:{on:!0,farm:f.id,loaded:0,pending:[],denied:{},lastOk:0,lastErr:""});setTimeout(wfCheck,50)}
   function turnOff(){if(!confirm("Turn off the Wallen App Feed? Records already here stay, and Wallen's changes stop coming in until you turn it back on."))return;wfSet({on:!1})}
   return gxSection("Wallen App Feed",gxE("div",null,
-    gxNote("Pull Wallen's ewes, Lamb Roster and Sales from the Wallen app into this farm. Gehret only reads — it never changes anything in the Wallen app. Every change waits for your approval at the top of this farm. While it's on, Wallen's records here are view-only except My Price and My Notes."),
+    gxNote("Pull Wallen's ewes, Lamb Roster and Sales from the Wallen app into this farm. Gehret only reads — it never changes anything in the Wallen app. Changes come in on their own each time you open the app — no approving. While it's on, Wallen's records here are view-only except My Price and My Notes."),
     gxE("div",{className:"flex items-center gap-3 flex-wrap"},
       gxE("button",{type:"button",role:"switch","aria-checked":on,onClick:on?turnOff:turnOn,style:{width:56,height:30,borderRadius:999,background:on?Qe:"#CFCFCF",position:"relative",border:"none",flexShrink:0}},gxE("span",{style:{position:"absolute",top:3,left:on?29:3,width:24,height:24,borderRadius:999,background:"#FFFFFF",transition:"left .15s",boxShadow:"0 1px 3px rgba(0,0,0,.3)"}})),
       gxE("div",{className:"text-sm",style:{color:Ge,fontWeight:600}},on?"On — "+(st.loaded?"updated "+wfAgo(st.lastOk):"waiting for first load"):"Off"+(other?" (on for "+other+")":""))),

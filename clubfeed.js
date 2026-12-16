@@ -128,7 +128,7 @@
       if (c.lastErr) h += '<div style="font-size:13px;margin-top:6px;color:#8C4A4A">' + esc(c.lastErr) + "</div>";
       if (c.needPass) h += '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><input id="gcf-pass" type="password" autocomplete="off" placeholder="Reader passcode for ' + esc(linked.name) + '" style="flex:1;min-width:0;font-size:16px;padding:10px 12px;border:1px solid #DDD8CC;border-radius:10px"><button type="button" data-a="pass" data-s="' + linked.id + '" style="padding:10px 16px;border-radius:999px;border:0;background:linear-gradient(180deg,#E4CC96,#B8963F);color:#1B1B1B;font-weight:700">Unlock</button></div>';
       h += '<div style="margin-top:10px"><button type="button" data-a="now" data-s="' + linked.id + '" style="padding:9px 16px;border-radius:999px;border:1px solid #B8963F;background:#fff;color:#1B1B1B;font-weight:600">Check now</button>' +
-        '<span style="font-size:12px;color:#6B6457;margin-left:10px">Edits to their records here get replaced on the next update.</span></div>';
+        '<span style="font-size:12px;color:#6B6457;margin-left:10px">Updates on its own each time you open the app. Edits to their records here get replaced.</span></div>';
     }
     if (b2.__h !== h) { var keepPw = b2.querySelector && b2.querySelector("#gcf-pass"), pv = keepPw ? keepPw.value : ""; b2.innerHTML = h; b2.__h = h; var np = b2.querySelector("#gcf-pass"); if (np && pv) np.value = pv; }
   }
@@ -142,7 +142,16 @@
     }, 300);
   }).observe(document.documentElement, { childList: true, subtree: true });
   window.addEventListener("storage", function (e) { if (e.key === P + KEY) { if (box) box.__h = ""; ui(); } });
-  setTimeout(function () { checkAll(false); }, 4000);
-  setInterval(function () { if (document.visibilityState === "visible") checkAll(false); }, EVERY);
-  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") checkAll(false); });
+  // v163: every time the app opens (or comes back to the front), Petry, Stickley and Wallen all update together — no buttons
+  function autoLink() {
+    var fs = farms(), c = cfgAll(), pat = { petry: /petry/i, stickley: /stickley/i };
+    SRC.forEach(function (s) { if (c[s.id] && c[s.id].farm) return; var f = fs.filter(function (x) { return pat[s.id].test(x.name || ""); })[0]; if (f) cfgSet(s.id, { on: true, farm: f.id, lastOk: 0 }); });
+  }
+  var lastOpen = 0, hiddenAt = 0;
+  function onOpen() { lastOpen = Date.now(); try { autoLink(); } catch (e) {} checkAll(true); if (window.gscWfCheck) window.gscWfCheck(); }
+  setTimeout(onOpen, 4000);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 30000 && Date.now() - lastOpen > 30000) onOpen();
+  });
 })();

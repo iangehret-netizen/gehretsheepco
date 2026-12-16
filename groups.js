@@ -784,6 +784,7 @@
     var sel = document.querySelector('select[aria-label="Farm"]'), box = sel && sel.parentNode, line = document.getElementById("gsc-farmline");
     if (!sel || root() !== "otherfarms" || isSM()) { if (line) line.remove(); if (box) box.classList.remove("gsc-fp-hide"); return; }
     if (!box.classList.contains("gsc-fp-hide")) box.classList.add("gsc-fp-hide");
+    if (line) line.remove(); return; // v163: no farm line — switch farms from the Farms pill list
     if (!line) {
       line = mk("button", "gsc-farmline"); line.type = "button";
       line.addEventListener("click", function (e) { e.preventDefault(); var te = tabsEl(); if (te) tapGroup("otherfarms", te, "farms"); try { window.scrollTo(0, 0); } catch (x) {} });
