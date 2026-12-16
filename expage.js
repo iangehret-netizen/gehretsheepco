@@ -312,7 +312,7 @@
       var row = sheepRows().filter(function (r) { return r.id === id; })[0]; if (!row) return;
       bypass = true;
       try {
-        if (btnLabel) { var bt = [].filter.call(row.el.querySelectorAll("button"), function (b) { return b.textContent.trim() === btnLabel; })[0]; if (bt) bt.click(); }
+        if (btnLabel) { var bt = [].filter.call(row.el.querySelectorAll("button"), function (b) { return b.textContent.trim() === btnLabel; })[0]; if (bt) bt.click(); setTimeout(function () { try { row.el.scrollIntoView({ block: "center" }); } catch (e) {} }, 120); }
         else { var cell = [].filter.call(row.el.querySelectorAll("td"), function (td) { return norm(td.textContent) === norm(sheepName(s)); })[0] || row.el; cell.click(); }
       } finally { bypass = false; }
     }, 60);
@@ -409,7 +409,7 @@
   function onHerdClick(e) {
     if (bypass || isSM() || document.documentElement.classList.contains("gsc-xp")) return;
     var tab = window.__gscTab || "", c = collFor(tab); if (!c || !c.list.length) return;
-    var t = e.target; if (!t.closest || !t.closest(".gx-body") || t.closest("input,select,textarea,label,a,.gx-tabs,#gsc-qe,#gsc-qe-host")) return;
+    var t = e.target; if (!t.closest || !t.closest(".gx-body") || t.closest("input,select,textarea,label,a,td.gx-act[data-opts],.gx-tabs,#gsc-qe,#gsc-qe-host")) return;
     var byId = {}; c.list.forEach(function (r) { if (r && r.id != null) byId[String(r.id)] = r; });
     var el = t, rec = null, rowEl = null;
     for (var n = 0; el && n < 12 && !rec; n++, el = el.parentElement) { if (el.classList && el.classList.contains("gx-body")) break; var key = fiberKeyOwn(el); if (key != null && byId[String(key)]) { rec = byId[String(key)]; rowEl = el; } }
@@ -526,7 +526,7 @@
     if (bypass || isSM() || document.documentElement.classList.contains("gsc-xp")) return;
     if (!/:roster$/.test(window.__gscTab || "") || !/^sl:/.test(window.__gscTab || "")) return;
     var t = e.target; if (!t.closest || !t.closest(".gx-body")) return;
-    if (t.closest("input,select,textarea,label,a")) return;
+    if (t.closest("input,select,textarea,label,a,td.gx-act[data-opts]")) return;
     var btn = t.closest("button");
     // exhibitors: tap the card or its View button
     var exr = exRows().filter(function (r) { return r.el.contains(t); })[0];

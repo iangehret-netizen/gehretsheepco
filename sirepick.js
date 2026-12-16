@@ -88,7 +88,7 @@
 
   // ---------------------------------------------------------------- popup
   var box = null, cur = null, curKind = null, rows = [];
-  function el(tag, st, txt) { var e = document.createElement(tag); if (st) e.setAttribute("style", st); if (txt != null) e.textContent = txt; return e; }
+  function el(tag, st, txt) { var e = document.createElement(tag); if (st) e.style.cssText = st; if (txt != null) e.textContent = txt; return e; }
   function ensureBox() {
     if (box) return box;
     box = el("div", "position:fixed;z-index:100002;background:#fff;border:1px solid " + LINE + ";border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.16);overflow-y:auto;-webkit-overflow-scrolling:touch;max-height:260px;display:none;font-family:inherit");
@@ -170,7 +170,7 @@
         b.appendChild(dv);
       }
       if (!it.add) lastGrp = it.grp;
-      var r = el("div", "padding:9px 12px;border-top:1px solid #F1ECE1;cursor:pointer;display:flex;gap:6px;align-items:baseline;min-width:0");
+      var r = el("div", "padding:9px 12px;min-height:44px;box-sizing:border-box;border-top:1px solid #F1ECE1;cursor:pointer;display:flex;gap:6px;align-items:center;min-width:0");
       r.setAttribute("data-i", i);
       if (it.add) {
         r.appendChild(el("span", "color:" + GOLD + ";font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap", "+ Add “" + it.add + "” to Ref. Sires"));
@@ -178,7 +178,7 @@
         r.appendChild(el("span", "color:" + INK + ";font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto;min-width:0", it.name));
         if (it.by) r.appendChild(el("span", "color:" + SOFT + ";font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto;min-width:0", "· " + it.by));
       }
-      r.addEventListener("mouseenter", function () { r.style.background = CREAM; });
+      r.addEventListener("mouseenter", function () { r.style.background = "rgba(228,204,150,.16)"; });
       r.addEventListener("mouseleave", function () { r.style.background = ""; });
       b.appendChild(r);
     });

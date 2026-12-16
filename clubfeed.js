@@ -107,14 +107,14 @@
         var s = srcById(b.getAttribute("data-s")); if (!s) return;
         if (b.getAttribute("data-a") === "now") { check(s, true); return; }
         if (b.getAttribute("data-a") === "pass") {
-          var inp = box.querySelector("#gcf-pass"), pw = inp && inp.value; if (!pw) return; b.disabled = true;
+          var inp = box.querySelector("#gcf-pass"), pw = inp && inp.value; if (!pw) return; b.disabled = true; inp.blur();
           window.__fb.signInWithEmailAndPassword(app(s).auth, READER, pw).then(function () { cfgSet(s.id, { needPass: false, lastErr: "" }); box.__h = ""; check(s, true); })
             .catch(function () { cfgSet(s.id, { lastErr: "That passcode didn't work for " + s.name + "." }); box.__h = ""; ui(); });
         }
       });
     }
     var b2 = have || box;
-    if (b2.parentNode !== te.parentNode || b2.previousSibling !== te) te.parentNode.insertBefore(b2, te.nextSibling);
+    if (b2.parentNode !== te.parentNode) te.parentNode.insertBefore(b2, te.nextSibling);
     var fid = curFarm(), linked = srcForFarm(fid), c = linked ? cfgOf(linked.id) : {};
     var opts = '<option value="">Off — not linked</option>' + SRC.map(function (s) {
       var o = cfgOf(s.id), elsewhere = o.on && o.farm && o.farm !== fid, fn = elsewhere ? (farms().filter(function (f) { return f.id === o.farm; })[0] || {}).name : "";
@@ -130,7 +130,7 @@
       h += '<div style="margin-top:10px"><button type="button" data-a="now" data-s="' + linked.id + '" style="padding:9px 16px;border-radius:999px;border:1px solid #B8963F;background:#fff;color:#1B1B1B;font-weight:600">Check now</button>' +
         '<span style="font-size:12px;color:#6B6457;margin-left:10px">Updates on its own each time you open the app. Edits to their records here get replaced.</span></div>';
     }
-    if (b2.__h !== h) { var keepPw = b2.querySelector && b2.querySelector("#gcf-pass"), pv = keepPw ? keepPw.value : ""; b2.innerHTML = h; b2.__h = h; var np = b2.querySelector("#gcf-pass"); if (np && pv) np.value = pv; }
+    if (b2.__h !== h && !(document.activeElement && document.activeElement.id === "gcf-pass" && b2.contains(document.activeElement))) { var keepPw = b2.querySelector && b2.querySelector("#gcf-pass"), pv = keepPw ? keepPw.value : ""; b2.innerHTML = h; b2.__h = h; var np = b2.querySelector("#gcf-pass"); if (np && pv) np.value = pv; }
   }
 
   // ---------- when it checks: app start, opening a linked farm, then every 5 minutes while open ----------

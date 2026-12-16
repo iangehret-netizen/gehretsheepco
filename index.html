@@ -112,7 +112,7 @@
     /* v92: app runs up under the clock/battery: dark top, no white haze */
     html, body { background: #1B1B1B; }
     .gx-hdr { padding-top: calc(36px + env(safe-area-inset-top)) !important; }
-    @media (max-width: 767px) { .gx-hdr { padding-top: calc(34px + env(safe-area-inset-top)) !important; } }
+    @media (max-width: 767px) { .gx-hdr { padding-top: calc(10px + env(safe-area-inset-top)) !important; } }
     body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #1B1B1B; z-index: 9990; pointer-events: none; }
     /* v126: iOS 26.1+ home-screen apps colour the strip behind the clock from a REAL element fixed at
        the very top (a ::before doesn't count). Without one iOS shows a blurred shadow of whatever is
@@ -142,7 +142,7 @@
     /* file pickers match the app's buttons */
     .gx-body input[type=file] { font-size: 14px; color: #6B6457; max-width: 100%; }
     .gx-body input[type=file]::file-selector-button { font: 600 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 7px 14px; margin-right: 10px; border: 1px solid #B8963F; border-radius: 999px; background: #fff; color: #9A7A2E; cursor: pointer; }
-    #gsc-topcap { position: fixed; top: 0; left: 0; right: 0; width: 100%; height: calc(env(safe-area-inset-top) + 26px); background: #1B1B1B; z-index: 9985; pointer-events: none; }
+    #gsc-topcap { position: fixed; top: 0; left: 0; right: 0; width: 100%; height: env(safe-area-inset-top); background: #1B1B1B; z-index: 9985; pointer-events: none; }
   </style>
   <!-- v77: phone tables fit the screen (pick columns + auto-shrink text), never run off the page -->
   <style id="gx-pin-ends">
@@ -247,7 +247,7 @@ var q=0;new MutationObserver(function(){if(q)return;q=1;requestAnimationFrame(fu
 var PASS=0;var menu=null;function close(){if(menu){if(menu._bd)menu._bd.remove();menu.remove();menu=null;document.querySelectorAll('td[data-open]').forEach(function(t){t.removeAttribute('data-open')})}}
 function rowTitle(td){var tr=td.closest('tr');var x='';{var cs=tr.querySelectorAll('td');for(var i=0;i<cs.length;i++){var y=cs[i].innerText.trim();if(y.length>1&&!/^[↑↓\s]+$/.test(y)&&!/^[—-]$/.test(y)){x=y;break}}}return x.split('\n')[0]}
 document.addEventListener('click',function(e){
-  if(PASS)return;
+  if(PASS||(!e.isTrusted&&e.target.closest&&e.target.closest('td.gx-act button')))return;
   if(menu&&menu.contains(e.target))return;
   var td=e.target.closest&&e.target.closest('td.gx-act[data-opts]');
   if(!td){close();return}
