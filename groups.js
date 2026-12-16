@@ -659,7 +659,7 @@
     var t = e.target.closest("[data-go],[data-act],[data-hgo],[data-sgo],[data-farm],[data-fadd]"); if (!t) return;
     var r = root(), te = tabsEl();
     if (t.hasAttribute("data-farm")) { pickFarm(t.getAttribute("data-farm")); return; }
-    if (t.hasAttribute("data-fadd")) { var ab = [].slice.call(document.querySelectorAll(".gx-hdr button, header button")).filter(function (b) { return /Add Farm/.test(b.textContent); })[0]; if (ab) ab.click(); return; }
+    if (t.hasAttribute("data-fadd")) { var fs0 = document.querySelector('select[aria-label="Farm"]'), ab = [].slice.call((fs0 && fs0.parentNode ? fs0.parentNode.querySelectorAll("button") : []).length ? fs0.parentNode.querySelectorAll("button") : document.querySelectorAll(".gx-hdr button, header button")).filter(function (b) { return /Add Farm/.test(b.textContent); })[0]; if (ab) ab.click(); return; }
     if (t.hasAttribute("data-sgo")) { goItem(r, te, t.getAttribute("data-sgo")); return; }
     if (t.hasAttribute("data-hgo")) { goItem(r, te, t.getAttribute("data-hgo")); return; }
     // Show Lambs tiles: same targets as the bottom-bar Today
@@ -779,7 +779,21 @@
 
   // ---------- keep in step ----------
   var pend = false;
-  function tick() { pend = false; try { draw(); drawTcSet(); drawOverall(); drawSaveBtns(); } catch (e) { if (window.console) console.warn("groups", e); } }
+  // v161: Other Farms header — the farm dropdown + Add Farm stay (hidden) for the app to use; a slim "Viewing" line replaces them
+  function drawFarmLine() {
+    var sel = document.querySelector('select[aria-label="Farm"]'), box = sel && sel.parentNode, line = document.getElementById("gsc-farmline");
+    if (!sel || root() !== "otherfarms" || isSM()) { if (line) line.remove(); if (box) box.classList.remove("gsc-fp-hide"); return; }
+    if (!box.classList.contains("gsc-fp-hide")) box.classList.add("gsc-fp-hide");
+    if (!line) {
+      line = mk("button", "gsc-farmline"); line.type = "button";
+      line.addEventListener("click", function (e) { e.preventDefault(); var te = tabsEl(); if (te) tapGroup("otherfarms", te, "farms"); try { window.scrollTo(0, 0); } catch (x) {} });
+    }
+    if (line.parentNode !== box.parentNode || line.previousSibling !== box) box.parentNode.insertBefore(line, box.nextSibling);
+    var o = sel.options[sel.selectedIndex], nm = o ? o.textContent : "", h = nm ? '<span class="k">Viewing</span><b>' + esc(nm) + '</b><span class="c">Switch ›</span>' : '<span class="k">No farm yet</span><span class="c">Add one ›</span>';
+    if (line.__h !== h) { line.innerHTML = h; line.__h = h; }
+  }
+  var stF = mk("style", "gsc-farmline-css"); stF.textContent = ".gsc-fp-hide>select,.gsc-fp-hide>button{display:none!important}.gsc-fp-hide{min-height:0!important}#gsc-farmline{display:flex;align-items:baseline;gap:8px;width:100%;background:none;border:0;border-bottom:1px solid rgba(184,150,63,.35);padding:4px 2px 8px;font-family:inherit;cursor:pointer;text-align:left;color:#D9C089}#gsc-farmline .k{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#9C978C;font-weight:700;flex-shrink:0}#gsc-farmline b{font-size:16px;font-weight:700;color:#D9C089;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#gsc-farmline .c{font-size:13px;color:#B8963F;font-weight:600;flex-shrink:0}"; document.head.appendChild(stF);
+  function tick() { pend = false; try { drawFarmLine(); draw(); drawTcSet(); drawOverall(); drawSaveBtns(); } catch (e) { if (window.console) console.warn("groups", e); } }
   function schedule() { if (pend) return; pend = true; requestAnimationFrame(tick); }
   // a real tab tapped anywhere (search result, Today tile, tour) closes the part panel
   document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".gx-tabs > button[data-tab], .gx-rootbar button[data-root], #gsc-nav button"); if (b) { virt[root()] = null; if (b.closest("#gsc-nav")) { virt = {}; settingsMode = /settings/i.test(b.textContent || ""); setTimeout(schedule, 250); setTimeout(schedule, 600); } openMenu = false; schedule(); } }, true);
