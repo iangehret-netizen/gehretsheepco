@@ -205,6 +205,8 @@ html.gx-fit .gx-body table th.gx-colbtn::after{color:#E4CC96!important;border-co
  /* while reordering, the other row buttons step aside */
  [data-mvon] td.gx-act,[data-mvon] th.gx-colbtn{display:none!important}
 }
+/* not !important on purpose: buttons the app hides (view-only showmen, Add Farm) must stay hidden */
+button:has(>svg:only-child){display:inline-flex}
 @layer gsc-hand{
 :root{color-scheme:dark;
  --card:#19191B;--bg-glass:#232326;--bg-ink:#232326;--bg-tint:#2E2A1E;--chip:#303034;--field:#2A2A2E;
@@ -261,7 +263,7 @@ body button[style*="height"]:not(.rounded-full){height:auto!important}
 body :is(input:not([type=checkbox],[type=radio],[type=color],[type=range]),textarea){min-height:44px!important;box-sizing:border-box}
 body :is(button):not(#gsc-nav *,#gsc-smbar *,#gsc-qe .qe-rate *){min-width:44px}
 .gsc-fp-hide>:is(select,button){display:none!important}
-button:has(>svg:only-child):not(.gsc-fp-hide>*){display:inline-flex!important;align-items:center!important;justify-content:center!important}
+button:has(>svg:only-child){align-items:center!important;justify-content:center!important}
 .gx-body button>svg:only-child{min-width:17px;min-height:17px}
 /* color dots on the weight chart */
 button.rounded-full[style*="18px"],input[type=color]{width:44px!important;height:44px!important;min-width:44px;border-radius:50%!important}
