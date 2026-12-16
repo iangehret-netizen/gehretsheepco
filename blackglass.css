@@ -225,7 +225,7 @@ body,body *{font-family:"GSC Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",
 :is(#gsc-nav,#gsc-smbar){background:var(--glass)!important;border:0!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:var(--glassedge)!important}
 /* 2 top bar (nothing slides behind it, so no blur needed) */
 #gsc-topcap{background:#000!important}
-[data-gk=page]:has(>.gx-hdr){background:linear-gradient(180deg,#000,#29292B)!important;box-shadow:inset 0 -1px 0 rgba(255,255,255,.28)!important;border-radius:0 0 26px 26px;margin-bottom:6px}
+[data-gk=page]:has(>.gx-hdr){background:transparent!important;box-shadow:none!important;border-radius:0;margin-bottom:6px}
 /* 3 menus */
 .gx-opts-menu,#gsc-gpm{background:var(--glass)!important;border:0!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:var(--glassedge),0 14px 34px rgba(0,0,0,.6)!important}
 #gsc-gpm button,.gx-opts-item{background:transparent!important;color:var(--txt)!important}
@@ -332,3 +332,6 @@ input::-webkit-date-and-time-value{text-align:left;min-height:1.3em;margin:auto 
 /* one black strip behind the clock, the same black the header starts with */
 html body:not(#_a)::before{background:#000!important}
 }
+/* v174: the app runs straight up through the top of the screen. No black strip behind the clock, no header box. */
+#gsc-topcap,body::before{display:none!important}
+.gx-hdr{background:transparent!important}
