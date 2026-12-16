@@ -56,6 +56,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <style>
     html, body, #root { margin: 0; padding: 0; min-height: 100vh; }
+    /* v169: no scroll bar down the right side of the app; the page still scrolls as before */
+    html, body { scrollbar-width: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
     /* Cover screen (shown once per day, then skipped) */
     #gsc-cover { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 100000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 44px; padding: 24px; box-sizing: border-box; background: radial-gradient(ellipse at 50% 38%, #2A251C 0%, #1B1B1B 55%, #121110 100%); transition: opacity .45s ease; }
     #gsc-cover.gsc-hide { opacity: 0; pointer-events: none; }
