@@ -451,6 +451,7 @@
     }
     var rows = Object.keys(r).filter(function (key) { var v = r[key]; return !SKIP.test(key) && v != null && v !== "" && (typeof v === "string" || typeof v === "number" || typeof v === "boolean"); })
       .map(function (key) { var v = r[key]; if (typeof v === "boolean") v = v ? "Yes" : "No"; if (/date|dob|birth/i.test(key)) v = fmtD(v) || v; return [pretty(key), String(v)]; });
+    if (Array.isArray(r.showmen) && r.showmen.length) rows.push(["Showmen", r.showmen.join(", ")]);
     if (rows.length) { h += '<div class="xp-h">Details</div><div class="xp-card">'; rows.forEach(function (x) { h += '<div class="xp-row"><span>' + esc(x[0]) + "</span><b>" + esc(x[1]) + "</b></div>"; }); h += "</div>"; }
     h += '<div class="xp-acts"><button type="button" class="xp-op" data-a="rfull">Full profile</button>' + (c.hasEdit ? '<button type="button" class="xp-op" data-a="redit">Edit</button>' : "") + "</div>";
     b.innerHTML = h;
