@@ -95,6 +95,9 @@
   // ---------- the pill row ----------
   var CSS = [
     "html.gsc-gp-on .gx-tabs.gsc-gp-hide{display:none!important}",
+    // v169: switching parts in Settings: hide the page under the buttons, and keep the top bar one height so nothing jumps
+    "html.gsc-setsw .gx-body *{visibility:hidden!important}html.gsc-setsw #gsc-gp,html.gsc-setsw #gsc-gp *{visibility:visible!important}",
+    "@media (max-width:767px){html.gsc-setmode .gx-hdr>.gx-hrow{min-height:44px}}",
     // v148: same look as the old tab buttons, one row that scrolls sideways on a phone
     "#gsc-gp{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;margin:0 0 24px;scrollbar-width:none;-webkit-overflow-scrolling:touch}",
     "#gsc-gp::-webkit-scrollbar{display:none}",
@@ -141,14 +144,17 @@
     var ok = te && body && !inBarToday() && GROUPS[r];
     document.documentElement.classList.toggle("gsc-gp-on", !!ok);
     if (!ok) {
+      setMode(false);
       if (gp) gp.remove(); closeMenuEl(); setPT(null);
       [].forEach.call(document.querySelectorAll(".gsc-gp-hide"), function (x) { x.classList.remove("gsc-gp-hide"); });
       return;
     }
     if (!te.classList.contains("gsc-gp-hide")) te.classList.add("gsc-gp-hide");
+    if (setTo) { setMode(true); setDrawRow(te, settingsRowHTML(setTo)); closeMenuEl(); setPT(null); return; } // v169: mid-switch in Settings
     var groups = groupsFor(r, te);
     if (virt[r] && !groupOf(groups, virt[r])) virt[r] = null;
     var cur = curItem(r, te), cg = groupOf(groups, cur);
+    setMode(cur === SETT[r] && !virt[r] && settingsMode);
     // v160: on a Settings tab → a "Settings" row to switch parts; off it → never land on Settings by accident
     if (cur === SETT[r] && !virt[r]) {
       if (!settingsMode) { var fg = groups[0], now2 = Date.now(); if (fg && (!draw.__leave || now2 - draw.__leave > 600)) { draw.__leave = now2; var pick0 = lastGet(r, fg.id); goItem(r, te, fg.items.indexOf(pick0) >= 0 ? pick0 : fg.items[0]); } return; }
@@ -167,6 +173,7 @@
     // part panels (Today / Farms)
     setPT(virt[r] ? { r: r, id: virt[r], te: te } : null);
   }
+  function setMode(on) { var c = document.documentElement.classList; if (c.contains("gsc-setmode") !== on) c.toggle("gsc-setmode", on); }
   function setDrawRow(te, h) {
     var gp = document.getElementById("gsc-gp");
     if (!gp) { gp = mk("div", "gsc-gp"); gp.addEventListener("click", function (e) { var b = e.target.closest("button[data-g]"); if (b) { e.stopPropagation(); tapGroup(root(), tabsEl(), b.getAttribute("data-g")); return; } var s = e.target.closest("button[data-set]"); if (s) { e.stopPropagation(); goSettings(s.getAttribute("data-set")); } }); }
@@ -177,10 +184,27 @@
     var parts = [["showbarn", "Show Lambs"], ["herd", "Herd"], ["otherfarms", "Other Farms"]];
     return '<span class="gp-set">Settings</span>' + parts.map(function (p) { return '<button type="button" class="gp' + (p[0] === r ? " on" : "") + '" data-set="' + p[0] + '">' + p[1] + "</button>"; }).join("");
   }
+  // v169: the other part opens on its first tab before its Settings tab can be tapped. Until Settings is up, the
+  // page under the buttons is hidden and the Settings row + bottom bar stay put, so the roster never flashes by.
+  var setTo = null, setRun = 0;
   function goSettings(part) {
     settingsMode = true; virt = {}; openMenu = false;
-    var go = function () { var te = tabsEl(), b = te && te.querySelector(':scope > button[data-tab="' + SETT[part] + '"]'); if (b) b.click(); setTimeout(schedule, 60); };
-    if (root() !== part && N()) { N().goRoot(part); setTimeout(go, 160); } else go();
+    var run = ++setRun, t0 = Date.now(), de = document.documentElement;
+    var settle = function () {
+      if (run !== setRun) return;
+      setTo = null; window.__gscSetTo = null; paint(); if (N()) N().render();
+      de.classList.remove("gsc-setsw");
+    };
+    var go = function () {
+      if (run !== setRun) return;
+      var te = tabsEl(), b = root() === part && te ? te.querySelector(':scope > button[data-tab="' + SETT[part] + '"]') : null;
+      if (b && activeTab(te) === SETT[part]) { settle(); return; }
+      if (b) b.click();
+      if (Date.now() - t0 < (root() === part && !te ? 300 : 1000)) setTimeout(go, 16); else settle(); // no farm yet = no tabs to wait for
+    };
+    setTo = part; window.__gscSetTo = part;
+    if (root() !== part && N()) { de.classList.add("gsc-setsw"); N().goRoot(part); }
+    paint(); setTimeout(go, 0);
     try { window.scrollTo(0, 0); } catch (e) {}
   }
   window.gscGoSettings = goSettings;
@@ -799,10 +823,11 @@
     if (line.__h !== h) { line.innerHTML = h; line.__h = h; }
   }
   var stF = mk("style", "gsc-farmline-css"); stF.textContent = ".gsc-fp-hide>select,.gsc-fp-hide>button{display:none!important}.gsc-fp-hide{min-height:0!important}#gsc-farmline{display:flex;align-items:baseline;gap:8px;width:100%;background:none;border:0;border-bottom:1px solid rgba(184,150,63,.35);padding:4px 2px 8px;font-family:inherit;cursor:pointer;text-align:left;color:#D9C089}#gsc-farmline .k{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#9C978C;font-weight:700;flex-shrink:0}#gsc-farmline b{font-size:16px;font-weight:700;color:#D9C089;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#gsc-farmline .c{font-size:13px;color:#B8963F;font-weight:600;flex-shrink:0}"; document.head.appendChild(stF);
-  function tick() { pend = false; try { drawFarmLine(); draw(); drawTcSet(); drawOverall(); drawSaveBtns(); } catch (e) { if (window.console) console.warn("groups", e); } }
+  function tick() { pend = false; paint(); }
+  function paint() { try { drawFarmLine(); draw(); drawTcSet(); drawOverall(); drawSaveBtns(); } catch (e) { if (window.console) console.warn("groups", e); } }
   function schedule() { if (pend) return; pend = true; requestAnimationFrame(tick); }
   // a real tab tapped anywhere (search result, Today tile, tour) closes the part panel
-  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".gx-tabs > button[data-tab], .gx-rootbar button[data-root], #gsc-nav button"); if (b) { virt[root()] = null; if (b.closest("#gsc-nav")) { virt = {}; settingsMode = /settings/i.test(b.textContent || ""); setTimeout(schedule, 250); setTimeout(schedule, 600); } openMenu = false; schedule(); } }, true);
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".gx-tabs > button[data-tab], .gx-rootbar button[data-root], #gsc-nav button"); if (b) { virt[root()] = null; if (b.closest("#gsc-nav")) { if (setTo) { setRun++; setTo = null; window.__gscSetTo = null; document.documentElement.classList.remove("gsc-setsw"); } virt = {}; settingsMode = /settings/i.test(b.textContent || ""); setTimeout(schedule, 250); setTimeout(schedule, 600); } openMenu = false; schedule(); } }, true);
   function start() {
     tick();
     new MutationObserver(function (ms) {

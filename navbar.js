@@ -52,7 +52,7 @@
   function activeTabBtn() { var b = tabBtns(); for (var i = 0; i < b.length; i++) if (/background:\s*rgb\((27, 27, 27|184, 150, 63)\)/.test(b[i].getAttribute("style") || "")) return b[i]; return null; }
   function tabLabel() { var b = activeTabBtn(); return b ? b.textContent.trim() : ""; }
   function tabKey() { return window.__gscTab || ""; }
-  function isSettingsTab() { var k = tabKey(); if (/:(years|hsettings)$/.test(k)) return true; return /^settings$/i.test(tabLabel()); }
+  function isSettingsTab() { var k = tabKey(); if (/:(years|hsettings)$/.test(k) || k === "of:settings" && activeRoot() === "otherfarms") return true; return /^settings$/i.test(tabLabel()); }
   function goRoot(r) { var b = rootBtn(r); if (b && activeRoot() !== r) b.click(); }
   function goTabWhere(test) { var b = tabBtns().filter(test)[0]; if (b) { b.click(); return true; } return false; }
   function goTab(label) { return goTabWhere(function (x) { return x.textContent.trim() === label; }); }
@@ -291,7 +291,7 @@
     });
     var r = activeRoot();
     if (r !== "otherfarms") lastSec = r;
-    var on = inToday() ? "today" : isSettingsTab() ? "settings" : r;
+    var on = inToday() ? "today" : isSettingsTab() || window.__gscSetTo ? "settings" : r; // v169: stays on Settings while groups.js switches parts
     if (pendOn && Date.now() - pendOn.t < 700) on = pendOn.k; else pendOn = null;
     [].forEach.call(bar.children, function (b) { var x = b.getAttribute("data-k") === on; if (b.classList.contains("on") !== x) b.classList.toggle("on", x); });
   }
