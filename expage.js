@@ -74,11 +74,60 @@
     b.g(t, b.a, i, b.s, b.u, b.d, b.p, b.h);
   }
   function addWeights(list) {
-    var b = SB(); if (!b || !list.length) return;
+    var b = SB(), ids = []; if (!b || !list.length) return ids;
     var w = Object.assign({}, b.i);
-    list.forEach(function (x) { w[x.id] = (w[x.id] || []).concat([{ id: rid(), date: x.date, weight: x.weight }]).sort(function (a, c) { return new Date(a.date) - new Date(c.date); }); });
-    save({ i: w });
+    list.forEach(function (x) { var wid = rid(); ids.push({ id: x.id, wid: wid }); w[x.id] = (w[x.id] || []).concat([{ id: wid, date: x.date, weight: x.weight }]).sort(function (a, c) { return new Date(a.date) - new Date(c.date); }); });
+    save({ i: w }); return ids;
   }
+
+  // v170: same check as Weigh Day. Compares with the lamb's weight before this weigh date, and asks at 15 lb or more either way.
+  function prevW(id, date) {
+    var arr = ((SB() && SB().i) || {})[id] || [], last = function (a) { return a.length ? a[a.length - 1] : null; };
+    return last(arr.filter(function (w) { return w.date < date; })) || last(arr.filter(function (w) { return w.date !== date; })) || last(arr);
+  }
+  function offWeights(list) {
+    return list.map(function (x) { var p = prevW(x.id, x.date), o = p ? num(p.weight) : null; return { x: x, p: p, diff: o == null ? 0 : Math.round((x.weight - o) * 10) / 10 }; })
+      .filter(function (r) { return Math.abs(r.diff) >= 15; });
+  }
+  function fmtFull(s) { var t = dnum(s); if (t == null) return s || ""; var d = new Date(t); return (d.getMonth() + 1) + "/" + d.getDate() + "/" + d.getFullYear(); }
+  function askWeights(off, yes) {
+    var old = document.getElementById("gsc-wchk"); if (old) old.remove();
+    var v = document.createElement("div"); v.id = "gsc-wchk";
+    v.innerHTML = '<div class="wc-box" role="alertdialog" aria-modal="true" aria-label="Check the weight"><div class="wc-t">' + (off.length === 1 ? "Check this weight" : "Check these weights") + '</div><div class="wc-s">15 lb or more off the last one:</div>' +
+      off.map(function (r) { return '<div class="wc-r"><b>' + esc(sheepName(sheepById(r.x.id) || {})) + ": " + r.x.weight + " lb</b><span>Last was " + esc(r.p.weight) + " lb on " + esc(fmtFull(r.p.date)) + " (" + Math.abs(r.diff) + " lb " + (r.diff > 0 ? "more" : "less") + ")</span></div>"; }).join("") +
+      '<div class="wc-b"><button type="button" data-wc="fix">Go back and fix</button><button type="button" class="gold" data-wc="yes">Save anyway</button></div></div>';
+    v.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-wc]"); if (!b) return; v.remove();
+      if (b.getAttribute("data-wc") === "yes") return yes();
+      var i = [].filter.call(document.querySelectorAll("#gsc-xp input[data-w]"), function (n) { return n.getAttribute("data-w") === off[0].x.id; })[0]; if (i) { i.focus(); try { i.select(); } catch (err) {} }
+    });
+    try { document.activeElement.blur(); } catch (e) {}
+    document.body.appendChild(v); v.querySelector('[data-wc="fix"]').focus();
+  }
+  function saveWeights(list, date) {
+    [].forEach.call(document.querySelectorAll("#gsc-xp input[data-w]"), function (i) { i.value = ""; }); // a second tap can't save it twice
+    var ids = addWeights(list);
+    setTimeout(function () { render(); msg("Saved " + list.length + (list.length === 1 ? " weight" : " weights") + " for " + fmtD(date)); showUndo(ids); }, 80);
+  }
+  // Undo takes out only the weights that were just saved, by their own ids; nothing older is touched
+  var undoT = null;
+  function dropUndo() { clearTimeout(undoT); var o = document.getElementById("gsc-wundo"); if (o) o.remove(); }
+  function showUndo(ids) {
+    dropUndo(); var n = ids.length, el = document.createElement("div"); el.id = "gsc-wundo"; el.className = "gx-wdbar"; el.setAttribute("role", "status");
+    el.innerHTML = "<span>Saved " + n + (n === 1 ? " weight" : " weights") + '</span><button type="button">Undo</button>';
+    el.querySelector("button").addEventListener("click", function () {
+      dropUndo(); var b = SB(); if (!b) return; var w = Object.assign({}, b.i), hit = 0;
+      ids.forEach(function (x) { var a = w[x.id] || [], k = a.filter(function (z) { return z.id !== x.wid; }); if (k.length !== a.length) { hit++; w[x.id] = k; } });
+      if (!hit) return;
+      save({ i: w });
+      setTimeout(function () {
+        render();
+        msg(hit === 1 ? "Weight taken back out." : hit + " weights taken back out.");
+      }, 80);
+    });
+    document.body.appendChild(el); undoT = setTimeout(dropUndo, 10000);
+  }
+  document.addEventListener("change", function (e) { if (e.target.closest && e.target.closest(".gx-hdr")) dropUndo(); }, true); // another year: that Undo no longer applies
 
   // ---------- CSS ----------
   var css = [
@@ -133,7 +182,16 @@
     "#gsc-xp .xp-op.del{color:#8C4A4A;border-color:#E0B9B9}",
     "#gsc-xp .xp-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:12px 0 4px}",
     "#gsc-xp .xp-saverow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0 10px}",
-    "#gsc-xp .xp-msg{font-size:12.5px;color:#3B6D11;min-width:0}"
+    "#gsc-xp .xp-msg{font-size:12.5px;color:#3B6D11;min-width:0}",
+    // v170: the 15 lb check and the Undo bar (same as Weigh Day)
+    "#gsc-wchk{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:10050;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}",
+    "#gsc-wchk .wc-box{background:#1C1A16;color:#FBF5E6;border:1px solid " + GOLD + ";border-radius:16px;padding:18px;width:100%;max-width:420px;max-height:80vh;overflow-y:auto;box-sizing:border-box}",
+    "#gsc-wchk .wc-t{font-size:20px;font-weight:700;margin-bottom:6px;color:" + GOLD2 + "}#gsc-wchk .wc-s{font-size:15px;margin-bottom:10px}",
+    "#gsc-wchk .wc-r{border-top:1px solid rgba(255,255,255,.18);padding:10px 0;overflow-wrap:anywhere}#gsc-wchk .wc-r b{display:block;font-size:16px}#gsc-wchk .wc-r span{display:block;font-size:14px;margin-top:2px;color:#E9E0CB}",
+    "#gsc-wchk .wc-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}",
+    "#gsc-wchk button,#gsc-wundo button{min-height:48px;border-radius:999px;padding:8px 18px;font-size:16px;font-weight:700;cursor:pointer;background:none;color:" + GOLD2 + ";border:1px solid " + GOLD + "}",
+    "#gsc-wchk .wc-b button{flex:1 1 auto}#gsc-wchk button.gold{background:linear-gradient(180deg,#F0DDAE,#C6A34C);color:#15120B;border-color:transparent}",
+    "#gsc-wundo{background:#1C1A16;color:#FBF5E6;border:1px solid " + GOLD + ";border-radius:16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}#gsc-wundo span{flex:1;min-width:0;padding-left:8px;font-size:16px;font-weight:700}"
   ].join("\n");
   var st = document.createElement("style"); st.id = "gsc-xp-css"; st.textContent = css; document.head.appendChild(st);
 
@@ -254,9 +312,18 @@
     h += '<div class="xp-acts"><button type="button" class="xp-op" data-a="full">Full profile</button><button type="button" class="xp-op" data-a="sedit">Edit</button></div>';
     b.innerHTML = h;
   }
+  // v170: a redraw (sync, Undo, a goal check) keeps any weight you typed but have not saved yet, and its date
   function render() {
     if (!cur) return;
     var b = box(); if (!b) return;
+    var who = cur.kind + ":" + (cur.kind === "rec" ? "" : cur.id), typed = {}, any = false, d = b.querySelector('[data-f="wdate"]'), dv = d && d.value;
+    if (b.__who === who) [].forEach.call(b.querySelectorAll("input[data-w]"), function (i) { if (i.value) { typed[i.getAttribute("data-w")] = i.value; any = true; } });
+    b.__who = who; draw(b);
+    if (!any) return;
+    [].forEach.call(b.querySelectorAll("input[data-w]"), function (i) { var v = typed[i.getAttribute("data-w")]; if (v) i.value = v; });
+    d = b.querySelector('[data-f="wdate"]'); if (d && dv) d.value = dv;
+  }
+  function draw(b) {
     if (cur.kind === "rec") { renderRec(b, cur.id); return; }
     if (cur.kind === "ex") { var ex = exById(cur.id); if (!ex) return closeAll(); renderEx(b, ex); }
     else { var s = sheepById(cur.id); if (!s) return closeAll(); renderLamb(b, s); }
@@ -282,7 +349,7 @@
       var bx = document.getElementById("gsc-xp"), date = (bx.querySelector('[data-f="wdate"]') || {}).value || iso(today0()), list = [];
       [].forEach.call(bx.querySelectorAll("input[data-w]"), function (i) { var v = parseFloat(i.value); if (isFinite(v) && v > 0) list.push({ id: i.getAttribute("data-w"), date: date, weight: v }); });
       if (!list.length) { msg("Type a weight first."); return; }
-      addWeights(list); setTimeout(function () { render(); msg("Saved " + list.length + (list.length === 1 ? " weight" : " weights") + " for " + fmtD(date)); }, 80);
+      var off = offWeights(list), go = function () { saveWeights(list, date); }; if (off.length) askWeights(off, go); else go();
       return;
     }
     if (k === "more") return runMore(cur.id, a.getAttribute("data-m"));
