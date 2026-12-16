@@ -335,3 +335,5 @@ html body:not(#_a)::before{background:#000!important}
 /* v174: the app runs straight up through the top of the screen. No black strip behind the clock, no header box. */
 #gsc-topcap,body::before{display:none!important}
 .gx-hdr{background:transparent!important}
+/* v175: no divider line under the header (it read as the top being cut in half) */
+.gx-hdr ~ [data-gk=rule],[data-gk=page]:has(>.gx-hdr) + [data-gk=rule],[data-gk=page]:has(>.gx-hdr) > [data-gk=rule]{display:none!important}
