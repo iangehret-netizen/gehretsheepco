@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Gehret Sheep Co" />
-  <meta name="theme-color" content="#1B1B1B" />
+  <meta name="theme-color" content="#000000" />
 
   <!-- Favicon (desktop browser tab) -->
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
@@ -21,6 +21,9 @@
 
   <!-- Styling is bundled locally (no CDN) so the app works with no internet connection -->
   <link rel="stylesheet" href="./tailwind.css" />
+  <!-- v164: the black glass look. Remove these two lines to go back to the old look. -->
+  <link rel="stylesheet" href="./blackglass.css" />
+  <script src="./blackglass.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <style>
     html, body, #root { margin: 0; padding: 0; min-height: 100vh; }
@@ -151,7 +154,7 @@ var q=0;new MutationObserver(function(){if(q)return;q=1;requestAnimationFrame(fu
   </script>
   <script>
 (function(){
-var PHONE=matchMedia('(max-width:640px)');var MIN=10,MAX=14;
+var PHONE=matchMedia('(max-width:640px)');var MIN=12,MAX=14;
 var DEF={'EWE':['EWE','BRED','BUCK','EXP. LAMBING','EXP. KIDDING'],'DOE':['DOE','BRED','BUCK','EXP. KIDDING'],'TAG':['TAG','SEX','SIRE','SOLD','PRICE']};
 function heads(t){return [].map.call(t.querySelectorAll('thead th'),function(h){return (h.getAttribute('data-h')||(h.innerText||'').trim().toUpperCase())})}
 function key(hs){return 'gsc-phonecols:'+hs.filter(function(h){return h}).join('|')}
