@@ -56,6 +56,10 @@
     body.gx-ro .gx-body button:has(svg.lucide-trash-2), body.gx-ro .gx-body button:has(svg.lucide-copy),
     body.gx-ro .gx-body button:has(svg.lucide-save), body.gx-ro .gx-body button[title="Delete"] { display: none !important; }
     body.gx-sm .gx-card:has(.gx-exh-mark) button:has(svg.lucide-pencil) { display: none !important; }
+    .gx-wdgo { min-height: 52px !important; font-size: 17px !important; font-weight: 700 !important; }
+    .gx-wdbar { position: fixed; left: 50%; transform: translateX(-50%); width: calc(100vw - 20px); max-width: 460px; box-sizing: border-box; bottom: calc(82px + env(safe-area-inset-bottom)); z-index: 9970; display: flex; align-items: center; gap: 10px; padding: 8px 10px; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+    .gx-wdbar button { min-height: 48px !important; font-size: 16px !important; }
+    @media print { .gx-wdbar { display: none !important; } }
     body.gx-nowd .gx-wd, body.gx-nowd .gx-target, body.gx-wdro .gx-wd { display: none !important; }
     body.gx-wdro .gx-target input { pointer-events: none; background: #F3F1EC !important; }
     /* v53: tighter phone layout (computer/tablet unchanged) */
