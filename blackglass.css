@@ -299,7 +299,7 @@ html.gx-fit .gx-body table th{font-size:12px!important;letter-spacing:0!importan
 .gx-h{font-size:24px!important;color:var(--txt)!important}
 #gsc-weighset h3,#gsc-tcset h3{font-size:24px!important;color:var(--txt)!important}
 [data-gh]{font-size:25px!important}
-.gx-hdr [data-gh]{font-size:38px!important}.gx-hdr [data-gh].text-xs{font-size:18px!important;letter-spacing:.08em!important;color:var(--gold)!important}
+.gx-hdr [data-gh]{font-size:38px!important}@media (max-width:767px){.gx-hdr .gx-hname h1[data-gh]{font-size:clamp(22px,7.2vw,28px)!important}}.gx-hdr [data-gh].text-xs{font-size:18px!important;letter-spacing:.08em!important;color:var(--gold)!important}
 :is(#gsc-today,#gsc-pt) .gt-ttl{font-size:44px!important;margin:2px 0 8px!important;color:var(--txt)!important}
 .gt-sec{font-size:30px!important;border-top-color:#55555A!important;color:var(--gold)!important}
 :is(#gsc-today,#gsc-pt) .gt-h,#gsc-xp .xp-h{font-size:23px!important;color:var(--gold)!important}

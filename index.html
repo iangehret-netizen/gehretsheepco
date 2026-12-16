@@ -21,6 +21,27 @@
 
   <!-- Styling is bundled locally (no CDN) so the app works with no internet connection -->
   <link rel="stylesheet" href="./tailwind.css" />
+  <!-- v166: one-line top of the screen on phones -->
+  <style>
+    @media (max-width: 767px) {
+      .gx-hdr { padding-top: calc(30px + env(safe-area-inset-top)) !important; padding-bottom: 8px !important; }
+      .gx-hdr .gx-hkick, .gx-hdr .gx-faddbtn { display: none !important; }
+      .gx-hdr > .gx-hrow { flex-wrap: nowrap !important; align-items: center !important; gap: 10px !important; }
+      .gx-hdr > .gx-hrow:has(.gx-addyr) { flex-wrap: wrap !important; }
+      .gx-hdr .gx-hname { flex: 1 1 auto; min-width: 0; }
+      .gx-hdr .gx-hname h1 { font-size: 25px !important; line-height: 1.1 !important; white-space: nowrap; }
+      .gx-hdr .gx-hname h1 .gx-hlogo { height: 30px !important; margin-right: 8px !important; }
+      .gx-hdr .gx-hside { width: auto !important; flex: 0 1 auto; min-width: 0; align-items: flex-end !important; }
+      .gx-hdr .gx-hside > div, .gx-hdr .gx-hside > div > div { width: auto !important; max-width: 100%; }
+      .gx-hdr .gx-hside select { width: auto !important; min-width: 0 !important; max-width: 43vw; flex: 0 1 auto !important; text-overflow: ellipsis; }
+      .gx-hdr .gx-hside select[aria-label="Year"] { width: var(--yw, 92px) !important; min-width: 0 !important; padding-left: 14px !important; }
+      .gx-hdr .gx-hrow:has(select[data-long]) .gx-hlogo { display: none !important; }
+      .gx-addyr > div:nth-child(2) { flex: 1 1 55%; } .gx-addyr > div:nth-child(2) input { width: 100% !important; box-sizing: border-box; }
+      .gx-hdr .gx-hrow:has(.gx-addyr) .gx-hside { flex: 1 1 100%; align-items: stretch !important; }
+    }
+    .gt-yr { white-space: nowrap; }
+    body.gx-ro .gx-body .gx-lrmenu button[data-gx-act="edit"], body.gx-ro .gx-body .gx-lrmenu button[title="View"] { display: none !important; }
+  </style>
   <!-- v164: up / down arrows show only after Reorder is tapped -->
   <style>
     button[title="Move up"], button[title="Move down"], #gsc-tcset .tcr button[data-mv] { display: none !important; }
