@@ -76,6 +76,7 @@
       if (st.border && l > 0.97) return { kind: "card" };
       return { kind: "well" };
     }
+    if (l < 0.2 && c[3] < 0.95) return st.position === "fixed" ? { kind: "veil" } : null;
     if (l < 0.2 && s < 70) return fld || btn ? { kind: "ink" } : st.position === "fixed" ? { kind: "sheet" } : { kind: "page" };
     if (isGold(c)) return { kind: "gold" };
     if (!st.color) return { kind: "accent", bg: l < 0.35 ? lift(c, 0.42) : v };
@@ -109,7 +110,7 @@
     var n = p, r;
     if (p.style && typeof p.style === "object") {
       r = skin(tag, p.style); n = Object.assign({}, p, { style: r.st });
-      if (r.kind) n["data-g"] = r.kind; if (r.h) n["data-gh"] = "1";
+      if (r.kind) n["data-gk"] = r.kind; if (r.h) n["data-gh"] = "1";
     }
     if (SVG.test(tag) && (p.stroke || p.fill)) {
       if (n === p) n = Object.assign({}, p);
@@ -136,7 +137,7 @@
     var st = {}, out = "";
     String(v).split(/;(?![^(]*\))/).forEach(function (x) { var i = x.indexOf(":"); if (i > 0) st[x.slice(0, i).trim().replace(/-([a-z])/g, function (_, c) { return c.toUpperCase(); })] = x.slice(i + 1).trim(); });
     var r = skin(/cursor/.test(v) || /999px/.test(v) ? "button" : "div", st), G = {
-      gold: "linear-gradient(180deg,#F0DDAE,#C6A34C)", chip: "#303034", ink: "#352C17", card: "#19191B", well: "#232326", field: "#2A2A2E", page: "#000", sheet: "#1C1C1F" };
+      gold: "linear-gradient(180deg,#F0DDAE,#C6A34C)", chip: "#303034", ink: "#352C17", card: "#19191B", well: "#232326", field: "#2A2A2E", page: "#000", sheet: "#1C1C1F", veil: "rgba(0,0,0,.62)" };
     if (r.kind && G[r.kind]) r.st.background = G[r.kind];
     if (parseFloat(r.st.fontSize) < 12) r.st.fontSize = "12px";
     for (var k in r.st) out += k.replace(/[A-Z]/g, function (c) { return "-" + c.toLowerCase(); }) + ":" + r.st[k] + ";";

@@ -21,6 +21,14 @@
 
   <!-- Styling is bundled locally (no CDN) so the app works with no internet connection -->
   <link rel="stylesheet" href="./tailwind.css" />
+  <!-- v164: up / down arrows show only after Reorder is tapped -->
+  <style>
+    button[title="Move up"], button[title="Move down"], #gsc-tcset .tcr button[data-mv] { display: none !important; }
+    [data-mvon] button[title="Move up"], [data-mvon] button[title="Move down"], #gsc-tcset.mvon .tcr button[data-mv] { display: inline-flex !important; align-items: center; justify-content: center; }
+    td:has(> .flex-col > button[title="Move up"]) { padding: 0 !important; width: 0 !important; }
+    #gsc-tcset .tc-rb { display: flex; justify-content: flex-end; margin: 4px 0 8px; }
+    #gsc-tcset .tc-rb button { width: auto !important; padding: 8px 18px !important; border: 1px solid #D9C089; border-radius: 999px; background: #fff; color: #9A7A2E; font-weight: 700; font-size: 14px; min-height: 44px; }
+  </style>
   <!-- v164: the black glass look. Remove these two lines to go back to the old look. -->
   <link rel="stylesheet" href="./blackglass.css" />
   <script src="./blackglass.js"></script>

@@ -700,7 +700,7 @@
     if (!part || isSM() || inBarToday() || virt[r]) { if (box) box.remove(); return; }
     if (!box) {
       box = mk("div", "gsc-tcset");
-      box.addEventListener("click", function (e) { var b = e.target.closest("button[data-mv]"); if (!b) return; e.preventDefault(); tcMove(b.getAttribute("data-p"), b.getAttribute("data-k"), +b.getAttribute("data-mv")); box.__h = ""; drawTcSet(); });
+      box.addEventListener("click", function (e) { if (e.target.closest("button[data-tcmv]")) { e.preventDefault(); tcMv = !tcMv; box.classList.toggle("mvon", tcMv); box.__h = ""; drawTcSet(); return; } var b = e.target.closest("button[data-mv]"); if (!b) return; e.preventDefault(); tcMove(b.getAttribute("data-p"), b.getAttribute("data-k"), +b.getAttribute("data-mv")); box.__h = ""; drawTcSet(); });
       box.addEventListener("change", function (e) { var i = e.target; if (!i || !i.hasAttribute("data-tc")) return; var p = i.getAttribute("data-p"), k = i.getAttribute("data-tc"), c = lsGet(TC_K) || {}; c[p] = c[p] || {}; if (i.checked) delete c[p][k]; else c[p][k] = false; lsSet(TC_K, c); box.__h = ""; drawTcSet(); });
       // v153: every section folds open/closed; remembered on this phone
       box.addEventListener("toggle", function (e) { var d = e.target; if (!d || !d.hasAttribute || !d.hasAttribute("data-fold")) return; var o = tcFold(), k = d.getAttribute("data-fold"); if (o[k] === d.open) return; o[k] = d.open; try { localStorage.setItem(TCF_K, JSON.stringify(o)); } catch (x) {} }, true); // v156: no redraw here (a redraw fires toggle again and looped)
@@ -717,9 +717,10 @@
         ord.map(function (k, i) { return '<div class="tcr"><label><input type="checkbox" data-p="' + p + '" data-tc="' + k + '"' + (tcOn(p, k) ? " checked" : "") + "><span>" + esc(lab[k]) + '</span></label><button type="button" data-p="' + p + '" data-k="' + k + '" data-mv="-1"' + (i === 0 ? " disabled" : "") + ' aria-label="Move up">↑</button><button type="button" data-p="' + p + '" data-k="' + k + '" data-mv="1"' + (i === ord.length - 1 ? " disabled" : "") + ' aria-label="Move down">↓</button></div>'; }).join("") + "</details>";
     };
     var all = fo.card == null ? true : fo.card;
-    var h = '<details class="tcc" data-fold="card"' + (all ? " open" : "") + '><summary><h3>Today Snapshots</h3></summary><p>Check what shows on Today (the Today button at the bottom and each part\'s Today). Tap a section to open or close it. Use ↑ ↓ to change the order.</p>' + parts.map(sec).join("") + "</details>";
+    var h = '<details class="tcc" data-fold="card"' + (all ? " open" : "") + '><summary><h3>Today Snapshots</h3></summary><p>Check what shows on Today (the Today button at the bottom and each part\'s Today). Tap a section to open or close it. Tap Reorder to change the order.</p><div class="tc-rb"><button type="button" data-tcmv="1">' + (tcMv ? "Done" : "Reorder") + "</button></div>" + parts.map(sec).join("") + "</details>";
     if (box.__h !== h) { box.innerHTML = h; box.__h = h; }
   }
+  var tcMv = false; // v164: arrows show only after Reorder is tapped
   var TCF_K = "gx:tcfold";
   function tcFold() { try { return JSON.parse(localStorage.getItem(TCF_K) || "{}") || {}; } catch (e) { return {}; } }
 
