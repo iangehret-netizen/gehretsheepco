@@ -174,6 +174,8 @@
     return row("lamb:" + s.id, X.sheepName(s), sub, rr[0] ? R[rr[0]] : "", rr[1] ? R[rr[1]] : "");
   }
   function llList(a, d) { a = Array.isArray(a) ? a.filter(function (k) { return d.indexOf(k) >= 0; }) : []; d.forEach(function (k) { if (a.indexOf(k) < 0) a.push(k); }); return a; }
+  function elOpts() { var d = { breed: 1, active: 1, tag: 0, age: 0, sire: 0, dam: 0, breeder: 0, yr: 1, all: 0, hideout: 0 }, o = {}; try { o = JSON.parse(localStorage.getItem("gsc:gx:ewelist") || "{}") || {}; } catch (e) {} for (var k in o) d[k] = o[k]; return d; }
+  try { window.addEventListener("gsc-ewelist", function () { try { G.draw(); } catch (e) {} }); } catch (e) {}
   function llOpts() { var d = { date: 1, active: 1, shownby: 1, breed: 0, tag: 0, breeder: 0, sex: 0, age: 0, weight: 1, adg: 1, hideout: 0 }, o = {}; try { o = JSON.parse(localStorage.getItem("gsc:gx:lamblist") || "{}") || {}; } catch (e) {} for (var k in o) d[k] = o[k]; return d; }
   try { window.addEventListener("gsc-lamblist", function () { try { G.draw(); } catch (e) {} }); } catch (e) {}
   function slambs() {
@@ -232,10 +234,16 @@
       if (x.s) inDue[x.s.id] = 1; var n = days(N.dnum(x.b.expectedLambing));
       return row(x.s ? "ewe:" + x.s.id : "item:breeding", x.s ? X.sheepName(x.s) : x.b.ewe || x.b.eweTag || "Ewe", x.b.buck ? "Bred to " + x.b.buck : "", md(x.b.expectedLambing), n < 0 ? many(-n, "day") + " late" : n === 0 ? "today" : many(n, "day"));
     }).join(""));
-    var rest = all.filter(function (s) { return !inDue[s.id] && ok(s, null); });
+    var rest = all.filter(function (s) { return !inDue[s.id] && ok(s, null) && !(elOpts().hideout && s.active === false); });
+    var eo = elOpts();
     var eRow = function (s) {
-      var n = (H.lambing || []).filter(function (l) { var t = N.dnum(l.dob); return t != null && new Date(t).getFullYear() === yr && X.matches(l.dam, s); }).length;
-      return row("ewe:" + s.id, X.sheepName(s), [s.breed, s.active === false ? "not active" : ""].filter(Boolean).join(", "), many(n, "lamb"), "this year");
+      var mine = (H.lambing || []).filter(function (l) { return X.matches(l.dam, s); }), n = mine.filter(function (l) { var t = N.dnum(l.dob); return t != null && new Date(t).getFullYear() === yr; }).length;
+      var tot = { yr: n, all: mine.length }, tg = s.rEar || s.lEar || s.tag || "", bd = N.dnum(s.birthdate || s.dob), mo = bd == null ? null : Math.floor((Date.now() - bd) / 2629800000);
+      var V = { breed: s.breed || "", tag: tg ? "Tag " + tg : "", age: mo != null && mo >= 0 ? (mo < 24 ? many(mo, "month") : many(Math.floor(mo / 12), "year")) : "", sire: s.sire ? "Sire " + s.sire : "", dam: s.dam ? "Dam " + s.dam : "", breeder: s.breeder ? "Bred by " + s.breeder : "", active: s.active === false ? "not active" : "" };
+      var sub = llList(eo.order, ["breed", "tag", "age", "sire", "dam", "breeder", "active"]).filter(function (k) { return eo[k]; }).map(function (k) { return V[k]; }).filter(Boolean).join(", ");
+      var rr = llList(eo.rorder, ["yr", "all"]).filter(function (k) { return eo[k]; }), W = { yr: "this year", all: "all time" };
+      var big = !rr.length ? "" : rr.length === 1 ? many(tot[rr[0]], "lamb") : tot[rr[0]] + " " + W[rr[0]], small = !rr.length ? "" : rr.length === 1 ? W[rr[0]] : tot[rr[1]] + " " + W[rr[1]];
+      return row("ewe:" + s.id, X.sheepName(s), sub, big, small);
     };
     if (rest.length && byYr) {
       var by = {}, ys = [];
