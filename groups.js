@@ -903,7 +903,7 @@
     new MutationObserver(schedule).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     window.addEventListener("storage", schedule);
   }
-  window.gscGroups = { groupsFor: groupsFor, pills: pills, draw: schedule, rankOf: rankOf, herdSnaps: herdSnaps,
+  window.gscGroups = { groupsFor: groupsFor, pills: pills, pillGroups: function (r) { return simpOn(r) ? pillIds(r).map(function (id) { return GROUPS[r].filter(function (g) { return g[0] === id; })[0]; }) : null; }, draw: schedule, rankOf: rankOf, herdSnaps: herdSnaps,
     simple: function (cfg) { SIMP = cfg; Object.assign(GROUPS, cfg.groups); Object.assign(VIRT, cfg.virt); Object.assign(virt, cfg.start); schedule(); },
     go: function (r, id) { goItem(r, tabsEl(), id); }, cur: function () { var r = root(); return curItem(r, tabsEl()); }, tcOn: tcOn, label: labelOf, tabs: tabsEl };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
@@ -921,6 +921,11 @@
   }
   function paint() {
     var st = get();
+    // v186: What You See replaces Tab Order (same settings), so hide the old card next to it
+    [].forEach.call(document.querySelectorAll(".gx-setbody"), function (bd) {
+      var cards = [].slice.call(bd.querySelectorAll(".gx-setslot > .gx-card > .gx-h:first-child")), see = cards.some(function (h) { return /^what you see$/i.test(String(h.textContent || "").trim()); });
+      cards.forEach(function (h) { var slot = h.parentNode.parentNode, hide = see && /^tab order$/i.test(String(h.textContent || "").trim()); if ((slot.style.display === "none") !== hide) slot.style.display = hide ? "none" : ""; });
+    });
     [].forEach.call(document.querySelectorAll(".gx-setbody .gx-setslot > .gx-card"), function (card) {
       var h = card.firstElementChild; if (!h || !h.classList.contains("gx-h")) return;
       var k = keyOf(card, h), open = st[k] === 1;

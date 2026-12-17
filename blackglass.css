@@ -491,3 +491,35 @@ html.gsc-ios body:not(#_a)::after{content:"";position:fixed;top:0;left:0;right:0
 .gx-body button.gx-ofsib{min-height:24px!important;margin-top:4px;padding:1px 9px!important;font-size:13px!important;font-weight:500!important;line-height:1.15}
 .gx-body button.gx-ofsib::after{inset:-10px -4px}
 }
+/* ---- v186: What You See (Settings) ---- */
+@layer gsc-hand{
+.gx-see-card{background:#232326;border-radius:16px;margin:0 0 10px;overflow:hidden}
+.gx-see-hd{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;padding:10px 12px;border-bottom:1px solid #303034}
+.gx-see-hd > :first-child{color:#E4CC96!important;font-weight:700;letter-spacing:.05em;text-transform:uppercase;font-size:13px}
+.gx-see-hd small,.gx-see-nm small{color:#9a927f;font-size:12px}
+.gx-see-hd small{flex:1 1 auto}
+.gx-see-row{display:flex;align-items:center;gap:8px;padding:8px 10px 8px 12px;min-height:54px}
+.gx-see-row+.gx-see-row{border-top:1px solid #303034}
+.gx-see-nm{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.gx-see-nm > div{margin:0!important}
+.gx-see-row.off .gx-see-nm span,.gx-see-row.off .gx-see-nm b{color:#8a857a!important}
+.gx-see-act{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.gx-see-note{padding:10px 12px;color:#9a927f;font-size:12.5px}
+.gx-card .gx-see-del{display:none!important}
+.gx-card[data-mvon] .gx-see-del{display:inline-flex!important;min-height:32px!important;padding:2px 10px!important;border:1px solid #6b3a3a!important;border-radius:999px!important;background:none!important;color:#E8A0A0!important;font-size:12.5px!important}
+.gx-see-sw{display:inline-flex!important;align-items:center;gap:7px;min-height:44px!important;padding:0 2px!important;border:0!important;background:none!important;color:#E4CC96!important;font-size:12.5px!important;font-weight:600!important}
+.gx-see-sw i{font-style:normal;min-width:46px;text-align:right}
+.gx-see-sw .k{position:relative;width:44px;height:26px;border-radius:999px;background:#C6A34C;flex-shrink:0}
+.gx-see-sw .k::after{content:"";position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#15120B}
+.gx-see-row.off .gx-see-sw{color:#8a857a!important}
+.gx-see-row.off .gx-see-sw .k{background:#3a3a3e}
+.gx-see-row.off .gx-see-sw .k::after{right:auto;left:3px;background:#8a857a}
+.gx-card[data-mvon] .gx-see-sw{display:none!important}
+}
+/* v186: Rename only shows after tapping Edit */
+@layer gsc-hand{
+.gx-card:not([data-mvon]) .gx-see-nm button,.gx-card:not([data-mvon]) .gx-see-hd > div:first-child button{display:none!important}
+.gx-see-hd small:empty{display:none}
+.gx-see-hd > div:first-child{flex:1 1 auto;min-width:0}
+}
+@layer gsc-hand{.gx-card[data-mvon] .gx-see-nm > div{flex-wrap:nowrap!important;align-items:center}.gx-card[data-mvon] .gx-see-nm > div > :first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gx-card[data-mvon] .gx-see-nm button{flex:0 0 auto}.gx-see-act{flex:0 0 auto;align-items:center}.gx-card[data-mvon] .gx-see-act button[title^="Move"]{width:36px!important;height:36px!important;min-height:36px!important}}
