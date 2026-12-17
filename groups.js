@@ -130,6 +130,9 @@
     "#gsc-gpm button{display:flex;justify-content:space-between;gap:12px;width:100%;background:#fff;border:0;border-top:1px solid #F1ECE1;padding:12px 14px;font:600 15px inherit;font-family:inherit;color:" + INK + ";text-align:left;cursor:pointer}",
     "#gsc-gpm button.on{background:#F3EEE2}#gsc-gpm button span{color:" + GOLDD + "}",
     "html.gsc-pt .gx-body > :not(#gsc-gp):not(#gsc-pt):not(.gx-tabs){display:none!important}",
+    "html.gsc-smlf .gx-body > :not(#gsc-gp):not(#gsc-smlf):not(.gx-tabs){position:absolute!important;left:-10000px!important;top:0!important;width:360px!important;pointer-events:none!important}",
+    "html.gsc-smlf .gx-body{position:relative}",
+    "#gsc-smlf{margin:4px 0 16px}",
     "html.gsc-ptf #gsc-ofhost > :not(#gsc-gp):not(#gsc-pt):not(.gx-tabs){display:none!important}",
     "#gsc-pt{color:" + INK + ";padding-bottom:24px}#gsc-pt .gt-ttl{color:" + INK + "!important}",
     "#gsc-pt .gt-card{background:#fff;border:1px solid " + LINE + ";border-radius:16px;padding:12px 14px;margin-bottom:10px;cursor:pointer}",
@@ -297,6 +300,42 @@
       if (gp.__h !== h) { gp.innerHTML = h; gp.__h = h; }
     } else if (gp) gp.remove();
     if (virt[r] === "__today") smToday(te); else setPT(null);
+    smLambs(te, virt[r] ? null : cur);
+  }
+  // v184: the showman's Lambs tab in the Lamb-first look (read only; tapping a lamb opens its View pop-up)
+  function smLambs(te, cur) {
+    var de = document.documentElement, box = document.getElementById("gsc-smlf"), n = N();
+    if (cur !== "roster" || !n || !te) { de.classList.remove("gsc-smlf"); if (box) box.remove(); return; }
+    var host = te.parentNode;
+    if (!box) {
+      box = mk("div", "gsc-smlf"); box.setAttribute("data-gsc-noview", "");
+      box.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-smlamb]"); if (!b) return;
+        var nm = b.getAttribute("data-smlamb"), k = +b.getAttribute("data-k") || 0, hits = [];
+        [].forEach.call(document.querySelectorAll(".gx-body table tr"), function (tr) {
+          if (tr.querySelector("td.gx-act") && [].some.call(tr.querySelectorAll("td:not(.gx-act)"), function (c) { var t = String(c.textContent || "").trim(); return t === nm || t.indexOf(nm + " ") === 0 || t.indexOf(nm + "\n") === 0; })) hits.push(tr);
+        });
+        var tr = hits[k] || hits[0], ed = tr && [].filter.call(tr.querySelectorAll("td.gx-act button"), function (x) { return /^\s*(view|edit)\s*$/i.test(x.textContent || ""); });
+        var pick = ed && (ed.filter(function (x) { return /edit/i.test(x.textContent); })[0] || ed[0]);
+        if (pick && window.gscOpenView) window.gscOpenView(pick);
+      });
+    }
+    if (box.parentNode !== host || box.previousSibling !== te) host.insertBefore(box, te.nextSibling);
+    de.classList.add("gsc-smlf");
+    var y = n.curYear(), d = n.yearData(y), all = (d.sheep || []).filter(Boolean), rt = lsGet("__smroot") || {}, pm = rt.perms || {};
+    var showW = !(pm.weights === "hidden" && pm.weighday === "hidden") && !!(pm.weights || pm.weighday);
+    var who = "My lambs", seen = {}, many = function (c) { return c + " lamb" + (c === 1 ? "" : "s"); };
+    var md = function (v) { var t = n.dnum(v); if (t == null) return v || ""; var dt = new Date(t); return n.MON[dt.getMonth()] + " " + dt.getDate(); };
+    var rows = all.map(function (s) {
+      var nm = n.sheepName(s), k = seen[nm] || 0; seen[nm] = k + 1;
+      var w = showW ? n.wts(d, s.id) : [], lw = w[w.length - 1], a = showW ? n.adg(w) : null, out = s.inBarn === false || s.inBarn === "false";
+      var sub = [showW ? (lw ? "Weighed " + md(lw.date) : "No weights yet") : "", out ? "not active" : ""].filter(Boolean).join(", ");
+      return '<button type="button" class="sl-row" data-smlamb="' + esc(nm) + '" data-k="' + k + '"><span class="l"><b>' + esc(nm) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span>" +
+        (showW ? '<span class="r"><b>' + (lw ? esc(lw.w + " lb") : "—") + "</b>" + (a != null ? "<small>" + (a >= 0 ? "+" : "") + a.toFixed(2) + " a day</small>" : "") + "</span>" : "") + '<i class="sl-ch" aria-hidden="true">›</i></button>';
+    }).join("");
+    var h = '<div class="sl-sec"><b>' + esc(who) + "</b><span>" + many(all.length) + "</span></div>" +
+      '<div class="sl-card">' + (rows || '<div class="sl-note">No lambs yet.</div>') + "</div>";
+    if (box.__h !== h) { box.innerHTML = h; box.__h = h; }
   }
   function smGo(r, te, gid, id) {
     if (gid) lastSet("sm", gid, id);

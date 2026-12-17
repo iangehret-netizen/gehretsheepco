@@ -1088,6 +1088,8 @@
           cancel = Array.prototype.slice.call(scope.querySelectorAll("button")).filter(function (b) { return /^\s*(cancel|close)\s*$/i.test(b.textContent || ""); })[0] || null;
           scope = scope.parentElement;
         }
+        // v184: inline row editors have no Cancel, only Done (nothing was typed, so Done saves nothing)
+        if (!cancel && row) cancel = Array.prototype.slice.call(row.querySelectorAll("button")).filter(function (b) { return /^\s*done\s*$/i.test(b.textContent || ""); })[0] || null;
         if (cancel) cancel.click();
       }
       showPop(pairs, linkedFor(pairs), editBtn, rowText);
