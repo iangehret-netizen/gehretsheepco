@@ -1829,7 +1829,7 @@ function GxSMPerms(p){var c=gxSMCfg().codes[p.code]||{},s=ge.useState(Object.ass
     gxE("div",{className:"flex items-center justify-between gap-2 flex-wrap mb-2"},gxE(mn,null,"Permissions — "+p.code),gxE("div",{className:"flex gap-2"},gxE(tt,{variant:"outline",onClick:p.onClose},"Cancel"),gxE(tt,{onClick:function(){gxSMSetCode(p.code,{perms:pm,setup:!0,on:c.setup?c.on:!0});p.onClose()}},"Save"))),
     gxNote("Hidden = they don't see the tab. View = they can look. Edit = they can add entries and fix or delete the ones they made (Roster: change their sheep's info, no adding or removing sheep)."),
     GX_SM_TABS.map(function(t){var opts=t[0]==="calendar"?["hidden","view"]:["hidden","view","edit"];
-      return gxE("div",{key:t[0],className:"flex items-center justify-between gap-2 py-2",style:{borderTop:"1px solid #EEE9DD"}},gxE("span",{className:"text-sm",style:{color:Ge,fontWeight:600}},t[1]),
+      return gxE("div",{key:t[0],"data-gsc-noview":"1",className:"flex items-center justify-between gap-2 py-2",style:{borderTop:"1px solid #EEE9DD"}},gxE("span",{className:"text-sm",style:{color:Ge,fontWeight:600}},t[1]),
         gxE("div",{className:"flex gap-1"},opts.map(function(o){return gxE(gxF,{key:o},gxChip(o==="hidden"?"Hidden":o==="view"?"View":"Edit",pm[t[0]]===o,function(){set(t[0],o)}))})))}),
     gxE("div",{className:"flex justify-end gap-2 mt-4"},gxE(tt,{variant:"outline",onClick:p.onClose},"Cancel"),gxE(tt,{onClick:function(){gxSMSetCode(p.code,{perms:pm,setup:!0,on:c.setup?c.on:!0});p.onClose()}},c.setup?"Save":"Save & Turn On")))}
 function gxSMYearData(y){try{return JSON.parse(localStorage.getItem("gsc:sheepwrld:showbarn:"+y)||"{}")}catch(e){return{}}}
