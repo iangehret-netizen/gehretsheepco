@@ -553,6 +553,9 @@
     setTimeout(function () { var p = document.querySelector("[data-v90-inline]"); if (p) try { p.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} }, 120);
   }
 
+  // open one lamb's panel on Weights / Feeds / Exercise / Health without the pop-up
+  window.gscInlineLamb = function (tab, id, el) { UI.inline[tab] = id; passClick(el); uiBump(); };
+
   // ---- pop-up shell ----
   function closePop() { var p = document.getElementById("gsc-v90-pop"); if (p) p.remove(); }
   function el(tag, css, html) { var e = document.createElement(tag); if (css) e.style.cssText = css; if (html != null) e.innerHTML = html; return e; }
@@ -957,6 +960,7 @@
     list = list || siblings(hit, idx);
     var pos = -1; for (var i = 0; i < list.length; i++) if (list[i].key === hit.key) pos = i;
     if (pos < 0) { list = [hit]; pos = 0; }
+    if (window.gscSimple && !isSM() && window.gscSimple.tapLamb(idx[hit.key].type, hit.key)) return true; // v177: a lamb opens its own page
     var st;
     try { st = buildPop(hit, idx); } catch (e) { console.error("[GSC v90] pop-up", e); return false; }
     st.list = list; st.pos = pos; st.idx = idx; idx = st.idx;
@@ -965,6 +969,7 @@
     showPop(st);
     return true;
   }
+  window.gscHist = { chart: chartSvg, feed: function (l) { return [fsn(l.product) || l.type || "", feedAmt(l)]; }, exercise: exAmt, health: txLine, withdraw: withdrawText };
   window.gscV90Open = open;
   window.gscV90Subs = flSubs;
   // open a pop-up for a record the caller already has (events use this)

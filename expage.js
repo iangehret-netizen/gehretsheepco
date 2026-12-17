@@ -209,15 +209,18 @@
     if (isSM()) return false;
     if (kind === "rec") { if (!id || !id.rec) return false; }
     else if (kind === "ex" ? !exById(id) : !sheepById(id)) return false;
+    if (window.gscSimple) from = window.gscSimple.opening(kind, id, from, cur);
     cur = { kind: kind, id: id, from: from || null }; lastMsg = "";
     document.documentElement.classList.remove("gsc-today");
     document.documentElement.classList.add("gsc-xp");
     render(); try { window.scrollTo(0, 0); } catch (e) {}
+    if (window.gscSimple) window.gscSimple.tick();
     return true;
   }
   function close() {
     if (cur && cur.from) { var f = cur.from; cur = null; open(f.kind, f.id); return; }
     cur = null; document.documentElement.classList.remove("gsc-xp");
+    if (window.gscSimple) window.gscSimple.closed();
   }
   function closeAll() { cur = null; document.documentElement.classList.remove("gsc-xp"); }
   function top(crumb, title, sub) {
@@ -286,6 +289,7 @@
 
   // ---------- lamb page (Sheep Roster) ----------
   function renderLamb(b, s) {
+    if (window.gscSimple) return window.gscSimple.lamb(b, s, cur, lastMsg); // v177: the lamb page with small tabs lives in simple.js
     var ex = ((SB() && SB().t) || []).filter(function (e) { return norm(e.name) === norm(s.showman); })[0] || null;
     var l = wts(s.id), lw = l[l.length - 1], a = adg(l), t0 = today0(), td = dnum(targetDateOf(s, ex)), tw = num(s.targetWeight);
     var sub1 = [s.breed, s.sex, tagOf(s) ? "Tag " + tagOf(s) : ""].filter(Boolean).join(" · ");
@@ -341,6 +345,7 @@
     }
   }
   function onClick(e) {
+    if (window.gscSimple && window.gscSimple.xpClick(e, cur)) return;
     var a = e.target.closest("[data-a]"); if (!a) return;
     var k = a.getAttribute("data-a");
     if (k === "back") return close();
@@ -361,7 +366,7 @@
   // run an item from the exhibitor's own More ▾ menu (same as tapping it on the list)
   function runMore(exId, label) {
     closeAll();
-    setTimeout(function () {
+    onTab("showbarn", "roster", { kind: "ex", id: exId }, function () {
       var row = exRows().filter(function (r) { return r.id === exId; })[0]; if (!row) return;
       var more = [].filter.call(row.el.querySelectorAll("button"), function (b) { return /^more/i.test(b.textContent.trim()); })[0];
       if (!more) return; more.click();
@@ -369,20 +374,24 @@
         var it = [].filter.call(document.querySelectorAll("button,[role=menuitem]"), function (b) { return b.textContent.trim() === label && b.offsetParent !== null; })[0];
         if (it) it.click();
         try { row.el.scrollIntoView({ block: "center" }); } catch (err) {}
+        if (window.gscSimple) window.gscSimple.ran("ex", exId, label);
       }, 80);
-    }, 60);
+    });
   }
+  // the app's own tab has to be up before its buttons can be pressed (simple.js keeps its lists in front of it)
+  function onTab(root, tab, back, fn) { if (window.gscSimple) window.gscSimple.onTab(root, tab, back, fn); else setTimeout(fn, 60); }
   // full profile = the app's own row tap; Edit = the row's own Edit button
   function sheepAction(id, btnLabel) {
     var s = sheepById(id); closeAll();
-    setTimeout(function () {
+    onTab("showbarn", "roster", { kind: "lamb", id: id }, function () {
       var row = sheepRows().filter(function (r) { return r.id === id; })[0]; if (!row) return;
       bypass = true;
       try {
-        if (btnLabel) { var bt = [].filter.call(row.el.querySelectorAll("button"), function (b) { return b.textContent.trim() === btnLabel; })[0]; if (bt) bt.click(); setTimeout(function () { try { row.el.scrollIntoView({ block: "center" }); } catch (e) {} }, 120); }
+        if (btnLabel) { var bt = [].filter.call(row.el.querySelectorAll("button"), function (b) { return b.textContent.trim() === btnLabel || btnLabel === "Copy" && /^Copy/.test(b.title) || btnLabel === "Delete" && !!b.querySelector("svg[class*=trash]"); })[0]; if (bt) bt.click(); setTimeout(function () { try { row.el.scrollIntoView({ block: "center" }); } catch (e) {} }, 120); }
         else { var cell = [].filter.call(row.el.querySelectorAll("td"), function (td) { return norm(td.textContent) === norm(sheepName(s)); })[0] || row.el; cell.click(); }
       } finally { bypass = false; }
-    }, 60);
+      if (window.gscSimple) window.gscSimple.ran("lamb", id, btnLabel);
+    });
   }
 
 
@@ -458,7 +467,7 @@
   }
   function recAction(c, btnLabel) {
     var tab = c.tab; closeAll();
-    setTimeout(function () {
+    onTab(/^hd:/.test(tab) ? "herd" : "", String(tab).slice(3), { kind: "rec", id: c }, function () {
       var row = recRowEl(c.rec.id); if (!row) return;
       bypass = true;
       try {
@@ -466,7 +475,8 @@
         else { var tgt = [].filter.call(row.querySelectorAll("td,span,b,div"), function (x) { return x.children.length === 0 && ids(c.rec).some(function (v) { return norm(x.textContent) === norm(v); }); })[0] || row; tgt.click(); }
       } finally { bypass = false; }
       try { row.scrollIntoView({ block: "center" }); } catch (e) {}
-    }, 60);
+      if (window.gscSimple) window.gscSimple.ran("rec", c, btnLabel);
+    });
   }
   function recRowEl(id) {
     var els = document.querySelectorAll(".gx-body tr, .gx-body div");
@@ -617,4 +627,5 @@
 
   window.gscOpenExPage = function (id) { return open("ex", id); };
   window.gscOpenLambPage = function (id) { return open("lamb", id); };
+  window.gscXP = { recs: collFor, recKind: recKind, open: open, closeAll: closeAll, render: render, cur: function () { return cur; }, sheepAction: sheepAction, wts: wts, adg: adg, results: results, showOf: showOf, sheep: sheepById, sheepName: sheepName, tagOf: tagOf, targetDateOf: targetDateOf, iso: iso, matches: matches };
 })();

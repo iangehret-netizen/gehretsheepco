@@ -21,6 +21,9 @@
   // v160: each part's Settings tab lives only under the bottom-bar Settings (owner phones)
   var SETT = { showbarn: "years", herd: "hsettings", otherfarms: "settings" };
   var settingsMode = false;
+  // v177: simple.js (the "Lamb first" screens) hands its own pill groups and panels in here. Without simple.js, SIMP stays null and nothing changes.
+  var SIMP = null, navAt = 0;
+  function simpOn(r) { return !!(SIMP && !isSM() && SIMP.groups[r || root()]); }
 
   // ---------- small helpers ----------
   function mk(tag, id, html) { var e = document.createElement(tag); if (id) e.id = id; if (html != null) e.innerHTML = html; return e; }
@@ -59,7 +62,7 @@
     var out = defs.map(function (g) {
       var items = g[2].filter(function (id) {
         if (id === "__today") return true;
-        if (id === "__farms" || id === "__travels") return true;
+        if (id === "__farms" || id === "__travels" || SIMP && VIRT[id]) return true;
         if (!isSM() && id === SETT[r]) return false;
         return have.indexOf(id) >= 0;
       });
@@ -76,7 +79,7 @@
 
   function goItem(r, te, id) {
     openMenu = false;
-    var g = groupOf(groupsFor(r, te) || [], id); if (g) lastSet(r, g.id, id);
+    var g = groupOf(groupsFor(r, te) || [], id); if (g && !simpOn(r)) lastSet(r, g.id, id);
     if (VIRT[id]) { virt[r] = id; draw(); try { window.scrollTo(0, 0); } catch (e) {} return; }
     virt[r] = null;
     var b = te && te.querySelector(':scope > button[data-tab="' + id + '"]');
@@ -87,6 +90,7 @@
   function tapGroup(r, te, gid) {
     var groups = groupsFor(r, te), g = groups.filter(function (x) { return x.id === gid; })[0]; if (!g) return;
     var cur = curItem(r, te), cg = groupOf(groups, cur);
+    if (simpOn(r)) { goItem(r, te, g.items[0]); return; }
     if (cg && cg.id === gid) { if (g.items.length > 1) { openMenu = !openMenu; draw(); } return; }
     var last = lastGet(r, gid), pick = g.items.indexOf(last) >= 0 ? last : g.items[0];
     goItem(r, te, pick);
@@ -143,6 +147,7 @@
     if (isSM()) { smDraw(r, te, body); return; }
     var ok = te && body && !inBarToday() && GROUPS[r];
     document.documentElement.classList.toggle("gsc-gp-on", !!ok);
+    if (SIMP) SIMP.before(ok && !setTo ? r : null);
     if (!ok) {
       setMode(false);
       if (gp) gp.remove(); closeMenuEl(); setPT(null);
@@ -157,19 +162,22 @@
     setMode(cur === SETT[r] && !virt[r] && settingsMode);
     // v160: on a Settings tab → a "Settings" row to switch parts; off it → never land on Settings by accident
     if (cur === SETT[r] && !virt[r]) {
+      if (SIMP) SIMP.before(null);
       if (!settingsMode) { var fg = groups[0], now2 = Date.now(); if (fg && (!draw.__leave || now2 - draw.__leave > 600)) { draw.__leave = now2; var pick0 = lastGet(r, fg.id); goItem(r, te, fg.items.indexOf(pick0) >= 0 ? pick0 : fg.items[0]); } return; }
       setDrawRow(te, settingsRowHTML(r)); closeMenuEl(); setPT(null); return;
     }
     if (!gp) { gp = mk("div", "gsc-gp"); gp.addEventListener("click", function (e) { var b = e.target.closest("button[data-g]"); if (b) { e.stopPropagation(); tapGroup(root(), tabsEl(), b.getAttribute("data-g")); return; } var s = e.target.closest("button[data-set]"); if (s) { e.stopPropagation(); goSettings(s.getAttribute("data-set")); } }); }
     if (gp.parentNode !== te.parentNode || gp.nextSibling !== te) te.parentNode.insertBefore(gp, te);
+    var sim = simpOn(r);
+    if (SIMP) SIMP.head(sim ? r : null, te, gp, cur, cg, groups);
     var h = groups.map(function (g) {
       var on = cg && cg.id === g.id, lab = esc(g.label);
-      if (on && g.items.length > 1) lab += cur === "__today" ? " ▾" : " · " + esc(labelOf(te, cur)) + " ▾";
+      if (!sim && on && g.items.length > 1) lab += cur === "__today" ? " ▾" : " · " + esc(labelOf(te, cur)) + " ▾";
       return '<button type="button" class="gp' + (on ? " on" : "") + '" data-g="' + g.id + '">' + lab + "</button>";
     }).join("");
     if (gp.__h !== h) { gp.innerHTML = h; gp.__h = h; var onb = gp.querySelector("button.gp.on"); if (onb && gp.scrollWidth > gp.clientWidth) { var l = onb.offsetLeft - 10; if (l < gp.scrollLeft || onb.offsetLeft + onb.offsetWidth > gp.scrollLeft + gp.clientWidth) gp.scrollLeft = Math.max(0, l); } }
     // menu
-    if (openMenu && cg && cg.items.length > 1) drawMenu(gp, te, r, cg, cur); else closeMenuEl();
+    if (!sim && openMenu && cg && cg.items.length > 1) drawMenu(gp, te, r, cg, cur); else closeMenuEl();
     // part panels (Today / Farms)
     setPT(virt[r] ? { r: r, id: virt[r], te: te } : null);
   }
@@ -406,8 +414,8 @@
       bestwins: list("Best wins", s.bestwins, "No Grand, Reserve or Top 5 Overall yet. Tap Overall next to a placing to mark one.")
     };
   }
-  function herdHTML(withHead) {
-    var C = herdCards(), items = tcOrder("herd").filter(function (k) { return tcOn("herd", k); }).map(function (k) { return C[k]; });
+  function herdHTML(withHead, skip) {
+    var C = herdCards(), items = tcOrder("herd").filter(function (k) { return tcOn("herd", k) && !(skip && skip.herd[k]); }).map(function (k) { return C[k]; });
     var h = withHead ? '<div class="gt-sec">Herd</div>' : "";
     var b = items.length ? layout(items) : ""; if (withHead) return b ? h + b : ""; return h + (b || '<div class="gt-empty">' + (items.length ? "Nothing to show yet." : "All Herd snapshots are turned off in Herd Settings.") + "</div>");
   }
@@ -448,15 +456,15 @@
   }
   // body of the bottom-bar Today (and Show Lambs Today): every part, in the order picked
   var bodyMode = "all";
-  window.gscTodayBody = function (C, ctx) {
+  window.gscTodayBody = function (C, ctx, skip) { // skip: cards simple.js already shows at the top of Today
     var X = slExtraCards(ctx.y, ctx.d), W = weeklyHTML();
     var map = { next: C.next ? { html: C.next } : null, due: { tile: true, html: C.due }, adg: { tile: true, html: C.adg }, recent: { html: C.recent }, weekly: W ? { html: W } : null };
     Object.keys(X).forEach(function (k) { map[k] = X[k]; });
-    var items = tcOrder("sl").filter(function (k) { return tcOn("sl", k); }).map(function (k) { return map[k]; });
+    var items = tcOrder("sl").filter(function (k) { return tcOn("sl", k) && !(skip && skip.sl[k]); }).map(function (k) { return map[k]; });
     // v166: a section with nothing in it stays off the screen
     var b = items.length ? layout(items) : "", h = b ? (bodyMode === "all" ? '<div class="gt-sec" style="border-top:0;margin-top:4px;padding-top:0">Show Lambs</div>' : "") + b : "";
     if (!b && bodyMode !== "all") h = '<div class="gt-empty">' + (items.length ? "Nothing to show yet." : "All Show Lambs snapshots are turned off in Show Lambs Settings.") + "</div>";
-    if (bodyMode === "all") { var fh = farmsHTML(false), ss = salesSoonHTML(); h += herdHTML(true) + (ss ? fh.replace('<div class="gt-sec">Other Farms</div>', '<div class="gt-sec">Other Farms</div>' + ss) : fh); if (ss && !fh) h += '<div class="gt-sec">Other Farms</div>' + ss; if (!h) h = '<div class="gt-empty">Nothing to show yet. Add lambs or a show and it will show up here.</div>'; }
+    if (bodyMode === "all") { var fh = farmsHTML(false), ss = salesSoonHTML(); h += herdHTML(true, skip) + (ss ? fh.replace('<div class="gt-sec">Other Farms</div>', '<div class="gt-sec">Other Farms</div>' + ss) : fh); if (ss && !fh) h += '<div class="gt-sec">Other Farms</div>' + ss; if (!h && !skip) h = '<div class="gt-empty">Nothing to show yet. Add lambs or a show and it will show up here.</div>'; }
     return h;
   };
   function weeklyHTML() {
@@ -660,11 +668,13 @@
     if (!box) { box = mk("div", "gsc-pt"); box.addEventListener("click", ptClick); }
     if (box.parentNode !== host) host.insertBefore(box, p.te.nextSibling);
     var h = "";
-    if (p.id === "__farms") h = farmsHTML(true);
+    if (SIMP && SIMP.panels[p.id]) h = SIMP.panels[p.id](p.te);
+    else if (p.id === "__farms") h = farmsHTML(true);
     else if (p.id === "__travels") { h = travelsHTML(); setTimeout(geoQueue, 400); }
     else if (p.r === "herd") { var now = new Date(), n = N(); h = '<div class="gt-day">' + n.DOW[now.getDay()] + ", " + n.MON[now.getMonth()] + " " + now.getDate() + '</div><div class="gt-ttl">Herd Summary</div>' + herdHTML(false); }
     else h = slPanel();
     if (box.__h !== h) { box.innerHTML = h; box.__h = h; }
+    if (SIMP && SIMP.panels[p.id]) SIMP.drawn(box, p.id);
   }
   function slPanel() {
     // the bottom-bar Today's Show Lambs part, built by navbar.js, plus the Weekly Report card
@@ -682,6 +692,7 @@
     return h.replace('<div class="gt-ttl">Today</div>', '<div class="gt-ttl">Show Lambs Summary</div>');
   }
   function ptClick(e) {
+    if (SIMP && SIMP.click(e)) return;
     var tv = e.target.closest("[data-trv]"); if (tv) { e.preventDefault(); trvClick(tv); return; }
     if (e.target.closest(".trv-addr")) return;
     var t = e.target.closest("[data-go],[data-act],[data-hgo],[data-sgo],[data-farm],[data-fadd]"); if (!t) return;
@@ -827,7 +838,7 @@
   function paint() { try { drawFarmLine(); draw(); drawTcSet(); drawOverall(); drawSaveBtns(); } catch (e) { if (window.console) console.warn("groups", e); } }
   function schedule() { if (pend) return; pend = true; requestAnimationFrame(tick); }
   // a real tab tapped anywhere (search result, Today tile, tour) closes the part panel
-  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".gx-tabs > button[data-tab], .gx-rootbar button[data-root], #gsc-nav button"); if (b) { virt[root()] = null; if (b.closest("#gsc-nav")) { if (setTo) { setRun++; setTo = null; window.__gscSetTo = null; document.documentElement.classList.remove("gsc-setsw"); } virt = {}; settingsMode = /settings/i.test(b.textContent || ""); setTimeout(schedule, 250); setTimeout(schedule, 600); } openMenu = false; schedule(); } }, true);
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".gx-tabs > button[data-tab], .gx-rootbar button[data-root], #gsc-nav button"); if (b) { if (!(SIMP && !b.closest("#gsc-nav") && Date.now() - navAt < 450)) virt[root()] = null; if (b.closest("#gsc-nav")) { if (setTo) { setRun++; setTo = null; window.__gscSetTo = null; document.documentElement.classList.remove("gsc-setsw"); } virt = {}; settingsMode = /settings/i.test(b.textContent || ""); if (SIMP && !settingsMode) { navAt = Date.now(); Object.assign(virt, SIMP.start); } setTimeout(schedule, 250); setTimeout(schedule, 600); } openMenu = false; schedule(); } }, true);
   function start() {
     tick();
     new MutationObserver(function (ms) {
@@ -837,6 +848,8 @@
     new MutationObserver(schedule).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     window.addEventListener("storage", schedule);
   }
-  window.gscGroups = { groupsFor: groupsFor, draw: schedule, rankOf: rankOf, herdSnaps: herdSnaps };
+  window.gscGroups = { groupsFor: groupsFor, draw: schedule, rankOf: rankOf, herdSnaps: herdSnaps,
+    simple: function (cfg) { SIMP = cfg; Object.assign(GROUPS, cfg.groups); Object.assign(VIRT, cfg.virt); Object.assign(virt, cfg.start); schedule(); },
+    go: function (r, id) { goItem(r, tabsEl(), id); }, cur: function () { var r = root(); return curItem(r, tabsEl()); }, tcOn: tcOn, label: labelOf, tabs: tabsEl };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();

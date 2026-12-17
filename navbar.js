@@ -207,7 +207,7 @@
     showToday(false);
     goRoot(root);
     later(function () {
-      if (tab && tabLabel() !== tab) goTab(tab);
+      if (tab && (window.gscSimple || tabLabel() !== tab)) goTab(tab);
       filt = f ? { names: f.names, label: f.label, root: root, tab: tab } : null;
       later(function () { applyFilter(); render(); try { window.scrollTo(0, 0); } catch (e) {} }, 80);
     }, 60);
@@ -244,12 +244,14 @@
     C.recent = '<div class="gt-h">Recent activity</div>' + (acts.length ? "" : '<div class="gt-empty">No weights or results in the last 30 days.</div>');
     acts.forEach(function (a, i) { C.recent += '<div class="gt-li" data-act="' + i + '"><div class="t"><b>' + esc(a.title) + "</b><small>" + esc(a.sub) + '</small></div><div class="r">' + fmtD(a.date) + "</div></div>"; });
     var h = '<div class="gt-day">' + "<span>" + DOW[now.getDay()] + ", " + MON[now.getMonth()] + " " + now.getDate() + "</span>" + yrTag(y) + '</div><div class="gt-ttl">Today</div>';
-    if (window.gscTodayBody) h += window.gscTodayBody(C, { y: y, d: d });
+    if (window.gscSimple) h = window.gscSimple.today(C, { y: y, d: d });
+    else if (window.gscTodayBody) h += window.gscTodayBody(C, { y: y, d: d });
     else h += C.next + '<div class="gt-tiles">' + C.due + C.adg + "</div>" + C.recent;
     box.__acts = acts; box.__due = due;
     if (box.__html !== h) { box.innerHTML = h; box.__html = h; }
   }
   function todayClick(e) {
+    if (window.gscSimple && window.gscSimple.click(e)) return;
     var box = document.getElementById("gsc-today"), t = e.target.closest("[data-go],[data-act]"); if (!t || !box) return;
     var k = t.getAttribute("data-go");
     if (k === "show") return navTo("showbarn", "Show Calendar");
@@ -385,6 +387,7 @@
     if (inToday()) renderToday();
     applyFilter();
     renderWeighSet();
+    if (window.gscSimple) window.gscSimple.tick();
   }
   var pend = false;
   function schedule() { if (pend) return; pend = true; requestAnimationFrame(function () { pend = false; try { render(); } catch (e) { if (window.console) console.warn("navbar", e); } }); }

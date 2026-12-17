@@ -332,8 +332,111 @@ input::-webkit-date-and-time-value{text-align:left;min-height:1.3em;margin:auto 
 /* one black strip behind the clock, the same black the header starts with */
 html body:not(#_a)::before{background:#000!important}
 }
-/* v174: the app runs straight up through the top of the screen. No black strip behind the clock, no header box. */
-#gsc-topcap,body::before{display:none!important}
+/* v174: the app runs straight up through the top of the screen. No header box. */
+body::before{display:none!important}
+html.gsc-sm #gsc-topcap{display:none!important}
+/* v177: #gsc-topcap stays, solid black like the page. Without a real solid bar up there, iPhones (iOS 26) blur
+   whatever scrolls behind the clock - the "fuzzy top". Black on black, so it does not read as a box. */
 .gx-hdr{background:transparent!important}
 /* v175: no divider line under the header (it read as the top being cut in half) */
 .gx-hdr ~ [data-gk=rule],[data-gk=page]:has(>.gx-hdr) + [data-gk=rule],[data-gk=page]:has(>.gx-hdr) > [data-gk=rule]{display:none!important}
+
+/* ---- v177 "Lamb first" (simple.js). Only acts on simple.js's own pieces or under html.gsl ---- */
+@layer gsc-hand{
+/* page title, search, back */
+.sl-hd,.sl-lhd{display:flex;align-items:center;gap:12px;margin:2px 0 12px}
+.sl-hd{justify-content:space-between}
+.sl-lhd .t{flex:1;min-width:0}
+.sl-lhd small{display:block;font-size:14px!important;line-height:1.35;color:var(--soft)!important}
+.sl-h1,.sl-sec b,.sl-next b,.sl-three b{font-family:"GSC Bebas",sans-serif!important;font-weight:400!important;letter-spacing:.02em}
+.sl-h1{font-size:34px;line-height:1.05;color:var(--txt)!important;text-transform:uppercase;overflow-wrap:anywhere}
+.sl-rnd{flex:none;width:46px;height:46px!important;min-height:46px!important;padding:0!important;display:inline-flex!important;align-items:center;justify-content:center;border:0!important;border-radius:50%!important;background:var(--chip)!important;color:var(--txt)!important;box-shadow:inset 0 1px 0 #68686E!important}
+.sl-back{display:inline-flex!important;align-items:center;gap:4px;border:0!important;border-radius:999px!important;background:var(--chip)!important;color:var(--txt)!important;font-size:16px!important;font-weight:600!important;padding:0 18px 0 10px!important;margin:2px 0 12px!important;box-shadow:inset 0 1px 0 #68686E!important;max-width:100%}
+html.gsc-pt #gsl-hd{display:block!important}
+#gsl-bar{display:none}
+html.gsl-ret #gsl-bar{display:block;padding:0 14px}
+html.gsc-xp #gsl-bar{display:none!important}
+#gsl-q{display:block;width:100%;box-sizing:border-box;font-size:16px!important;min-height:48px;padding:0 16px!important;margin:0 0 12px;border:0!important;border-radius:999px!important;background:var(--field)!important;color:var(--txt)!important;box-shadow:inset 0 0 0 1px #55555A!important}
+/* pills */
+html.gsl #gsc-gp,.sl-pills{display:flex!important;gap:2px!important;overflow:visible!important;margin:0 0 16px!important;padding:4px!important;border-radius:999px!important;background:var(--card)!important;box-shadow:var(--rim)!important}
+html.gsc-setmode #gsc-gp{overflow-x:auto!important}
+html.gsl #gsc-gp button.gp,.sl-seg{flex:1 1 0!important;min-width:0!important;border:0!important;border-radius:999px!important;background:transparent!important;color:var(--txt)!important;box-shadow:none!important;font-size:15px!important;font-weight:600!important;padding:0 4px!important;min-height:46px!important;white-space:nowrap;text-align:center}
+html.gsl #gsc-gp button.gp.on,.sl-seg.on{background:#352C17!important;color:var(--gold)!important;box-shadow:inset 0 0 0 1.5px #8F7A45!important}
+.sl-pills.five .sl-seg{flex:1 1 auto!important}
+html.gsl-ret :is(#gsl-hd,#gsl-sub,#gsc-gp){display:none!important}
+/* cards and rows */
+.sl-card{display:block;width:100%;box-sizing:border-box;background:var(--card)!important;border:0!important;border-radius:20px!important;box-shadow:var(--rim)!important;margin:0 0 14px;overflow:hidden;color:var(--txt)!important;text-align:left}
+.sl-pad{padding:14px 16px}
+.sl-row{display:flex!important;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:60px!important;padding:9px 16px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--txt)!important;text-align:left}
+button.sl-row:active,.sl-opt:active{background:#2A2A2E!important}
+.sl-row+.sl-row{box-shadow:inset 0 1px 0 #303034!important}
+:is(.sl-row,.sl-opt,.sl-next) .l{flex:1 1 auto;min-width:0;display:block}
+:is(.sl-row,.sl-next) .r{flex:none;max-width:48%;text-align:right;display:block}
+:is(.sl-row,.sl-opt) b{display:block;font-size:17px!important;line-height:1.3;font-weight:600!important;color:var(--txt)!important;overflow-wrap:anywhere}
+:is(.sl-row,.sl-opt,.sl-next) small{display:block;font-size:14px!important;line-height:1.35;font-weight:400!important;color:var(--soft)!important}
+.sl-ch{flex:none;font-style:normal;font-size:22px;line-height:1;color:var(--soft)!important}
+.sl-ch.dn{transform:rotate(90deg)}
+.sl-sec{display:flex!important;align-items:baseline;justify-content:space-between;gap:12px;width:100%;box-sizing:border-box;border:0!important;background:transparent!important;box-shadow:none!important;padding:4px 4px 6px!important;margin:4px 0 0;text-align:left;border-radius:0!important}
+button.sl-sec{align-items:center}
+.sl-sec b{font-size:24px!important;line-height:1.1;color:var(--gold)!important;text-transform:uppercase;min-width:0;overflow-wrap:anywhere}
+.sl-sec span{flex:none;font-size:14px!important;color:var(--soft)!important;font-weight:400!important}
+.sl-note{padding:16px;font-size:15px;line-height:1.45;color:var(--soft)!important}
+.sl-empty{padding:18px 16px}
+.sl-empty p{margin:0 0 14px;font-size:16px;line-height:1.45;color:var(--txt)!important}
+/* buttons */
+.sl-gold,#gsl-plus button{background:var(--goldfill)!important;color:#15120B!important;border:0!important;box-shadow:var(--goldedge)!important}
+.sl-gold{display:block;width:100%;min-height:52px!important;border-radius:999px!important;font-size:17px!important;font-weight:700!important;margin:0 0 10px}
+.sl-line{display:block;width:100%;min-height:52px!important;border-radius:999px!important;font-size:17px!important;font-weight:600!important;background:transparent!important;color:var(--txt)!important;border:0!important;box-shadow:inset 0 0 0 1px #8A8A90!important}
+.sl-link,.sl-drop{border:0!important;font-size:16px!important;font-weight:600!important;color:var(--gold)!important;background:transparent!important;box-shadow:none!important;padding:0 4px!important;min-height:48px!important;display:block}
+.sl-drop{color:var(--txt)!important;background:var(--chip)!important;border-radius:999px!important;padding:0 18px!important;margin:0 0 10px;box-shadow:inset 0 1px 0 #68686E!important}
+/* Today */
+.sl-next{display:flex!important;align-items:center;gap:12px;padding:14px 16px!important}
+.sl-next b{display:block;font-size:28px!important;line-height:1.1;color:var(--txt)!important;text-transform:uppercase;overflow-wrap:anywhere}
+.sl-next .l small{color:var(--gold)!important}
+.sl-next .r b{font-size:36px!important;color:var(--gold)!important;text-align:center}
+.sl-next .r small{text-align:center}
+html.gsl-fab #gsc-today :is(.k,.s,small,.gt-li .r,.gt-empty,[style*="font-size:12"],[style*="font-size:13"]){font-size:14px!important}
+/* one lamb */
+.sl-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;font-size:16px;font-weight:600;color:var(--gold)!important}
+.sl-top input{width:160px}
+.sl-save{display:flex;gap:10px}
+.sl-save input{flex:1 1 50%;min-width:0}
+.sl-save .sl-gold{flex:1 1 40%;width:auto;margin:0}
+:is(.sl-top,.sl-save) input{box-sizing:border-box;border:0!important;border-radius:14px!important;background:var(--field)!important;color:var(--txt)!important;box-shadow:inset 0 0 0 1px #55555A!important;padding:0 12px!important;min-height:46px;font-size:16px!important}
+.sl-save input{font-size:22px!important;min-height:52px}
+.sl-msg{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:10px;font-size:14px;color:var(--soft)!important}
+.sl-msg [data-f=msg]{color:var(--gold)!important;font-weight:600}
+.sl-three{display:flex;gap:10px;margin-bottom:10px}
+.sl-three>div{flex:1 1 0;min-width:0}
+.sl-three small{display:block;font-size:14px!important;color:var(--soft)!important}
+.sl-three small:first-child{color:var(--gold)!important;font-weight:600}
+.sl-three b{display:block;font-size:34px;line-height:1.1;color:var(--txt)!important}
+.sl-chart{margin:0 0 8px}
+.sl-chart svg{border-color:#303034!important}
+.sl-kv{display:flex;justify-content:space-between;gap:16px;padding:9px 16px;font-size:16px;line-height:1.4}
+.sl-pad .sl-kv{padding:6px 0}
+.sl-kv span{flex:none;max-width:55%;color:var(--soft)!important;overflow-wrap:anywhere}
+.sl-kv b{font-weight:600!important;text-align:right;min-width:0;overflow-wrap:anywhere;color:var(--txt)!important}
+.sl-date{padding:12px 16px 2px;font-size:14px;color:var(--gold)!important;font-weight:600}
+.sl-about{box-shadow:inset 0 1px 0 #303034;padding:6px 0}
+/* + button and pop-up lists */
+#gsl-plus{display:none;position:fixed;z-index:9979;right:max(16px,calc(50vw - 230px));bottom:calc(86px + env(safe-area-inset-bottom))}
+html.gsl-fab #gsl-plus{display:block}
+:is(html.gsc-xp,html.gsl-ret,html.gsc-lf) #gsl-plus{display:none!important}
+#gsl-plus button{width:60px;height:60px!important;min-height:60px!important;padding:0!important;border-radius:50%!important;display:inline-flex;align-items:center;justify-content:center;filter:drop-shadow(0 6px 12px rgba(0,0,0,.6))}
+#gsl-plus svg{width:28px;height:28px}
+html.gsl-fab :is(#gsc-pt,#gsc-today){padding-bottom:84px!important}
+#gsl-sheet{position:fixed;inset:0;z-index:9992;display:flex;align-items:flex-end;justify-content:center}
+.sl-veil{position:absolute;inset:0;background:rgba(0,0,0,.72)!important}
+.sl-sheet{position:relative;box-sizing:border-box;width:100%;max-width:520px;max-height:88vh;display:flex;flex-direction:column;background:#1C1C1F!important;border-radius:26px 26px 0 0;box-shadow:inset 0 1px 0 #6A6A70;padding:20px 16px calc(16px + env(safe-area-inset-bottom))}
+.sl-sheet .sl-h1{font-size:28px;margin-bottom:8px;flex:none}
+.sl-list{overflow-y:auto;overscroll-behavior:contain;margin-bottom:14px}
+.sl-sheet>.sl-line{flex:none}
+.sl-opt{display:flex!important;align-items:center;gap:14px;width:100%;min-height:58px!important;padding:8px 4px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:left;color:var(--txt)!important}
+.sl-opt+.sl-opt{box-shadow:inset 0 1px 0 #3B3B40!important}
+.sl-opt .ic{flex:none;width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#352C17!important;color:var(--gold)!important}
+/* while one of the app's own forms or panels is up, the long list around it steps aside */
+html.gsl-only .gx-body [data-lf="path"]>:not([data-lf]),html.gsl-only .gx-body[data-lf="path"]>:not([data-lf]){display:none!important}
+html.gsl-wait .gx-body{visibility:hidden!important}
+@media print{#gsl-hd,#gsl-sub,#gsl-bar,#gsl-plus,#gsl-sheet{display:none!important}}
+}
