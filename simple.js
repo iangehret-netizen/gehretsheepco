@@ -219,21 +219,29 @@
     var H = herd(), all = (H.herdSheep || []).filter(function (s) { return s && isEwe(s); }), f = norm(q.herd), yr = new Date().getFullYear(), h = "", inDue = {}, breeds = breedList(all);
     var ok = function (s, b) { return (!breed || s && s.breed === breed) && (!f || [s && X.sheepName(s), s && s.rEar, s && s.lEar, s && s.breed, b && b.ewe, b && b.buck].some(function (v) { return norm(v).indexOf(f) >= 0; })); };
     var dam = function (b) { return all.filter(function (s) { return X.matches(b.ewe, s) || b.eweTag && X.matches(b.eweTag, s); })[0] || null; };
-    if (breeds.length > 1) h += '<button type="button" class="sl-drop" data-z="breeds">' + esc(breed || "All breeds") + " ▾</button>";
+    var byYr = eweByYear();
+    h += '<div class="sl-drops">' + (breeds.length > 1 ? '<button type="button" class="sl-drop" data-z="breeds">' + esc(breed || "All breeds") + " ▾</button>" : "") + (all.length > 1 ? '<button type="button" class="sl-drop" data-z="ewesort">' + (byYr ? "By birth year" : "Custom order") + " ▾</button>" : "") + "</div>";
     var due = G.herdSnaps().due.map(function (b) { return { b: b, s: dam(b) }; }).filter(function (x) { return ok(x.s, x.b); });
     if (due.length) h += sec("Due soon", many(due.length, "ewe")) + card(due.map(function (x) {
       if (x.s) inDue[x.s.id] = 1; var n = days(N.dnum(x.b.expectedLambing));
       return row(x.s ? "ewe:" + x.s.id : "item:breeding", x.s ? X.sheepName(x.s) : x.b.ewe || x.b.eweTag || "Ewe", x.b.buck ? "Bred to " + x.b.buck : "", md(x.b.expectedLambing), n < 0 ? many(-n, "day") + " late" : n === 0 ? "today" : many(n, "day"));
     }).join(""));
     var rest = all.filter(function (s) { return !inDue[s.id] && ok(s, null); });
-    if (rest.length) h += sec(due.length ? "Everyone else" : "Ewes", many(rest.length, "ewe")) + card(rest.map(function (s) {
+    var eRow = function (s) {
       var n = (H.lambing || []).filter(function (l) { var t = N.dnum(l.dob); return t != null && new Date(t).getFullYear() === yr && X.matches(l.dam, s); }).length;
       return row("ewe:" + s.id, X.sheepName(s), [s.breed, s.active === false ? "not active" : ""].filter(Boolean).join(", "), many(n, "lamb"), "this year");
-    }).join(""));
+    };
+    if (rest.length && byYr) {
+      var by = {}, ys = [];
+      rest.forEach(function (s) { var t = N.dnum(s.birthdate), k = t == null ? "?" : String(new Date(t).getFullYear()); if (!by[k]) { by[k] = []; ys.push(k); } by[k].push(s); });
+      ys.sort(function (a, b) { return a === "?" ? 1 : b === "?" ? -1 : a - b; });
+      ys.forEach(function (k) { h += sec(k === "?" ? "No birth date" : "Born " + k, many(by[k].length, "ewe")) + card(by[k].map(eRow).join("")); });
+    } else if (rest.length) h += sec(due.length ? "Everyone else" : "Ewes", many(rest.length, "ewe")) + card(rest.map(eRow).join(""));
     if (!all.length && !due.length) h += empty("No ewes yet. Add your first ewe and she will show up here.", [["add:ewe", "Add a ewe"]]);
     else if (!due.length && !rest.length) h += card(note("Nothing matches."));
     return h + '<button type="button" class="sl-link" data-z="item:roster">Full roster table ›</button>';
   }
+  function eweByYear() { try { return localStorage.getItem("gsc:gx:ewesort") === "year"; } catch (e) { return false; } }
   function breedList(all) { var o = []; all.forEach(function (s) { if (s.breed && o.indexOf(s.breed) < 0) o.push(s.breed); }); return o.sort(); }
 
   // ---------- Today ----------
@@ -383,6 +391,8 @@
     }
     else if (k === "breeds") sheet("Breed", opt("breed:", "", "All breeds") + breedList((herd().herdSheep || []).filter(function (s) { return s && isEwe(s); })).map(function (x) { return opt("breed:" + x, "", x); }).join(""));
     else if (k === "breed") { breed = a; G.draw(); }
+    else if (k === "ewesort") sheet("Order ewes", opt("esort:custom", "", "Custom order" + (eweByYear() ? "" : " ✓")) + opt("esort:year", "", "By birth year" + (eweByYear() ? " ✓" : "")));
+    else if (k === "esort") { try { localStorage.setItem("gsc:gx:ewesort", a === "year" ? "year" : "custom"); } catch (e) {} try { window.dispatchEvent(new Event("gsc-ewesort")); } catch (e) {} G.draw(); }
     else if (k === "plus") plusSheet();
     else if (k === "add") add(p[0], rest);
     else if (k === "pick") choose(a);
