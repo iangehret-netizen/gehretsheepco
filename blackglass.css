@@ -474,3 +474,9 @@ html.gsc-ios body:not(#_a)::after{content:"";position:fixed;top:0;left:0;right:0
 }
 @media print{html.gsc-ios body::after{display:none!important}}
 }
+
+/* ---- v181: sibling button under the tag on the Other Farms lamb roster ---- */
+@layer gsc-hand{
+.gx-body button.gx-ofsib{position:relative;display:inline-flex!important;align-items:center;min-height:32px!important;margin-top:5px;padding:3px 11px!important;border:1px solid #B8963F!important;border-radius:999px!important;background:#352C17!important;color:#E4CC96!important;font-size:14px!important;font-weight:600!important;line-height:1.2;white-space:nowrap}
+.gx-body button.gx-ofsib::after{content:"";position:absolute;inset:-6px -4px}
+}
