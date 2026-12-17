@@ -486,3 +486,8 @@ html.gsc-ios body:not(#_a)::after{content:"";position:fixed;top:0;left:0;right:0
 #gsc-weighset :is(summary,summary em,summary::after){color:#E9E0CB!important}
 #gsc-weighset details[open]{padding-bottom:8px}
 }
+/* ---- v183: sibling bubbles thinner and less tall (same tap area) ---- */
+@layer gsc-hand{
+.gx-body button.gx-ofsib{min-height:24px!important;margin-top:4px;padding:1px 9px!important;font-size:13px!important;font-weight:500!important;line-height:1.15}
+.gx-body button.gx-ofsib::after{inset:-10px -4px}
+}
