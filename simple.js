@@ -167,11 +167,15 @@
   function exOf(s) { return (SB().t || []).filter(function (e) { return e && norm(e.name) && norm(e.name) === norm(s.showman); })[0] || null; }
   function lambRow(s) {
     var l = X.wts(s.id), lw = l[l.length - 1], a = X.adg(l), out = s.inBarn === false || s.inBarn === "false";
-    var sub = [lw ? "Weighed " + md(lw.date) : "No weights yet", out ? "not active" : "", s.showman && !exOf(s) ? "shown by " + s.showman : ""].filter(Boolean).join(", ");
-    return row("lamb:" + s.id, X.sheepName(s), sub, lw ? lw.w + " lb" : "—", a != null ? plus(a) + " a day" : "");
+    var o = llOpts(), tg = s.tag || s.scrapie || s.rEar || s.lEar || "", bd = N.dnum(s.dob || s.birthdate), mo = bd == null ? null : Math.floor((Date.now() - bd) / 2629800000);
+    var sub = [o.date ? (lw ? "Weighed " + md(lw.date) : "No weights yet") : "", o.breed ? s.breed || "" : "", o.tag && tg ? "Tag " + tg : "", o.sex ? s.sex || "" : "", o.age && mo != null && mo >= 0 ? (mo < 24 ? many(mo, "month") : many(Math.floor(mo / 12), "year")) : "", o.active && out ? "not active" : "", o.shownby && s.showman && !exOf(s) ? "shown by " + s.showman : ""].filter(Boolean).join(", ");
+    var w = lw ? lw.w + " lb" : "—", g = a != null ? plus(a) + " a day" : "";
+    return row("lamb:" + s.id, X.sheepName(s), sub, o.weight ? w : o.adg ? g : "", o.weight && o.adg ? g : "");
   }
+  function llOpts() { var d = { date: 1, active: 1, shownby: 1, breed: 0, tag: 0, sex: 0, age: 0, weight: 1, adg: 1, hideout: 0 }, o = {}; try { o = JSON.parse(localStorage.getItem("gsc:gx:lamblist") || "{}") || {}; } catch (e) {} for (var k in o) d[k] = o[k]; return d; }
+  try { window.addEventListener("gsc-lamblist", function () { try { G.draw(); } catch (e) {} }); } catch (e) {}
   function slambs() {
-    var all = (SB().a || []).filter(Boolean), exs = (SB().t || []).filter(Boolean), f = norm(q.showbarn), h = "", used = {}, names = {};
+    var all = (SB().a || []).filter(function (s) { return s && !(llOpts().hideout && (s.inBarn === false || s.inBarn === "false")); }), exs = (SB().t || []).filter(Boolean), f = norm(q.showbarn), h = "", used = {}, names = {};
     if (!all.length && !exs.length) return empty("No lambs yet for " + N.curYear() + ". Add your first lamb, or add the exhibitor who will show it.", [["add:lamb", "Add a lamb"], ["add:ex", "Add an exhibitor"]]);
     var hit = function (s, ex) { return !f || [s.name, s.nickname, s.lEar, s.rEar, s.tag, s.scrapie, s.showman, ex && ex.name].some(function (v) { return norm(v).indexOf(f) >= 0; }); };
     exs.forEach(function (ex) {
