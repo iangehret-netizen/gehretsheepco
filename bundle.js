@@ -275,20 +275,29 @@ function GxPillCard(p){useGx(GXK.pillorder,{});useGx(GXK.tabnames,{});var G=wind
    Each list inside gets a Shown / Hidden switch, Rename, and Reorder. Uses the same saved settings as before
    (tab visibility, tab names, tab order, button order), so nothing set earlier is lost. Settings only, never records. ---- */
 /* ---- v188: "Lambs List" — what shows for each lamb on Show Lambs › Lambs. Looks only, this phone only; never touches records. */
-var GX_LL_KEY="gsc:gx:lamblist",GX_LL_DEF={date:1,active:1,shownby:1,breed:0,tag:0,sex:0,age:0,weight:1,adg:1,hideout:0};
-function gxLLGet(){var o={};try{o=JSON.parse(localStorage.getItem(GX_LL_KEY)||"{}")||{}}catch(e){}return Object.assign({},GX_LL_DEF,o)}
+var GX_LL_KEY="gsc:gx:lamblist",GX_LL_DEF={date:1,active:1,shownby:1,breed:0,tag:0,breeder:0,sex:0,age:0,weight:1,adg:1,hideout:0};
+var GX_LL_ORD=["date","breed","tag","breeder","sex","age","active","shownby"],GX_LL_RORD=["weight","adg"];
+function gxLLFix(a,d){a=Array.isArray(a)?a.filter(function(k){return d.indexOf(k)>=0}):[];d.forEach(function(k){if(a.indexOf(k)<0)a.push(k)});return a}
+function gxLLGet(){var o={};try{o=JSON.parse(localStorage.getItem(GX_LL_KEY)||"{}")||{}}catch(e){}o=Object.assign({},GX_LL_DEF,o);o.order=gxLLFix(o.order,GX_LL_ORD);o.rorder=gxLLFix(o.rorder,GX_LL_RORD);return o}
 function GxLambListCard(){var st=ge.useState(0),f=st[1],o=gxLLGet();
-  function flip(k){var n=gxLLGet();n[k]=n[k]?0:1;try{localStorage.setItem(GX_LL_KEY,JSON.stringify(n))}catch(e){}try{window.dispatchEvent(new Event("gsc-lamblist"))}catch(e){}f(function(x){return x+1})}
-  function sw(k,label,hint){var on=!!o[k];return gxE("div",{key:k,className:"gx-see-row"+(on?"":" off")},gxE("div",{className:"gx-see-nm"},gxE("b",null,label),hint?gxE("small",null,hint):null),
+  function save(n){try{localStorage.setItem(GX_LL_KEY,JSON.stringify(n))}catch(e){}try{window.dispatchEvent(new Event("gsc-lamblist"))}catch(e){}f(function(x){return x+1})}
+  function flip(k){var n=gxLLGet();n[k]=n[k]?0:1;save(n)}
+  function mv(key,list,i,d){var n=gxLLGet(),a=n[key].slice(),j=i+d;if(j<0||j>=a.length)return;var t=a[i];a[i]=a[j];a[j]=t;n[key]=a;save(n)}
+  function ar(key,list,i,d){var off=d<0?i===0:i===list.length-1;return gxE("button",{type:"button",onClick:function(){mv(key,list,i,d)},disabled:off,className:"gx-see-mv text-xs px-2 py-0.5",title:d<0?"Move up":"Move down","aria-label":(d<0?"Move up ":"Move down ")+LBL[list[i]][0],style:{opacity:off?.35:1}},d<0?"\u2191":"\u2193")}
+  var LBL={date:["Last weigh date"],breed:["Breed"],tag:["Tag"],breeder:["Breeder","Who bred the lamb"],sex:["Sex"],age:["Age"],active:["\u201cnot active\u201d note"],shownby:["\u201cshown by\u201d note","Only when the showman isn\u2019t on your list"],weight:["Last weight"],adg:["Daily gain"]};
+  function sw(k,label,hint,mvs){var on=!!o[k];return gxE("div",{key:k,className:"gx-see-row"+(on?"":" off")},gxE("div",{className:"gx-see-nm"},gxE("b",null,label),hint?gxE("small",null,hint):null),mvs?gxE("div",{className:"gx-see-act"},mvs):null,
     gxE("button",{type:"button",role:"switch","aria-checked":on,"aria-label":(on?"Hide ":"Show ")+label,className:"gx-see-sw",onClick:function(){flip(k)}},gxE("i",null,on?"Shown":"Hidden"),gxE("span",{className:"k"})))}
   function grp(t,rows){return gxE("div",{className:"gx-see-card"},gxE("div",{className:"gx-see-hd"},gxE("b",null,t)),rows)}
-  var sub=[o.date?"Weighed Nov 14":"",o.breed?"Hampshire":"",o.tag?"Tag 104":"",o.sex?"Wether":"",o.age?"9 months":"",o.active?"not active":""].filter(Boolean).join(", ");
-  var big=o.weight?"162 lb":o.adg?"+0.38 a day":"",small=o.weight&&o.adg?"+0.38 a day":"";
+  var EX={date:"Weighed Nov 14",breed:"Hampshire",tag:"Tag 104",breeder:"Bred by Made-up Farm",sex:"Wether",age:"9 months",active:"not active",shownby:"",weight:"162 lb",adg:"+0.38 a day"};
+  var sub=o.order.filter(function(k){return o[k]}).map(function(k){return EX[k]}).filter(Boolean).join(", ");
+  var rr=o.rorder.filter(function(k){return o[k]}),big=rr[0]?EX[rr[0]]:"",small=rr[1]?EX[rr[1]]:"";
+  var row=function(key){var L=o[key];return L.map(function(k,i){return sw(k,LBL[k][0],LBL[k][1],[ar(key,L,i,-1),ar(key,L,i,1)])})};
   return gxE(Gn,{className:"mb-4","data-gscll":"1"},gxE(mn,null,"Lambs List"),
-    gxE("div",{className:"gx-see-note"},"Pick what shows for each lamb on Show Lambs \u203a Lambs. Only changes the look on this phone. Records are never changed."),
+    gxE("div",{className:"gx-see-note"},"Pick what shows for each lamb on Show Lambs \u203a Lambs. Tap Edit to change the order. Only changes the look on this phone. Records are never changed."),
+    gxE("div",{className:"flex justify-end gap-2 mb-1"},gxE(GxSeeMv,null)),
     gxE("div",{className:"gx-ll-prev"},gxE("small",null,"Example"),gxE("div",{className:"gx-ll-row"},gxE("div",null,gxE("b",null,"Biscuit"),sub?gxE("span",null,sub):null),gxE("div",{className:"r"},big?gxE("b",null,big):null,small?gxE("span",null,small):null))),
-    grp("Under the name",[sw("date","Last weigh date"),sw("breed","Breed"),sw("tag","Tag"),sw("sex","Sex"),sw("age","Age"),sw("active","\u201cnot active\u201d note"),sw("shownby","\u201cshown by\u201d note","Only when the showman isn\u2019t on your list")]),
-    grp("On the right",[sw("weight","Last weight"),sw("adg","Daily gain")]),
+    grp("Under the name",row("order")),
+    grp("On the right",row("rorder")),
     grp("Which lambs",[sw("hideout","Hide lambs that aren\u2019t active","Lambs with In Barn turned off")].map(function(e){return e})))}
 function GxSeeMv(){var a=ge.useState(!1);return gxE(tt,{variant:"outline",onClick:function(e){var c=e.currentTarget.closest(".gx-card");if(!c)return;var on=!a[0];on?c.setAttribute("data-mvon","1"):c.removeAttribute("data-mvon");a[1](on)}},a[0]?"Done":"Edit")}
 function GxSeeCard(p){useGx(GXK.tabvis,{});useGx(GXK.tabnames,{});useGx(GXK.pillorder,{});

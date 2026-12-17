@@ -168,11 +168,13 @@
   function lambRow(s) {
     var l = X.wts(s.id), lw = l[l.length - 1], a = X.adg(l), out = s.inBarn === false || s.inBarn === "false";
     var o = llOpts(), tg = s.tag || s.scrapie || s.rEar || s.lEar || "", bd = N.dnum(s.dob || s.birthdate), mo = bd == null ? null : Math.floor((Date.now() - bd) / 2629800000);
-    var sub = [o.date ? (lw ? "Weighed " + md(lw.date) : "No weights yet") : "", o.breed ? s.breed || "" : "", o.tag && tg ? "Tag " + tg : "", o.sex ? s.sex || "" : "", o.age && mo != null && mo >= 0 ? (mo < 24 ? many(mo, "month") : many(Math.floor(mo / 12), "year")) : "", o.active && out ? "not active" : "", o.shownby && s.showman && !exOf(s) ? "shown by " + s.showman : ""].filter(Boolean).join(", ");
-    var w = lw ? lw.w + " lb" : "—", g = a != null ? plus(a) + " a day" : "";
-    return row("lamb:" + s.id, X.sheepName(s), sub, o.weight ? w : o.adg ? g : "", o.weight && o.adg ? g : "");
+    var V = { date: lw ? "Weighed " + md(lw.date) : "No weights yet", breed: s.breed || "", tag: tg ? "Tag " + tg : "", breeder: s.breeder ? "Bred by " + s.breeder : "", sex: s.sex || "", age: mo != null && mo >= 0 ? (mo < 24 ? many(mo, "month") : many(Math.floor(mo / 12), "year")) : "", active: out ? "not active" : "", shownby: s.showman && !exOf(s) ? "shown by " + s.showman : "" };
+    var sub = llList(o.order, ["date", "breed", "tag", "breeder", "sex", "age", "active", "shownby"]).filter(function (k) { return o[k]; }).map(function (k) { return V[k]; }).filter(Boolean).join(", ");
+    var R = { weight: lw ? lw.w + " lb" : "—", adg: a != null ? plus(a) + " a day" : "" }, rr = llList(o.rorder, ["weight", "adg"]).filter(function (k) { return o[k]; });
+    return row("lamb:" + s.id, X.sheepName(s), sub, rr[0] ? R[rr[0]] : "", rr[1] ? R[rr[1]] : "");
   }
-  function llOpts() { var d = { date: 1, active: 1, shownby: 1, breed: 0, tag: 0, sex: 0, age: 0, weight: 1, adg: 1, hideout: 0 }, o = {}; try { o = JSON.parse(localStorage.getItem("gsc:gx:lamblist") || "{}") || {}; } catch (e) {} for (var k in o) d[k] = o[k]; return d; }
+  function llList(a, d) { a = Array.isArray(a) ? a.filter(function (k) { return d.indexOf(k) >= 0; }) : []; d.forEach(function (k) { if (a.indexOf(k) < 0) a.push(k); }); return a; }
+  function llOpts() { var d = { date: 1, active: 1, shownby: 1, breed: 0, tag: 0, breeder: 0, sex: 0, age: 0, weight: 1, adg: 1, hideout: 0 }, o = {}; try { o = JSON.parse(localStorage.getItem("gsc:gx:lamblist") || "{}") || {}; } catch (e) {} for (var k in o) d[k] = o[k]; return d; }
   try { window.addEventListener("gsc-lamblist", function () { try { G.draw(); } catch (e) {} }); } catch (e) {}
   function slambs() {
     var all = (SB().a || []).filter(function (s) { return s && !(llOpts().hideout && (s.inBarn === false || s.inBarn === "false")); }), exs = (SB().t || []).filter(Boolean), f = norm(q.showbarn), h = "", used = {}, names = {};
