@@ -118,6 +118,8 @@
     }
     if (has("gsc-today") || has("gsc-xp") || N.activeRoot() !== ret.root || window.__gscTab !== ret.tab) { endRet(); return; }
     if (!ret.armed) return;
+    if (ret.view && $("gsc-view-pop")) ret.view = 2;
+    else if (ret.view === 2) { ret.view = 0; if (!ret.edit) closeRow(); } // View leaves the row's form open underneath: close it, unless Edit was tapped
     if (busy()) { ret.seen = true; ret.idle = 0; only(); cls("gsl-wait", false); return; }
     ret.idle++;
     if (ret.seen ? ret.idle >= 3 : Date.now() - ret.t > 1500) comeBack();
@@ -129,10 +131,12 @@
     if (k.kind === "rec") { var c = X.recs(id.tab), r = c && c.list.filter(function (x) { return x && x.id === id.rec.id; })[0]; if (!r) { keep = null; restore(); return; } id = Object.assign({}, id, { rec: r }); }
     if (!X.open(k.kind, id, k.from)) { keep = null; origin = o; restore(); } // it was deleted: back to the list
   }
+  function closeRow() { var s = document.querySelector(".gx-body .gsc-save-row button"); if (s) s.click(); } // these forms save as you type; their Save only closes them
+  document.addEventListener("click", function (e) { if (ret && e.target.closest && e.target.closest("#gsc-view-pop button") && /^Edit$/.test(e.target.textContent.trim())) ret.edit = true; }, true);
   function barBack() {
     if (!ret) { comeBack(); return; }
     var lf = ret.lf, f = document.querySelector('[data-lf="form"]'), c = btns(/^(Cancel|Close Weigh Day|Close|Done)$/).filter(function (b) { return !lf || !f || f.contains(b); })[0];
-    if (c) c.click(); else { var s = document.querySelector(".gx-body .gsc-save-row button"); if (s) s.click(); } // these forms save as you type; their Save only closes them
+    if (c) c.click(); else closeRow();
     if (lf && c) return; // the tested form code lands back on the lamb by itself
     setTimeout(comeBack, 160);
   }
@@ -315,11 +319,16 @@
       wait(function () { return bigBtn(id); }).then(function (b) { if (b) window.gscInlineLamb(tab, id, b); if (ret) { ret.armed = true; ret.t = Date.now(); } });
     });
   }
+  // the X on a past record deleted with no question; now it asks like every other delete
+  window.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".gx-body button"), p = b && /^[✕×]$/.test(b.textContent.trim()) && inline(); if (!p || !p.parentElement.contains(b)) return;
+    if (!window.confirm("Are you sure you want to delete this?\n\nYou can undo it right after, or later from Herd › Activity Log.")) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
   function bigBtn(id) { return [].filter.call(document.querySelectorAll(".gx-body button.w-full"), function (b) { return fkey(b) === id; })[0]; }
 
   // ---------- the + button and pop-up lists ----------
   function sheet(title, rows) {
-    var b = $("gsl-sheet") || mk("gsl-sheet", document.body);
+    var b = $("gsl-sheet") || mk("gsl-sheet", document.body); b.setAttribute("data-gsc-noconfirm", ""); // the app's own Delete button does the asking, once
     setHTML(b, '<div class="sl-veil" data-z="close"></div><div class="sl-sheet" role="dialog" aria-label="' + esc(title) + '"><div class="sl-h1">' + esc(title) + '</div><div class="sl-list">' + rows + '</div><button type="button" class="sl-line" data-z="close">Cancel</button></div>');
   }
   function shut() { var b = $("gsl-sheet"); if (b) b.remove(); }
@@ -411,7 +420,7 @@
       cls("gsl-wait", true);
       go(root, tab, function () { startRet(lb, root, tab); popOK = Date.now() + 800; fn(); });
     },
-    ran: function (kind, id, label) { if (!ret) return; ret.armed = true; ret.t = Date.now(); if (label === "Copy") setTimeout(function () { if (ret) comeBack(); }, 400); },
+    ran: function (kind, id, label) { if (!ret) return; ret.armed = true; ret.t = Date.now(); if (label === "View") ret.view = 1; if (label === "Copy") setTimeout(function () { if (ret) comeBack(); }, 400); },
     tapLamb: function (type, id) {
       var lt = { sheep: "weight", weights: "weight", feeds: "feed", exercise: "exercise", health: "health" }[type];
       if (!lt || ret || has("gsc-lf") || Date.now() < popOK || N.activeRoot() !== "showbarn" || !X.sheep(id)) return false;
