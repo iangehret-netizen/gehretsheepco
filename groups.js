@@ -908,3 +908,53 @@
     go: function (r, id) { goItem(r, tabsEl(), id); }, cur: function () { var r = root(); return curItem(r, tabsEl()); }, tcOn: tcOn, label: labelOf, tabs: tabsEl };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();
+
+// v185: every card inside an open Settings group folds on its own. Tap the gold title to open or close it.
+// Cards start folded; each card's open/closed is remembered on this phone (settings display only, never records).
+(function () {
+  "use strict";
+  var K = "gx:cardfold";
+  function get() { try { return JSON.parse(localStorage.getItem(K) || "{}") || {}; } catch (e) { return {}; } }
+  function keyOf(card, h) {
+    var grp = card.closest(".gx-setgrp"), g = grp && grp.querySelector(".gx-h, button, summary");
+    return String((g && g.textContent) || "").trim().replace(/\s*\d[\s\S]*$/, "").slice(0, 40) + "|" + String(h.textContent || "").trim().replace(/\s*\(\d+\)\s*$/, "");
+  }
+  function paint() {
+    var st = get();
+    [].forEach.call(document.querySelectorAll(".gx-setbody .gx-setslot > .gx-card"), function (card) {
+      var h = card.firstElementChild; if (!h || !h.classList.contains("gx-h")) return;
+      var k = keyOf(card, h), open = st[k] === 1;
+      if (h.getAttribute("data-gscfh") !== "1") { h.setAttribute("data-gscfh", "1"); h.setAttribute("role", "button"); h.setAttribute("tabindex", "0"); }
+      if (card.getAttribute("data-gscfold") !== (open ? "0" : "1")) card.setAttribute("data-gscfold", open ? "0" : "1");
+      if (h.getAttribute("aria-expanded") !== String(open)) h.setAttribute("aria-expanded", String(open));
+      h.__gscKey = k;
+    });
+  }
+  function flip(h) {
+    var st = get(), k = h.__gscKey; if (!k) return;
+    if (st[k] === 1) delete st[k]; else st[k] = 1;
+    try { localStorage.setItem(K, JSON.stringify(st)); } catch (e) {}
+    paint();
+  }
+  document.addEventListener("click", function (e) {
+    var h = e.target.closest && e.target.closest('[data-gscfh="1"]'); if (!h || e.target.closest("button, a, input, select, label")) return;
+    e.preventDefault(); flip(h);
+  }, true);
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    var h = e.target && e.target.getAttribute && e.target.getAttribute("data-gscfh") === "1" ? e.target : null; if (!h) return;
+    e.preventDefault(); flip(h);
+  });
+  var css = document.createElement("style");
+  css.textContent =
+    '.gx-setslot > .gx-card[data-gscfold="1"] > :not(:first-child){display:none!important}' +
+    '.gx-setslot > .gx-card[data-gscfold="1"] > .gx-h{margin-bottom:0!important}' +
+    '.gx-setslot > .gx-card > .gx-h[data-gscfh="1"]{cursor:pointer;min-height:28px;user-select:none;-webkit-user-select:none}' +
+    '.gx-setslot > .gx-card > .gx-h[data-gscfh="1"]::after{content:"▾";margin-left:auto;font-size:14px;opacity:.8}' +
+    '.gx-setslot > .gx-card[data-gscfold="1"] > .gx-h[data-gscfh="1"]::after{content:"▸"}' +
+    '.gx-setslot > .gx-card[data-gscfold="1"]{padding-top:14px!important;padding-bottom:14px!important}';
+  (document.head || document.documentElement).appendChild(css);
+  var q = 0;
+  new MutationObserver(function () { if (q) return; q = 1; requestAnimationFrame(function () { q = 0; paint(); }); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+})();
