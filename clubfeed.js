@@ -70,6 +70,7 @@
       var u = await user(s); if (!u) { cfgSet(s.id, { needPass: true }); return; }
       var herd = await readDoc(s, "sheepwrld:herd"), of = await readDoc(s, s.of);
       if (!herd && !of) throw new Error("Nothing came back from " + s.name + " yet.");
+      var nowC = cfgOf(s.id); if (!nowC.on || nowC.farm !== fid) return; // v178: the link was changed while we were reading, so don't write to the old farm
       herd = herd || {}; of = of || {};
       var seen = {}, ewes = [];
       (herd.herdSheep || []).map(function (x) { return [x, 0]; }).concat((herd.soldEwes || []).map(function (x) { return [x, 1]; })).forEach(function (z) {
@@ -94,12 +95,49 @@
   }
   function checkAll(force) { SRC.forEach(function (s) { if (!s.wf) check(s, force); }); }
 
+  // ---------- v178: which app is this farm syncing from? Shown on the farm's own pages, with a fix if it's the wrong one ----------
+  var PAT = { petry: /petry/i, stickley: /stickley/i, wallen: /wallen/i };
+  function farmById(id) { return farms().filter(function (f) { return f.id === id; })[0] || null; }
+  function rightSrc(fid) { var n = (farmById(fid) || {}).name || "", hit = SRC.filter(function (s) { return PAT[s.id].test(n); }); return hit.length === 1 ? hit[0] : null; }
+  function switchSrc(fid) {
+    var want = rightSrc(fid), f = farmById(fid); if (!want || !f) return;
+    if (want.wf && !window.gscWf) return;
+    var wrong = SRC.filter(function (s) { var c = cfgOf(s.id); return s.id !== want.id && c.on && c.farm === fid; }); if (!wrong.length) return;
+    var homeOf = function (s) { return farms().filter(function (x) { var r = rightSrc(x.id); return r && r.id === s.id; })[0]; }, homes = wrong.filter(function (s) { return !s.wf; }).map(homeOf).filter(Boolean);
+    if (!confirm("Switch " + f.name + " to the " + want.name + " app?\n\nThe Ewes, Roster lambs and Sale lots showing here now came from " + wrong.map(function (s) { return s.name; }).join(" and ") + ". They get replaced with the ones in the " + want.name + " app." + homes.map(function (x) { return " " + x.name + " gets its own app's lambs, ewes and sales the same way."; }).join("") + "\n\nA backup copy is saved on this device first. Your Notes, Results, Bucks and the logo stay.")) return;
+    try { [fid].concat(homes.map(function (x) { return x.id; })).forEach(function (id) { localStorage.setItem(P + "backup:feedswitch:" + id + ":" + Date.now(), localStorage.getItem(P + "sheepwrld:of:" + id) || ""); }); }
+    catch (e) { alert("Couldn't save the backup copy, so nothing was changed."); return; }
+    wrong.forEach(function (s) {
+      if (s.wf) { window.gscWf.off(); return; }
+      var home = homeOf(s);
+      cfgSet(s.id, home ? { on: true, farm: home.id, lastOk: 0, lastErr: "" } : { on: false });
+      if (home) check(s, true);
+    });
+    if (want.wf) window.gscWf.on(fid); else { cfgSet(want.id, { on: true, farm: fid, lastOk: 0, lastErr: "" }); check(want, true); }
+    if (box) box.__h = ""; ui();
+  }
+  function line() {
+    var have = document.getElementById("gsc-feedline"), fid = curFarm(), te = document.querySelector(".gx-body .gx-tabs");
+    var show = fid && te && !window.__gscShowman && /^of:(roster|ewes|sales)$/.test(String(window.__gscTab || "")), linked = show && srcForFarm(fid);
+    if (!linked) { if (have) have.remove(); return; }
+    var want = rightSrc(fid), bad = want && SRC.some(function (s) { var c = cfgOf(s.id); return s.id !== want.id && c.on && c.farm === fid; }), c = cfgOf(linked.id);
+    if (!have) {
+      have = document.createElement("div"); have.id = "gsc-feedline"; have.setAttribute("data-gsc-noview", "");
+      have.addEventListener("click", function (e) { if (e.target.closest("button")) { e.preventDefault(); switchSrc(curFarm()); } });
+    }
+    if (have.parentNode !== te.parentNode || have.previousElementSibling !== te) te.parentNode.insertBefore(have, te.nextSibling);
+    var h = bad ? "<b>This page is syncing from " + esc(linked.name) + ", not from " + esc(want.name) + '.</b><button type="button">Switch to the ' + esc(want.name) + " app</button>"
+      : "Syncing from the " + esc(linked.name) + " app · " + (c.needPass ? "needs its passcode in this farm's Settings" : c.lastErr ? "last try didn't work: " + esc(c.lastErr) : "updated " + ago(c.lastOk));
+    have.className = bad ? "bad" : ""; if (have.__h !== h) { have.innerHTML = h; have.__h = h; }
+  }
+
   // ---------- Settings card on the farm's Settings tab ----------
   function farms() { var l = lsGet("sheepwrld:otherfarms"); return Array.isArray(l) ? l : []; }
   function curFarm() { return window.__gscOfId || null; }
   function onFarmSettings() { return String(window.__gscTab || "") === "of:settings" && !!curFarm(); }
   var box = null;
   function ui() {
+    try { line(); } catch (e) {}
     var have = document.getElementById("gsc-clubfeed");
     if (!onFarmSettings()) { if (have) have.remove(); return; }
     var te = document.querySelector(".gx-body .gx-tabs"); if (!te) return;
