@@ -84,6 +84,7 @@
     }
     return out.filter(function (g) { return g.items.length; });
   }
+  var pendStart = {};
   function pillIds(r) {
     var ids = GROUPS[r].map(function (g) { return g[0]; }), o = (lsGet("sheepwrld:pillOrder") || {})[r];
     o = Array.isArray(o) ? o.filter(function (id, i) { return ids.indexOf(id) >= 0 && o.indexOf(id) === i; }) : [];
@@ -177,6 +178,14 @@
     if (setTo) { setMode(true); setDrawRow(te, settingsRowHTML(setTo)); closeMenuEl(); setPT(null); return; } // v169: mid-switch in Settings
     var groups = groupsFor(r, te);
     if (virt[r] && !groupOf(groups, virt[r])) virt[r] = null;
+    // v192: tapping the bottom button opens whichever top button is first, not always the old default
+    if (pendStart[r] && SIMP && groups.length) {
+      pendStart[r] = 0;
+      var g0 = groups[0], id0 = g0.items[0];
+      if (id0 && groupOf(groups, SIMP.start[r]) !== g0) {
+        if (VIRT[id0]) virt[r] = id0; else { goItem(r, te, id0); return; }
+      }
+    }
     var cur = curItem(r, te), cg = groupOf(groups, cur);
     setMode(cur === SETT[r] && !virt[r] && settingsMode);
     // v160: on a Settings tab → a "Settings" row to switch parts; off it → never land on Settings by accident
@@ -893,7 +902,7 @@
   function paint() { try { drawFarmLine(); draw(); drawTcSet(); drawOverall(); drawSaveBtns(); } catch (e) { if (window.console) console.warn("groups", e); } }
   function schedule() { if (pend) return; pend = true; requestAnimationFrame(tick); }
   // a real tab tapped anywhere (search result, Today tile, tour) closes the part panel
-  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".gx-tabs > button[data-tab], .gx-rootbar button[data-root], #gsc-nav button"); if (b) { if (!(SIMP && !b.closest("#gsc-nav") && Date.now() - navAt < 450)) virt[root()] = null; if (b.closest("#gsc-nav")) { if (setTo) { setRun++; setTo = null; window.__gscSetTo = null; document.documentElement.classList.remove("gsc-setsw"); } virt = {}; settingsMode = /settings/i.test(b.textContent || ""); if (SIMP && !settingsMode) { navAt = Date.now(); Object.assign(virt, SIMP.start); } setTimeout(schedule, 250); setTimeout(schedule, 600); } openMenu = false; schedule(); } }, true);
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".gx-tabs > button[data-tab], .gx-rootbar button[data-root], #gsc-nav button"); if (b) { if (!(SIMP && !b.closest("#gsc-nav") && Date.now() - navAt < 450)) virt[root()] = null; if (b.closest("#gsc-nav")) { if (setTo) { setRun++; setTo = null; window.__gscSetTo = null; document.documentElement.classList.remove("gsc-setsw"); } virt = {}; settingsMode = /settings/i.test(b.textContent || ""); if (SIMP && !settingsMode) { navAt = Date.now(); Object.assign(virt, SIMP.start); for (var sk in SIMP.start) pendStart[sk] = 1; } setTimeout(schedule, 250); setTimeout(schedule, 600); } openMenu = false; schedule(); } }, true);
   function start() {
     tick();
     new MutationObserver(function (ms) {
