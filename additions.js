@@ -781,12 +781,12 @@
   }, true);
 
   // ---- activity log + undo ----------------------------------------------------------
-  var SETTINGS_RE = /^sheepwrld:(years|tabnames|tabvis|tabOrder|herdTabOrder|rootViewOrder|colvis:.+|showman|breeds|healthproducts|exerciselib)$/;
+  var SETTINGS_RE = /^sheepwrld:(years|tabnames|tabvis|tabOrder|herdTabOrder|pillOrder|rootViewOrder|colvis:.+|showman|breeds|healthproducts|exerciselib)$/;
   var DATA_RE = /^sheepwrld:(showbarn:.+|herd|exercise|notebook|otherfarms|learn)$/;
   var MAX_UNDO = 30000, MAX_LOG = 300, MAX_CHARS = 600000;
   function nice(key) {
     var m = /^sheepwrld:(.*)$/.exec(key || ""), k = m ? m[1] : key;
-    var map = { years: "Year tabs", tabnames: "Tab names", tabvis: "Hidden/deleted tabs", tabOrder: "Show Lambs tab order", herdTabOrder: "Herd tab order", rootViewOrder: "Section order", showman: "Showman codes", breeds: "Breed list", healthproducts: "Health products", exerciselib: "My Exercises" };
+    var map = { years: "Year tabs", tabnames: "Tab names", tabvis: "Hidden/deleted tabs", tabOrder: "Show Lambs tab order", herdTabOrder: "Herd tab order", pillOrder: "Order of the buttons at the top", rootViewOrder: "Section order", showman: "Showman codes", breeds: "Breed list", healthproducts: "Health products", exerciselib: "My Exercises" };
     if (/^colvis:/.test(k)) return "Visible columns (" + k.slice(7) + ")";
     return map[k] || k;
   }

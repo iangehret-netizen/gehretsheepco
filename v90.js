@@ -1033,7 +1033,7 @@
         function up() { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up); setDrag(null); if (st.to !== st.from) move(st.from, st.to); }
         document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up);
       }
-      return h("div", { ref: ref, className: "gx-v90-reorder", "data-gsc-noview": "1" }, p.items.map(function (it, i) {
+      return h("div", { ref: ref, className: "gx-v90-reorder" + (p.cls ? " " + p.cls : ""), "data-gsc-noview": "1" }, p.items.map(function (it, i) {
         var off = 0;
         if (drag) { if (i === drag.from) off = drag.dy || 0; else if (drag.from < drag.to && i > drag.from && i <= drag.to) off = -drag.h; else if (drag.from > drag.to && i < drag.from && i >= drag.to) off = drag.h; }
         return h("div", { key: it.id, className: drag && i === drag.from ? "gx-v90-dragging" : "", style: { display: "flex", alignItems: "center", gap: 10, padding: "9px 10px", marginBottom: 6, background: CREAM, border: "1px solid " + (drag && i === drag.from ? GOLD : "#EAE2D0"), borderRadius: 10, transform: off ? "translateY(" + off + "px)" : "none", transition: drag && i === drag.from ? "none" : "transform .15s", position: "relative", zIndex: drag && i === drag.from ? 2 : 1, touchAction: "pan-y" } },
@@ -1235,13 +1235,13 @@
       var gid = p.gid, lay = layout(gid), edS = useState(null), ed = edS[0], mvS = useState(false), mv = mvS[0];
       function put(list) { setGroup(gid, list); }
       return h("div", { "data-gsc-noview": "1" },
-        h("div", { style: { display: "flex", justifyContent: "flex-end", marginBottom: 8 } }, h(tt, { variant: "outline", onClick: function () { mvS[1](!mv); } }, mv ? "Done" : "Reorder")),
-        h(DragList, { lock: !mv, items: lay.map(function (f, i) { return { id: f.id, render: function () {
-          return h("div", { style: { display: "flex", alignItems: "center", gap: 8 } },
+        h("div", { style: { display: "flex", justifyContent: "flex-end", marginBottom: 8 } }, h(tt, { variant: "outline", onClick: function () { mvS[1](!mv); edS[1](null); } }, mv ? "Done" : "Reorder or rename")),
+        h(DragList, { lock: !mv, cls: mv ? "gx-fl1" : "gx-fl2", items: lay.map(function (f, i) { return { id: f.id, render: function () {
+          return h(mv ? "div" : "label", { style: { display: "flex", alignItems: "center", gap: 8 } },
             h("input", { type: "checkbox", checked: f.on, disabled: f.locked, onChange: function () { var a = lay.slice(); a[i] = Object.assign({}, f, { on: !f.on }); put(a); }, style: { width: 18, height: 18, accentColor: GOLD } }),
             ed === f.id ? h("input", { autoFocus: true, defaultValue: f.label, onBlur: function (e) { var a = lay.slice(); a[i] = Object.assign({}, f, { label: String(e.target.value || "").trim() || f.orig }); put(a); edS[1](null); }, onKeyDown: function (e) { if (e.key === "Enter") e.target.blur(); }, style: { flex: 1, minWidth: 0, border: "1px solid #DDD8CC", borderRadius: 8, padding: "3px 6px", fontSize: 14 } })
               : h("span", { style: { flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, color: f.on ? INK : "#9A9384" } }, f.label, f.label !== f.orig ? h("span", { style: { fontWeight: 400, fontSize: 11, color: SOFT, marginLeft: 6 } }, "(" + f.orig + ")") : null),
-            ed === f.id ? null : h("button", { type: "button", onClick: function () { edS[1](f.id); }, style: { border: "none", background: "none", color: "#9A7A2E", fontSize: 12, fontWeight: 700 } }, "Rename"));
+            !mv || ed === f.id ? null : h("button", { type: "button", onClick: function () { edS[1](f.id); }, style: { border: "none", background: "none", color: "#9A7A2E", fontSize: 12, fontWeight: 700 } }, "Rename"));
         } }; }), onMove: function (ids) { var m = {}; lay.forEach(function (f) { m[f.id] = f; }); put(ids.map(function (id) { return m[id]; })); } }),
         h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4 } },
           h("span", { style: { fontSize: 11, color: SOFT } }, "Checked fields show on the list before you tap. Everything stays saved and searchable."),
@@ -1269,7 +1269,7 @@
       var tabs = SEC_TABS[sec] || [];
       var tn = function (id, label) { try { return K.gxTabName ? K.gxTabName(sec === "sl" ? "show" : sec === "hd" ? "herd" : "of", id, label) : label; } catch (e) { return label; } };
       return h(Gn, { className: "mt-4" }, h(mn, null, "Fields on Each Tab"),
-        h("div", { className: "text-[11px] text-neutral-400 mb-3" }, "Open a tab to choose what shows on its list or cards before you tap. Tap Reorder to change the order, tap Rename to change a label."),
+        h("div", { className: "text-[11px] text-neutral-400 mb-3" }, "Open a tab and check what shows on its list or cards before you tap. Tap Reorder or rename to change the order or the words."),
         tabs.filter(function (t) { return groupsFor(sec, t[0]).length > 0; }).map(function (t) {
           var open = OPEN.tab === sec + ":" + t[0], gs = groupsFor(sec, t[0]);
           return h("div", { key: t[0], style: { borderTop: "1px solid #EFE7D6" } },

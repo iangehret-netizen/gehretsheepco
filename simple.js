@@ -152,7 +152,7 @@
     var host = te.parentNode, hd = $("gsl-hd") || mk("gsl-hd"), sub = $("gsl-sub"), virt = String(cur).indexOf("__") === 0, first = cg ? cg.items[0] || "" : "", h;
     if (hd.parentNode !== host || hd.nextSibling !== gp) host.insertBefore(hd, gp);
     var up = cg && first !== cur && first.indexOf("__") === 0 ? first : "";
-    if (up) h = '<button type="button" class="sl-back" data-z="item:' + up + '">' + I.back + "<span>" + esc(UP[up]) + "</span></button>";
+    if (up) h = '<button type="button" class="sl-back" data-z="item:' + up + '">' + I.back + "<span>" + esc(cg.label || UP[up]) + "</span></button>";
     else {
       h = '<div class="sl-hd"><div class="sl-h1">' + NAME[r] + '</div><button type="button" class="sl-rnd" data-z="search" aria-label="Search">' + I.search + "</button></div>";
       if (qOpen[r] && (cur === "__slambs" || cur === "__ewes")) h += '<input type="search" id="gsl-q" placeholder="' + (r === "herd" ? "Ewe, tag or breed" : "Lamb, exhibitor or tag") + '" aria-label="Search" autocomplete="off">';
@@ -192,14 +192,17 @@
     preroster: ["PreRoster", "Plan who shows what"], roster: ["Full roster table", "Every column, reorder, exhibitors"],
     breeding: ["Breeding", "Who was bred to who, and when"], lambing: ["Lambing", "Lambs by dam"], results: ["Results", "Placings by dam"], hhealth: ["Health", "Herd treatments"], soldewes: ["Sold / Removed", "Animals that left the herd"], notebook: ["Barn Notebook", "Notes and reminders"], activity: ["Activity Log", "Every change, with undo"]
   };
+  // v179: a tab renamed in Settings shows that name in these lists too
+  function myName(r, id) { try { var t = JSON.parse(localStorage.getItem("gsc:sheepwrld:tabnames") || "{}") || {}, m = r === "herd" ? t.herd : (t.show || {})[N.curYear()]; return m && m[id] ? String(m[id]).trim() : ""; } catch (e) { return ""; } }
   function tabList(r, gid, parts) {
     var te = G.tabs(), g = (G.groupsFor(r, te) || []).filter(function (x) { return x.id === gid; })[0], have = g ? g.items.slice(1) : [], h = "";
     var line = function (id) {
-      var lab = G.label(te, id), s = SAY[id] || [lab, ""], n = id === "notebook" ? /(\d+)\D*$/.exec(lab) : null;
+      var lab = G.label(te, id), s = SAY[id] || [lab, ""], own = myName(r, id), n = id === "notebook" ? /(\d+)\D*$/.exec(lab) : null;
+      if (own) s = [own, s[1]];
       if (id === "__years") s = ["Past years", years().filter(function (y) { return y !== N.curYear() && y !== "All Time"; }).slice(0, 3).join(", ") || "No other years yet"];
       return row("item:" + id, s[0], s[1], n ? n[1] + " due" : "");
     };
-    parts.forEach(function (p) { var ids = p[1].filter(function (id) { return have.indexOf(id) >= 0; }); ids.forEach(function (id) { have.splice(have.indexOf(id), 1); }); if (ids.length) h += (p[0] ? sec(p[0]) : "") + card(ids.map(line).join("")); });
+    parts.forEach(function (p) { var ids = have.filter(function (id) { return p[1].indexOf(id) >= 0; }); ids.forEach(function (id) { have.splice(have.indexOf(id), 1); }); if (ids.length) h += (p[0] ? sec(p[0]) : "") + card(ids.map(line).join("")); });
     if (have.length) h += sec("More") + card(have.map(line).join("")); // any tab nobody named still shows
     return h;
   }

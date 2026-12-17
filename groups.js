@@ -72,8 +72,24 @@
     // any tab not in a group (new or renamed ids) joins the last group, so nothing is ever lost
     var extra = have.filter(function (id) { return !used[id] && (isSM() || id !== SETT[r]); });
     if (extra.length) { var home = out.filter(function (g) { return g.id === "more" || g.id === "other"; })[0] || out[out.length - 1]; home.items = home.items.concat(extra); }
+    if (simpOn(r)) {
+      // v179: the "Lamb first" buttons follow Settings: their own order and names, and Tab Order for the lists inside them
+      var so = lsGet(r === "herd" ? "sheepwrld:herdTabOrder" : "sheepwrld:tabOrder"), pn = (lsGet("sheepwrld:tabnames") || {}).pill || {};
+      if (Array.isArray(so) && so.length) out.forEach(function (g) {
+        var real = g.items.filter(function (id) { return !VIRT[id]; }).sort(function (a, b) { return have.indexOf(a) - have.indexOf(b); }), k = 0;
+        g.items = g.items.map(function (id) { return VIRT[id] ? id : real[k++]; });
+      });
+      out.forEach(function (g) { if (pn[g.id] && String(pn[g.id]).trim()) g.label = String(pn[g.id]); });
+      var po = pillIds(r); out.sort(function (a, b) { return po.indexOf(a.id) - po.indexOf(b.id); });
+    }
     return out.filter(function (g) { return g.items.length; });
   }
+  function pillIds(r) {
+    var ids = GROUPS[r].map(function (g) { return g[0]; }), o = (lsGet("sheepwrld:pillOrder") || {})[r];
+    o = Array.isArray(o) ? o.filter(function (id, i) { return ids.indexOf(id) >= 0 && o.indexOf(id) === i; }) : [];
+    return o.concat(ids.filter(function (id) { return o.indexOf(id) < 0; }));
+  }
+  function pills(r) { return simpOn(r) ? pillIds(r).map(function (id) { return GROUPS[r].filter(function (g) { return g[0] === id; })[0].slice(0, 2); }) : null; }
   function curItem(r, te) { return virt[r] || activeTab(te); }
   function groupOf(groups, item) { for (var i = 0; i < groups.length; i++) if (groups[i].items.indexOf(item) >= 0) return groups[i]; return null; }
 
@@ -848,7 +864,7 @@
     new MutationObserver(schedule).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     window.addEventListener("storage", schedule);
   }
-  window.gscGroups = { groupsFor: groupsFor, draw: schedule, rankOf: rankOf, herdSnaps: herdSnaps,
+  window.gscGroups = { groupsFor: groupsFor, pills: pills, draw: schedule, rankOf: rankOf, herdSnaps: herdSnaps,
     simple: function (cfg) { SIMP = cfg; Object.assign(GROUPS, cfg.groups); Object.assign(VIRT, cfg.virt); Object.assign(virt, cfg.start); schedule(); },
     go: function (r, id) { goItem(r, tabsEl(), id); }, cur: function () { var r = root(); return curItem(r, tabsEl()); }, tcOn: tcOn, label: labelOf, tabs: tabsEl };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);

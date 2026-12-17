@@ -452,3 +452,25 @@ html.gsl-wait .gx-body{visibility:hidden!important}
 #gsc-feedline.bad{padding:12px 14px!important;border:1px solid #B8963F!important;border-radius:16px!important;color:var(--txt)!important}
 #gsc-feedline button{display:block;width:100%;margin-top:10px!important;min-height:44px;border:0;border-radius:999px;font-size:16px;font-weight:700;color:#1B1B1B!important;background:linear-gradient(180deg,#E4CC96,#B8963F)!important}
 }
+
+/* ---- v179: shorter Settings lists, and more room under the iPhone clock ---- */
+@layer gsc-hand{
+.gx-setbody .gx-fl2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.gx-setbody .gx-v90-reorder:is(.gx-fl1,.gx-fl2)>div{padding:0 2px!important;margin:0!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.12)!important;border-radius:0!important;background:transparent!important;min-height:42px;min-width:0}
+.gx-setbody .gx-v90-reorder:is(.gx-fl1,.gx-fl2)>div{box-shadow:none!important}
+.gx-setbody .gx-fl1 span{overflow-wrap:anywhere;line-height:1.2}
+.gx-setbody .gx-fl1 button{padding-left:4px!important;padding-right:4px!important}
+.gx-setbody .gx-fl1>.gx-v90-dragging{background:#2C2C30!important}
+.gx-setbody .gx-fl2 label{min-height:42px!important;cursor:pointer}
+.gx-setbody .gx-fl2 label span{overflow-wrap:anywhere;line-height:1.2}
+.gx-setbody .space-y-2>.flex.justify-between{padding-top:1px!important;padding-bottom:1px!important;border-radius:0!important;border-bottom:1px solid rgba(255,255,255,.12)!important}
+.gx-setbody .space-y-2>.flex.justify-between,.gx-setbody .space-y-2>.flex.justify-between~*{margin-top:0!important}
+html.gsl #gsc-gp button.gp{overflow:hidden;text-overflow:ellipsis}
+/* iPhone Home Screen app only (index.html sets gsc-ios): the phone fades the top edge of the screen and no app can turn that off.
+   So the name and year start lower, and a solid black strip keeps the page from sliding under the faded part. */
+@media (max-width:767px){
+html.gsc-ios .gx-hdr{padding-top:calc(34px + env(safe-area-inset-top))!important}
+html.gsc-ios body:not(#_a)::after{content:"";position:fixed;top:0;left:0;right:0;height:calc(24px + env(safe-area-inset-top));background:#000!important;z-index:45;pointer-events:none}
+}
+@media print{html.gsc-ios body::after{display:none!important}}
+}
