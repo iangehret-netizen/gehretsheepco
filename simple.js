@@ -240,7 +240,10 @@
       var mine = (H.lambing || []).filter(function (l) { return X.matches(l.dam, s); }), n = mine.filter(function (l) { var t = N.dnum(l.dob); return t != null && new Date(t).getFullYear() === yr; }).length;
       var tot = { yr: n, all: mine.length }, tg = s.rEar || s.lEar || s.tag || "", bd = N.dnum(s.birthdate || s.dob), mo = bd == null ? null : Math.floor((Date.now() - bd) / 2629800000);
       var V = { breed: s.breed || "", tag: tg ? "Tag " + tg : "", age: mo != null && mo >= 0 ? (mo < 24 ? many(mo, "month") : many(Math.floor(mo / 12), "year")) : "", sire: s.sire ? "Sire " + s.sire : "", dam: s.dam ? "Dam " + s.dam : "", breeder: s.breeder ? "Bred by " + s.breeder : "", active: s.active === false ? "not active" : "" };
-      var sub = llList(eo.order, ["breed", "tag", "age", "sire", "dam", "breeder", "active"]).filter(function (k) { return eo[k]; }).map(function (k) { return V[k]; }).filter(Boolean).join(", ");
+      var eord = llList(eo.order, ["breed", "tag", "age", "sire", "dam", "breeder", "active"]).filter(function (k) { return eo[k]; });
+      // v193: sire and dam together read "Sire x Dam", in the spot of whichever comes first
+      if (eo.sire && eo.dam && s.sire && s.dam) { V[eord.indexOf("sire") < eord.indexOf("dam") ? "sire" : "dam"] = s.sire + " x " + s.dam; V[eord.indexOf("sire") < eord.indexOf("dam") ? "dam" : "sire"] = ""; }
+      var sub = eord.map(function (k) { return V[k]; }).filter(Boolean).join(", ");
       var rr = llList(eo.rorder, ["yr", "all"]).filter(function (k) { return eo[k]; }), W = { yr: "this year", all: "all time" };
       var big = !rr.length ? "" : rr.length === 1 ? many(tot[rr[0]], "lamb") : tot[rr[0]] + " " + W[rr[0]], small = !rr.length ? "" : rr.length === 1 ? W[rr[0]] : tot[rr[1]] + " " + W[rr[1]];
       return row("ewe:" + s.id, X.sheepName(s), sub, big, small);

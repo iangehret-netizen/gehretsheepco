@@ -290,7 +290,7 @@ var GX_EL={key:"gsc:gx:ewelist",ev:"gsc-ewelist",title:"Ewes List",name:"Daisy",
   def:{breed:1,active:1,tag:0,age:0,sire:0,dam:0,breeder:0,yr:1,all:0,hideout:0},ord:["breed","tag","age","sire","dam","breeder","active"],rord:["yr","all"],
   note:"Pick what shows for each ewe on Herd \u203a Ewes. Tap Edit to change the order. Only changes the look on this phone. Records are never changed.",
   lbl:{breed:["Breed"],tag:["Tag"],age:["Age"],sire:["Sire"],dam:["Dam"],breeder:["Breeder","Who bred the ewe"],active:["\u201cnot active\u201d note"],yr:["Lambs this year"],all:["Lambs all time"]},
-  ex:{breed:"Blackface",tag:"Tag 2210",age:"4 years",sire:"Sire Big Red",dam:"Dam 1907",breeder:"Bred by Made-up Farm",active:"not active"},
+  pair:"Big Red x Mo Betty",ex:{breed:"Blackface",tag:"Tag 2210",age:"4 years",sire:"Sire Big Red",dam:"Dam Mo Betty",breeder:"Bred by Made-up Farm",active:"not active"},
   right:function(o,rr){var v={yr:4,all:12},w={yr:"this year",all:"all time"};if(!rr.length)return["",""];if(rr.length===1)return[v[rr[0]]+" lambs",w[rr[0]]];return[v[rr[0]]+" "+w[rr[0]],v[rr[1]]+" "+w[rr[1]]]},
   which:["Which ewes","Hide ewes that aren\u2019t active","Ewes marked not active"]};
 function GxLambListCard(){return gxE(GxListCard,{c:GX_LLC})}
@@ -303,7 +303,8 @@ function GxListCard(p){var c=p.c,st=ge.useState(0),f=st[1],o=gxLLGet(c),LBL=c.lb
   function sw(k,label,hint,mvs){var on=!!o[k];return gxE("div",{key:k,className:"gx-see-row"+(on?"":" off")},gxE("div",{className:"gx-see-nm"},gxE("b",null,label),hint?gxE("small",null,hint):null),mvs?gxE("div",{className:"gx-see-act"},mvs):null,
     gxE("button",{type:"button",role:"switch","aria-checked":on,"aria-label":(on?"Hide ":"Show ")+label,className:"gx-see-sw",onClick:function(){flip(k)}},gxE("i",null,on?"Shown":"Hidden"),gxE("span",{className:"k"})))}
   function grp(t,rows){return gxE("div",{className:"gx-see-card"},gxE("div",{className:"gx-see-hd"},gxE("b",null,t)),rows)}
-  var sub=o.order.filter(function(k){return o[k]}).map(function(k){return c.ex[k]}).filter(Boolean).join(", ");
+  var EXv=Object.assign({},c.ex),od=o.order.filter(function(k){return o[k]});if(c.pair&&o.sire&&o.dam){var fs=od.indexOf("sire")<od.indexOf("dam");EXv[fs?"sire":"dam"]=c.pair;EXv[fs?"dam":"sire"]=""}
+  var sub=od.map(function(k){return EXv[k]}).filter(Boolean).join(", ");
   var rr=o.rorder.filter(function(k){return o[k]}),R=c.right(o,rr),big=R[0],small=R[1];
   var row=function(key){var L=o[key];return L.map(function(k,i){return sw(k,LBL[k][0],LBL[k][1],[ar(key,L,i,-1),ar(key,L,i,1)])})};
   return gxE(Gn,{className:"mb-4","data-gscll":"1"},gxE(mn,null,c.title),
@@ -1403,8 +1404,29 @@ function ofBack(label,onClick){return gxE("button",{type:"button",onClick:onClic
 function ofBig(t){return gxE("div",{style:{fontFamily:"'Playfair Display', serif",fontSize:19,lineHeight:1.25,color:Ge,fontWeight:600}},t)}
 function ofEmpty(t){return gxE("div",{className:"text-sm text-neutral-400 text-center py-8"},t)}
 function ofChips(list){return list&&list.length?gxE("div",{className:"flex flex-wrap gap-1 mt-1"},list.map(function(s){return gxE("span",{key:s,className:"text-[11px] px-2 py-0.5",style:{background:"#FFFFFF",border:"1px solid "+He,borderRadius:"999px",color:Ge}},s)})):null}
-function GxShowmenPick(p){var all=useMyShowmen(),val=p.value||[],list=all.slice();val.forEach(function(v){if(!list.some(function(x){return gxNorm(x)===gxNorm(v)}))list.push(v)});
-  return list.length?gxE("div",{className:"flex flex-wrap gap-1.5"},list.map(function(nm){var on=val.some(function(v){return gxNorm(v)===gxNorm(nm)});return gxE(gxF,{key:nm},gxChip((on?"✓ ":"")+nm,on,function(){p.onChange(on?val.filter(function(v){return gxNorm(v)!==gxNorm(nm)}):val.concat([nm]))}))})):gxE("div",{className:"text-xs text-neutral-400"},"No showmen yet — add them in a Show Lambs year.")}
+/* v193: showmen checklist. Names come from every Show Lambs year plus ones typed under "Other".
+   "Edit list" hides names from the list (saved in sheepwrld:pickshowmen, shared across phones). Hiding never touches lambs. */
+var GX_PSM="sheepwrld:pickshowmen";
+function gxPsmGet(){try{var o=JSON.parse(localStorage.getItem("gsc:"+GX_PSM)||"{}")||{};return{hide:Array.isArray(o.hide)?o.hide:[],add:Array.isArray(o.add)?o.add:[]}}catch(e){return{hide:[],add:[]}}}
+function gxPsmSet(o){try{window.storage.set(GX_PSM,JSON.stringify(o))}catch(e){}try{window.dispatchEvent(new Event("gsc-psm"))}catch(e){}}
+function gxHas(list,nm){return list.some(function(x){return gxNorm(x)===gxNorm(nm)})}
+function GxShowmenPick(p){var all=useMyShowmen(),val=p.value||[],st=ge.useState(0),bump=function(){st[1](function(n){return n+1})},ed=ge.useState(!1),oth=ge.useState(!1),txt=ge.useState("");
+  ge.useEffect(function(){window.addEventListener("gsc-psm",bump);return function(){window.removeEventListener("gsc-psm",bump)}},[]);
+  var cfg=gxPsmGet(),known=all.slice();cfg.add.forEach(function(v){if(!gxHas(known,v))known.push(v)});known.sort(function(a,b){return a.localeCompare(b)});
+  var list=known.filter(function(nm){return !gxHas(cfg.hide,nm)});val.forEach(function(v){if(!gxHas(list,v))list.push(v)});
+  function tog(nm){var on=gxHas(val,nm);p.onChange(on?val.filter(function(v){return gxNorm(v)!==gxNorm(nm)}):val.concat([nm]))}
+  function addOther(){var nm=String(txt[0]||"").trim();if(!nm)return;var c=gxPsmGet();c.hide=c.hide.filter(function(h){return gxNorm(h)!==gxNorm(nm)});if(!gxHas(all,nm)&&!gxHas(c.add,nm))c.add=c.add.concat([nm]);gxPsmSet(c);if(!gxHas(val,nm))p.onChange(val.concat([nm]));txt[1]("");oth[1](!1)}
+  function hideTog(nm){var c=gxPsmGet(),h=gxHas(c.hide,nm);c.hide=h?c.hide.filter(function(x){return gxNorm(x)!==gxNorm(nm)}):c.hide.concat([nm]);gxPsmSet(c)}
+  function box(on){return gxE("span",{className:"gx-psm-box"+(on?" on":""),"aria-hidden":"true"},on?"\u2713":"")}
+  if(ed[0])return gxE("div",{className:"gx-psm"},
+    gxE("div",{className:"gx-psm-note"},"Uncheck a name to take it off this list. It stays on any lamb that already has it."),
+    known.length?known.map(function(nm){var inl=!gxHas(cfg.hide,nm);return gxE("button",{key:nm,type:"button",role:"checkbox","aria-checked":inl,className:"gx-psm-row"+(inl?"":" off"),onClick:function(){hideTog(nm)}},box(inl),gxE("span",null,nm),gxE("small",null,inl?"In the list":"Hidden"))}):gxE("div",{className:"gx-psm-note"},"No names yet."),
+    gxE("div",{className:"gx-psm-foot"},gxE("button",{type:"button",className:"gx-psm-link",onClick:function(){ed[1](!1)}},"Done")));
+  return gxE("div",{className:"gx-psm"},
+    list.map(function(nm){var on=gxHas(val,nm);return gxE("button",{key:nm,type:"button",role:"checkbox","aria-checked":on,className:"gx-psm-row"+(on?" sel":""),onClick:function(){tog(nm)}},box(on),gxE("span",null,nm))}),
+    gxE("button",{type:"button",role:"checkbox","aria-checked":oth[0],className:"gx-psm-row"+(oth[0]?" sel":""),onClick:function(){oth[1](!oth[0])}},box(oth[0]),gxE("span",null,"Other")),
+    oth[0]?gxE("div",{className:"gx-psm-other"},gxE("input",{value:txt[0],autoFocus:!0,placeholder:"Type a new name",maxLength:40,onChange:function(e){txt[1](e.target.value)},onKeyDown:function(e){if(e.key==="Enter"){e.preventDefault();addOther()}}}),gxE("button",{type:"button",className:"gx-psm-add",onClick:addOther,disabled:!String(txt[0]||"").trim()},"Add")):null,
+    gxE("div",{className:"gx-psm-foot"},gxE("button",{type:"button",className:"gx-psm-link",onClick:function(){ed[1](!0)}},"Edit list")))}
 function ofCtl(f,val,on){
   if(f.t==="select")return gxE("select",{value:val||"",onChange:function(e){on(e.target.value)},className:"w-full px-2.5 py-1.5 text-sm outline-none bg-white",style:ofSelSt()},f.o.map(function(o){o=Array.isArray(o)?o:[o,o];return gxE("option",{key:o[0],value:o[0]},o[1])}));
   if(f.t==="area")return gxE(ele,{value:val||"",onChange:function(e){on(e.target.value)},placeholder:f.ph});
