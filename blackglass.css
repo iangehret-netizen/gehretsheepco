@@ -667,3 +667,52 @@ html.gx-fit .gx-body table th.gx-colbtn::after{background:#fff!important;color:#
 @layer gsc-hand{
 :is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) input[type=checkbox]:not(:checked){background:#fff!important;border:1.5px solid #C9BFA8!important}
 }
+
+/* v198: simpler screens (tidy.js). Look only. */
+@layer gsc-hand{
+.gx-thide{display:none!important}
+.gx-tsame{display:none!important}
+.gx-tempty{display:none!important}
+/* explanations folded to one line */
+.gx-tnote:not(.gx-open){display:none!important}
+.gx-tinfo{display:inline-block;background:none!important;border:0!important;box-shadow:none!important;padding:2px 0!important;margin:0 0 8px;min-height:0!important;font-size:12.5px!important;font-weight:600;color:#A39B8A!important}
+/* ••• buttons */
+.gx-tdots{flex:none;width:40px;height:40px;min-height:40px!important;padding:0!important;border-radius:50%!important;display:inline-flex;align-items:center;justify-content:center;font-size:13px!important;letter-spacing:1px;font-weight:800;background:#303034!important;color:#E4CC96!important;border:1px solid #3B3B40!important;box-shadow:none!important}
+:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) .gx-tdots{background:#fff!important;color:#8A6D27!important;border:1px solid #E4CC96!important}
+.gx-tdots-act{margin-right:8px;vertical-align:middle}
+.gx-trow{cursor:pointer}
+.gx-trow:active{background:#F3EEE2!important}
+/* bottom menu */
+#gx-tsheet{position:fixed;inset:0;z-index:9993;display:flex;align-items:flex-end;justify-content:center}
+#gx-tsheet .gx-tsh{position:relative;box-sizing:border-box;width:100%;max-width:520px;max-height:80vh;overflow:auto;background:#1C1C1F!important;border-radius:26px 26px 0 0;box-shadow:inset 0 1px 0 #6A6A70;padding:20px 16px calc(16px + env(safe-area-inset-bottom))}
+#gx-tsheet .sl-h1{font-size:26px;margin-bottom:6px;color:#FBF5E6}
+.gx-topt{display:block;width:100%;text-align:left;min-height:54px!important;padding:8px 4px!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#FBF5E6!important;font-size:16px!important;font-weight:600}
+.gx-topt+.gx-topt{box-shadow:inset 0 1px 0 #3B3B40!important}
+.gx-topt.on{color:#E4CC96!important}
+.gx-topt.on::after{content:"  ✓"}
+.gx-topt.red{color:#F08A8A!important}
+.gx-tcancel{display:block;width:100%;margin-top:12px;min-height:50px!important;border-radius:999px!important;background:transparent!important;border:1px solid #6A6A70!important;color:#FBF5E6!important;font-weight:600}
+/* breed filter inside the search box */
+.gx-tsrch{position:relative}
+.gx-tsrch input{padding-right:128px!important}
+.gx-tbreed{position:absolute;right:6px;top:50%;transform:translateY(-50%);height:32px;min-height:32px!important;padding:0 12px!important;border-radius:999px!important;background:#352C17!important;color:#E4CC96!important;border:1px solid #6B5A2E!important;font-size:13px!important;font-weight:600;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* "Synced" bubble stays hidden; problems still show */
+#gsc-sync-pill.gx-tquiet{opacity:0!important;visibility:hidden!important}
+/* the gold + button moves out of the way while scrolling down; extra room under the last row */
+#gsl-plus{transition:transform .22s ease,opacity .22s ease}
+html.gx-fabaway #gsl-plus{transform:translateY(160%);opacity:0;pointer-events:none}
+html.gsl-fab .gx-body{padding-bottom:96px}
+/* one search: the round magnifier hides when the page has its own search box */
+html:has(.gx-body input[placeholder^="Search"]) .sl-hd [data-z=search]{display:none!important}
+/* Lamb Roster rows: one white list with lines, like the tables */
+.gx-body .space-y-1\.5:has(>[data-gk=well].p-2\.5){background:#fff!important;border-radius:14px;overflow:hidden}
+.gx-body .space-y-1\.5>[data-gk=well].p-2\.5{margin:0!important;border:0!important;border-radius:0!important;border-bottom:1px solid #EEE9DC!important}
+.gx-body .space-y-1\.5>[data-gk=well].p-2\.5:last-child{border-bottom:0!important}
+.gx-body .space-y-1\.5>[data-gk=well].p-2\.5 .flex.flex-wrap.gap-1 button{font-size:11px!important;line-height:14px!important;padding:2px 8px!important;min-height:0!important}
+/* gold for less: plain labels and counts go gray; gold stays on buttons, links and what is selected */
+.gx-body [style*="text-transform: uppercase"][style*="color: rgb(228, 204, 150)"]:not(button):not(a){color:#A39B8A!important}
+.sl-sec b{color:#FBF5E6!important}
+:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) [style*="text-transform: uppercase"]:not(button){color:#6B6457!important}
+:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) [style*="color: rgb(228, 204, 150)"]:not(button):not(a):not(button *){color:#3D3A33!important}
+.gx-body button[data-gk=chip].p-3.text-left span.text-xs{color:#6B6457!important}
+}
