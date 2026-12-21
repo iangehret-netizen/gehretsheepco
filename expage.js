@@ -384,7 +384,8 @@
   function sheepAction(id, btnLabel) {
     var s = sheepById(id); closeAll();
     onTab("showbarn", "roster", { kind: "lamb", id: id }, function () {
-      var row = sheepRows().filter(function (r) { return r.id === id; })[0]; if (!row) return;
+      var row = sheepRows().filter(function (r) { return r.id === id; })[0];
+      if (!row) { if (window.gscOpenLambPage) window.gscOpenLambPage(id); return; } // v199: never leave a black screen
       bypass = true;
       try {
         if (btnLabel) { var bt = [].filter.call(row.el.querySelectorAll("button"), function (b) { return b.textContent.trim() === btnLabel || btnLabel === "Copy" && /^Copy/.test(b.title) || btnLabel === "Delete" && !!b.querySelector("svg[class*=trash]"); })[0]; if (bt) bt.click(); setTimeout(function () { try { row.el.scrollIntoView({ block: "center" }); } catch (e) {} }, 120); }
@@ -591,10 +592,14 @@
     var list = card.querySelector(".space-y-2"); if (!list) return [];
     return [].map.call(list.children, function (el) { return { el: el, id: fiberKey(el) }; }).filter(function (r) { return r.id && exById(r.id); });
   }
+  function rowKey(el) { for (var k in el) if (k.indexOf("__reactFiber") === 0) { var f = el[k], n = 0; while (f && n < 3) { if (f.key != null) return String(f.key); f = f.return; n++; } } return null; }
   function sheepRows() {
     var card = cardWith(/^Sheep Roster \(/); if (!card) return [];
     var all = (SB() && SB().a) || [];
     return [].map.call(card.querySelectorAll("tbody > tr"), function (tr) {
+      // v199: the app keys each row by the sheep's id, so a lamb with only a tag (no name) is found too
+      var k = rowKey(tr), byKey = k && all.filter(function (x) { return x && x.id === k; })[0];
+      if (byKey) return { el: tr, id: byKey.id };
       var cells = [].map.call(tr.querySelectorAll("td"), function (td) { return norm(td.textContent); });
       var s = all.filter(function (x) { return x && cells.indexOf(norm(sheepName(x))) >= 0; })[0];
       return { el: tr, id: s ? s.id : null };

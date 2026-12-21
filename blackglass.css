@@ -694,3 +694,23 @@ html.gsc-ios body:not(#_a)::after{display:none!important}
 #gsc-xp :is(.xp-tile,.xp-card) .xp-op{background:#fff!important;color:#1B1B1B!important;border:1px solid #D9D2C2!important;box-shadow:none!important}
 #gsc-xp :is(.xp-tile,.xp-card) .xp-gp,#gsc-xp :is(.xp-tile,.xp-card) .xp-gp *{color:#15120B!important}
 }
+
+/* v199: tables never squeeze words into pieces. The empty reorder-arrow column folds away until Reorder is tapped,
+   columns take the width their words need, and words wrap only between words. Still locked to the phone width. */
+@layer gsc-ink{
+.gx-body table:has(td>.flex-col>button[title="Move up"]):not([data-mvon] table):not(table[data-mvon]) tr>:first-child:is(th,td):has(+*){display:none!important}
+html.gx-fit .gx-body table.gx-fit-lock{table-layout:auto!important}
+html.gx-fit .gx-body table.gx-fit-lock :is(th,td):not(.gx-act):not(.gx-colbtn){font-size:15px!important;padding-left:6px!important;padding-right:6px!important}
+html.gx-fit .gx-body table.gx-fit-lock th:not(.gx-colbtn){font-size:12px!important;white-space:normal!important}
+html.gx-fit .gx-body table.gx-fit-lock :is(th,td):not(.gx-act),html.gx-fit .gx-body table.gx-fit-lock td:not(.gx-act) *{overflow-wrap:break-word!important;word-break:normal!important;white-space:normal!important}
+html.gx-fit .gx-body table.gx-fit-lock td button:not(.gx-act *){padding-left:10px!important;padding-right:10px!important;font-size:14px!important}
+}
+
+/* v199: the logo keeps its own shape and size everywhere: never squeezed, stretched or hidden (also with long year names
+   like "2027 Summer"). The name shrinks a little instead when the year name is long. */
+@layer gsc-ink{
+.gx-hdr .gx-hlogo,.gx-hdr .gx-hrow:has(select[data-long]) .gx-hlogo{display:inline-block!important;height:30px!important;width:auto!important;aspect-ratio:1600/930!important;object-fit:contain!important;flex:none!important;max-width:none!important;min-width:52px!important;vertical-align:middle}
+.gx-hdr .gx-hname h1{display:flex!important;align-items:center!important}
+@media (max-width:767px){.gx-hdr .gx-hrow:has(select[data-long]) .gx-hname h1[data-gh]{font-size:clamp(18px,5.6vw,24px)!important}}
+#gsc-cover img{height:auto!important;object-fit:contain!important;max-height:none!important}
+}
