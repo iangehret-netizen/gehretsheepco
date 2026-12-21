@@ -727,3 +727,15 @@ html.gx-fit .gx-body table.gx-fit-lock td button:not(.gx-act *){padding-left:10p
 .gx-ll-prev.gx-ll-real>small{color:#6B6457!important}
 .gx-ll-prev.gx-ll-real .sl-ws{margin:0!important}
 }
+
+/* v201: dark pop-ups (like Showman Code Permissions) opened from inside a white settings card:
+   words go back to cream on dark, the chosen choice is gold with black words, the others are dark pills */
+@layer gsc-ink{
+.gx-body [data-gk=sheet]:not(#_a):not(#_b) :is(*:not(svg *)):not(input,select,textarea,option,:is(input,select,textarea,[data-gk=well],table) *){color:#FBF5E6!important}
+.gx-body [data-gk=sheet]:not(#_a):not(#_b) :is(h1,h2,h3){color:#E4CC96!important}
+.gx-body [data-gk=sheet]:not(#_a):not(#_b) :is(.text-neutral-400,.text-neutral-500,.text-neutral-600,small){color:#B9B2A2!important}
+.gx-body [data-gk=sheet]:not(#_a):not(#_b) :is(.text-red-400,.text-red-500,[style*="color: rgb(255, 187, 176)"]){color:#FFBBB0!important}
+.gx-body [data-gk=sheet]:not(#_a):not(#_b) :is(button[data-gk=gold],button[data-gk=gold] *){color:#15120B!important}
+.gx-body [data-gk=sheet]:not(#_a):not(#_b) button[data-gk=chip]{background:#303034!important;color:#E9E0CB!important;border:1px solid rgba(255,255,255,.26)!important;font-weight:500!important}
+.gx-body [data-gk=sheet]:not(#_a):not(#_b) button[data-gk=ink]{background:linear-gradient(180deg,#F0DDAE,#C6A34C)!important;color:#15120B!important;border:1px solid transparent!important;font-weight:700!important}
+}
