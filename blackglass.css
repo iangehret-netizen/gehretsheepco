@@ -714,3 +714,16 @@ html.gx-fit .gx-body table.gx-fit-lock td button:not(.gx-act *){padding-left:10p
 @media (max-width:767px){.gx-hdr .gx-hrow:has(select[data-long]) .gx-hname h1[data-gh]{font-size:clamp(18px,5.6vw,24px)!important}}
 #gsc-cover img{height:auto!important;object-fit:contain!important;max-height:none!important}
 }
+
+/* v200: the "Example" box in Settings > Lambs List / Ewes List is white with black words (it was dark, words black on black) */
+@layer gsc-ink{
+.gx-ll-prev{background:#fff!important;border:1px solid #E6DFCF!important}
+.gx-ll-prev *{color:#1B1B1B!important}
+.gx-ll-prev>small,.gx-ll-prev .gx-ll-row span{color:#6B6457!important}
+}
+/* v200: the Example is the real white list itself, so no extra box around it */
+@layer gsc-ink{
+.gx-ll-prev.gx-ll-real{background:transparent!important;border:0!important;padding:0!important}
+.gx-ll-prev.gx-ll-real>small{color:#6B6457!important}
+.gx-ll-prev.gx-ll-real .sl-ws{margin:0!important}
+}

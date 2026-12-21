@@ -192,23 +192,40 @@
   function lambRow(s) {
     var l = X.wts(s.id), lw = l[l.length - 1], a = X.adg(l), out = s.inBarn === false || s.inBarn === "false";
     var o = llOpts(), tg = s.tag || s.scrapie || s.rEar || s.lEar || "", bd = N.dnum(s.dob || s.birthdate), mo = bd == null ? null : Math.floor((Date.now() - bd) / 2629800000);
-    var V = { date: lw ? "Weighed " + md(lw.date) : "No weights yet", breed: s.breed || "", tag: tg ? "Tag " + tg : "", breeder: s.breeder ? "Bred by " + s.breeder : "", sex: s.sex || "", age: mo != null && mo >= 0 ? (mo < 24 ? many(mo, "month") : many(Math.floor(mo / 12), "year")) : "", active: out ? "not active" : "", shownby: s.showman && !exOf(s) ? "shown by " + s.showman : "" };
-    var sub = llList(o.order, ["date", "breed", "tag", "breeder", "sex", "age", "active", "shownby"]).filter(function (k) { return o[k]; }).map(function (k) { return V[k]; }).filter(Boolean).join(", ");
+    var V = { date: lw ? "Weighed " + md(lw.date) : "No weights yet", breed: s.breed || "", tag: tg ? "Tag " + tg : "", breeder: s.breeder ? "Bred by " + s.breeder : "", sd: sxd(s), sex: s.sex || "", age: mo != null && mo >= 0 ? (mo < 24 ? many(mo, "month") : many(Math.floor(mo / 12), "year")) : "", active: out ? "not active" : "", shownby: s.showman && !exOf(s) ? "shown by " + s.showman : "" };
+    var sub = llList(o.order, ["date", "breed", "tag", "breeder", "sd", "sex", "age", "active", "shownby"]).filter(function (k) { return o[k]; }).map(function (k) { return V[k]; }).filter(Boolean).join(", ");
     var R = { weight: lw ? lw.w + " lb" : "—", adg: a != null ? plus(a) + " a day" : "" }, rr = llList(o.rorder, ["weight", "adg"]).filter(function (k) { return o[k]; });
     return row("lamb:" + s.id, X.sheepName(s), sub, rr[0] ? R[rr[0]] : "", rr[1] ? R[rr[1]] : "");
   }
   // v196: Lambs as a white sheet; the columns are the ones picked in Settings > Lambs List, in that order
-  var LCOL = { date: ["Weighed", 1, "", "Weighed "], breed: ["Breed", 1.1, "", ""], tag: ["Tag", 1, "", "Tag "], breeder: ["Bred by", 1.1, "", "Bred by "], sex: ["Sex", .9, "", ""], age: ["Age", .8, "", ""], active: ["Status", .9, "", ""], shownby: ["Shown by", 1, "", "Shown by "], weight: ["Weight", .9, "num", ""], adg: ["ADG", .8, "num", "ADG "] };
-  function lambFit() { var o = llOpts(); return wfit(llList(o.order, ["date", "breed", "tag", "breeder", "sex", "age", "active", "shownby"]).filter(function (k) { return o[k]; }), llList(o.rorder, ["weight", "adg"]).filter(function (k) { return o[k]; })); }
+  var LCOL = { date: ["Weighed", 1, "", "Weighed "], breed: ["Breed", 1.1, "", ""], tag: ["Tag", 1, "", "Tag "], breeder: ["Bred by", 1.1, "", "Bred by "], sd: ["Sire x Dam", 1.4, "", ""], sex: ["Sex", .9, "", ""], age: ["Age", .8, "", ""], active: ["Status", .9, "", ""], shownby: ["Shown by", 1, "", "Shown by "], weight: ["Weight", .9, "num", ""], adg: ["ADG", .8, "num", "ADG "] };
+  function lambFit() { var o = llOpts(); return wfit(llList(o.order, ["date", "breed", "tag", "breeder", "sd", "sex", "age", "active", "shownby"]).filter(function (k) { return o[k]; }), llList(o.rorder, ["weight", "adg"]).filter(function (k) { return o[k]; })); }
   function lambCells(s) {
     var l = X.wts(s.id), lw = l[l.length - 1], a = X.adg(l), out = s.inBarn === false || s.inBarn === "false";
     var tg = s.tag || s.scrapie || s.rEar || s.lEar || "", bd = N.dnum(s.dob || s.birthdate), mo = bd == null ? null : Math.floor((Date.now() - bd) / 2629800000);
-    return ["lamb:" + s.id, X.sheepName(s), { date: lw ? shortDate(lw.date) : "", breed: s.breed || "", tag: tg, breeder: s.breeder || "", sex: s.sex || "", age: mo != null && mo >= 0 ? (mo < 24 ? mo + " mo" : Math.floor(mo / 12) + " yr") : "", active: out ? "Out" : "", shownby: s.showman && !exOf(s) ? s.showman : "", weight: lw ? lw.w + " lb" : "", adg: a != null ? plus(a) : "" }];
+    return ["lamb:" + s.id, X.sheepName(s), { date: lw ? shortDate(lw.date) : "", breed: s.breed || "", tag: tg, breeder: s.breeder || "", sd: sxd(s), sex: s.sex || "", age: mo != null && mo >= 0 ? (mo < 24 ? mo + " mo" : Math.floor(mo / 12) + " yr") : "", active: out ? "Out" : "", shownby: s.showman && !exOf(s) ? s.showman : "", weight: lw ? lw.w + " lb" : "", adg: a != null ? plus(a) : "" }];
   }
+  // v200: "Sire x Dam" for the Lambs List, like How High x Mo Betty (only the parts the lamb has)
+  function sxd(s) { var a = String(s.sire || "").trim(), b = String(s.dam || "").trim(); return a && b ? a + " x " + b : a ? a + " x ?" : b ? "? x " + b : ""; }
+  // v200: Herd > Ewes columns, shared by the real list and the Settings example
+  function eweCols(eo) {
+    var ek = llList(eo.order, ["breed", "tag", "age", "sire", "dam", "breeder", "active"]).filter(function (k) { return eo[k]; });
+    if (eo.sire && eo.dam) { var i1 = Math.min(ek.indexOf("sire"), ek.indexOf("dam")); ek[i1] = "pair"; ek = ek.filter(function (k) { return k !== "sire" && k !== "dam"; }); }
+    var erk = llList(eo.rorder, ["yr", "all"]).filter(function (k) { return eo[k]; });
+    var ECOL = { breed: ["Breed", 1.1, "", ""], tag: ["Tag", 1, "", "Tag "], age: ["Age", .8, "", ""], sire: ["Sire", 1.1, "", "Sire "], dam: ["Dam", 1.1, "", "Dam "], pair: ["Sire x Dam", 1.6, "", ""], breeder: ["Bred by", 1.1, "", "Bred by "], active: ["Status", .9, "", ""], yr: [erk.length === 2 ? "This yr" : "Lambs", .75, "num", "This yr "], all: ["All time", .8, "num", "All time "] };
+    return { C: ECOL, fit: wfit(ek, erk) };
+  }
+  // v200: the Example in Settings > Lambs List / Ewes List is drawn by the same code as the real list, so it always looks the same
+  window.gscListPreview = function (kind) {
+    var h = kind === "ewe"
+      ? wsheet(eweCols(elOpts()).C, eweCols(elOpts()).fit, [{ rows: [["", "Daisy", { breed: "Blackface", tag: "2210", age: "4 yr", sire: "Big Red", dam: "Mo Betty", pair: "Big Red x Mo Betty", breeder: "Made-up Farm", active: "Active", yr: "4", all: "12" }]] }])
+      : wsheet(LCOL, lambFit(), [{ rows: [["", "Biscuit", { date: "Nov 14", breed: "Hampshire", tag: "104", breeder: "Made-up Farm", sd: "How High x Mo Betty", sex: "Wether", age: "9 mo", active: "", shownby: "", weight: "162 lb", adg: "+0.38" }]] }]);
+    return h.replace(/ role="button" tabindex="0" data-z=""/g, "");
+  };
   function llList(a, d) { a = Array.isArray(a) ? a.filter(function (k) { return d.indexOf(k) >= 0; }) : []; d.forEach(function (k) { if (a.indexOf(k) < 0) a.push(k); }); return a; }
   function elOpts() { var d = { breed: 1, active: 1, tag: 0, age: 0, sire: 0, dam: 0, breeder: 0, yr: 1, all: 0, hideout: 0 }, o = {}; try { o = JSON.parse(localStorage.getItem("gsc:gx:ewelist") || "{}") || {}; } catch (e) {} for (var k in o) d[k] = o[k]; return d; }
   try { window.addEventListener("gsc-ewelist", function () { try { G.draw(); } catch (e) {} }); } catch (e) {}
-  function llOpts() { var d = { date: 1, active: 1, shownby: 1, breed: 0, tag: 0, breeder: 0, sex: 0, age: 0, weight: 1, adg: 1, hideout: 0 }, o = {}; try { o = JSON.parse(localStorage.getItem("gsc:gx:lamblist") || "{}") || {}; } catch (e) {} for (var k in o) d[k] = o[k]; return d; }
+  function llOpts() { var d = { date: 1, active: 1, shownby: 1, breed: 0, tag: 0, breeder: 0, sd: 0, sex: 0, age: 0, weight: 1, adg: 1, hideout: 0 }, o = {}; try { o = JSON.parse(localStorage.getItem("gsc:gx:lamblist") || "{}") || {}; } catch (e) {} for (var k in o) d[k] = o[k]; return d; }
   try { window.addEventListener("gsc-lamblist", function () { try { G.draw(); } catch (e) {} }); } catch (e) {}
   function slambs() {
     var all = (SB().a || []).filter(function (s) { return s && !(llOpts().hideout && (s.inBarn === false || s.inBarn === "false")); }), exs = (SB().t || []).filter(Boolean), f = norm(q.showbarn), h = "", used = {}, names = {};
@@ -281,11 +298,8 @@
       return row("ewe:" + s.id, X.sheepName(s), sub, big, small);
     };
     // v196: Ewes as a white sheet; columns follow Settings > Ewes List (sire + dam share one "Sire x Dam" column)
-    var ek = llList(eo.order, ["breed", "tag", "age", "sire", "dam", "breeder", "active"]).filter(function (k) { return eo[k]; });
-    if (eo.sire && eo.dam) { var i1 = Math.min(ek.indexOf("sire"), ek.indexOf("dam")); ek[i1] = "pair"; ek = ek.filter(function (k) { return k !== "sire" && k !== "dam"; }); }
-    var erk = llList(eo.rorder, ["yr", "all"]).filter(function (k) { return eo[k]; });
-    var ECOL = { breed: ["Breed", 1.1, "", ""], tag: ["Tag", 1, "", "Tag "], age: ["Age", .8, "", ""], sire: ["Sire", 1.1, "", "Sire "], dam: ["Dam", 1.1, "", "Dam "], pair: ["Sire x Dam", 1.6, "", ""], breeder: ["Bred by", 1.1, "", "Bred by "], active: ["Status", .9, "", ""], yr: [erk.length === 2 ? "This yr" : "Lambs", .75, "num", "This yr "], all: ["All time", .8, "num", "All time "] };
-    var eFit = wfit(ek, erk);
+    var EC = eweCols(eo), ECOL = EC.C;
+    var eFit = EC.fit;
     var eCells = function (s) {
       var mine = (H.lambing || []).filter(function (l) { return X.matches(l.dam, s); }), n = mine.filter(function (l) { var t = N.dnum(l.dob); return t != null && new Date(t).getFullYear() === yr; }).length;
       var bd = N.dnum(s.birthdate || s.dob), mo = bd == null ? null : Math.floor((Date.now() - bd) / 2629800000);

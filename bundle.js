@@ -275,14 +275,14 @@ function GxPillCard(p){useGx(GXK.pillorder,{});useGx(GXK.tabnames,{});var G=wind
    Each list inside gets a Shown / Hidden switch, Rename, and Reorder. Uses the same saved settings as before
    (tab visibility, tab names, tab order, button order), so nothing set earlier is lost. Settings only, never records. ---- */
 /* ---- v188: "Lambs List" — what shows for each lamb on Show Lambs › Lambs. Looks only, this phone only; never touches records. */
-var GX_LL_KEY="gsc:gx:lamblist",GX_LL_DEF={date:1,active:1,shownby:1,breed:0,tag:0,breeder:0,sex:0,age:0,weight:1,adg:1,hideout:0};
-var GX_LL_ORD=["date","breed","tag","breeder","sex","age","active","shownby"],GX_LL_RORD=["weight","adg"];
+var GX_LL_KEY="gsc:gx:lamblist",GX_LL_DEF={date:1,active:1,shownby:1,breed:0,tag:0,breeder:0,sd:0,sex:0,age:0,weight:1,adg:1,hideout:0};
+var GX_LL_ORD=["date","breed","tag","breeder","sd","sex","age","active","shownby"],GX_LL_RORD=["weight","adg"];
 function gxLLFix(a,d){a=Array.isArray(a)?a.filter(function(k){return d.indexOf(k)>=0}):[];d.forEach(function(k){if(a.indexOf(k)<0)a.push(k)});return a}
 function gxLLGet(c){c=c||GX_LLC;var o={};try{o=JSON.parse(localStorage.getItem(c.key)||"{}")||{}}catch(e){}o=Object.assign({},c.def,o);o.order=gxLLFix(o.order,c.ord);o.rorder=gxLLFix(o.rorder,c.rord);return o}
 var GX_LLC={key:GX_LL_KEY,ev:"gsc-lamblist",title:"Lambs List",name:"Biscuit",def:GX_LL_DEF,ord:GX_LL_ORD,rord:GX_LL_RORD,
   note:"Pick what shows for each lamb on Show Lambs \u203a Lambs. Tap Edit to change the order. Only changes the look on this phone. Records are never changed.",
-  lbl:{date:["Last weigh date"],breed:["Breed"],tag:["Tag"],breeder:["Breeder","Who bred the lamb"],sex:["Sex"],age:["Age"],active:["\u201cnot active\u201d note"],shownby:["\u201cshown by\u201d note","Only when the showman isn\u2019t on your list"],weight:["Last weight"],adg:["Daily gain"]},
-  ex:{date:"Weighed Nov 14",breed:"Hampshire",tag:"Tag 104",breeder:"Bred by Made-up Farm",sex:"Wether",age:"9 months",active:"not active",shownby:"",weight:"162 lb",adg:"+0.38 a day"},
+  lbl:{date:["Last weigh date"],breed:["Breed"],tag:["Tag"],breeder:["Breeder","Who bred the lamb"],sd:["Sire x Dam","Like How High x Mo Betty"],sex:["Sex"],age:["Age"],active:["\u201cnot active\u201d note"],shownby:["\u201cshown by\u201d note","Only when the showman isn\u2019t on your list"],weight:["Last weight"],adg:["Daily gain"]},
+  ex:{date:"Weighed Nov 14",breed:"Hampshire",tag:"Tag 104",breeder:"Bred by Made-up Farm",sd:"How High x Mo Betty",sex:"Wether",age:"9 months",active:"not active",shownby:"",weight:"162 lb",adg:"+0.38 a day"},
   right:function(o,rr){return [rr[0]?this.ex[rr[0]]:"",rr[1]?this.ex[rr[1]]:""]},
   which:["Which lambs","Hide lambs that aren\u2019t active","Lambs with In Barn turned off"]};
 /* ---- v191: "Ewes List" — same idea for Herd › Ewes */
@@ -310,7 +310,7 @@ function GxListCard(p){var c=p.c,st=ge.useState(0),f=st[1],o=gxLLGet(c),LBL=c.lb
   return gxE(Gn,{className:"mb-4","data-gscll":"1"},gxE(mn,null,c.title),
     gxE("div",{className:"gx-see-note"},c.note),
     gxE("div",{className:"flex justify-end gap-2 mb-1"},gxE(GxSeeMv,null)),
-    gxE("div",{className:"gx-ll-prev"},gxE("small",null,"Example"),gxE("div",{className:"gx-ll-row"},gxE("div",null,gxE("b",null,c.name),sub?gxE("span",null,sub):null),gxE("div",{className:"r"},big?gxE("b",null,big):null,small?gxE("span",null,small):null))),
+    (window.gscListPreview?gxE("div",{className:"gx-ll-prev gx-ll-real"},gxE("small",null,"Example"),gxE("div",{dangerouslySetInnerHTML:{__html:window.gscListPreview(c===GX_LLC?"lamb":"ewe")}})):gxE("div",{className:"gx-ll-prev"},gxE("small",null,"Example"),gxE("div",{className:"gx-ll-row"},gxE("div",null,gxE("b",null,c.name),sub?gxE("span",null,sub):null),gxE("div",{className:"r"},big?gxE("b",null,big):null,small?gxE("span",null,small):null)))),
     grp("Under the name",row("order")),
     grp("On the right",row("rorder")),
     grp(c.which[0],[sw("hideout",c.which[1],c.which[2])]))}
