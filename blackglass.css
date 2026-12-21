@@ -676,3 +676,21 @@ html.gx-fit .gx-body table th.gx-colbtn::after{background:#fff!important;color:#
 html.gx-fit .gx-body table td.gx-act[data-opts]::after,html.gx-fit .gx-body table th.gx-colbtn::after{color:#1B1B1B!important}
 :is(.gx-body table,.gx-body .sl-ws,.gx-body .gx-card .space-y-2:not([class*="gx-set"] *),.gx-body button.w-full.text-left:not([class*="gx-set"] *):not([class*="gx-set"]),.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card,#gsc-tcset .tcs,.gx-body .recharts-wrapper,:is(#gsc-today,#gsc-pt) .sl-card) :is(button,[role=button]):not(.text-red-400,.text-red-500,.text-red-600){border-color:#D9D2C2!important}
 }
+
+/* v199: (1) no black bar over the clock while scrolling: the page scrolls straight up under the clock.
+   The name and year still start in the same place when the app opens (the space above them stays).
+   (2) Showman page: number tiles, the weigh box and its typing fields are white with black words. */
+@layer gsc-ink{
+#gsc-topcap{display:none!important}
+html.gsc-ios body:not(#_a)::after{display:none!important}
+#gsc-xp :is(.xp-tile,.xp-card){background:#fff!important;border:1px solid #E6DFCF!important;box-shadow:none!important}
+#gsc-xp :is(.xp-tile,.xp-card) :is(*:not(svg *)){color:#1B1B1B!important}
+#gsc-xp :is(.xp-tile,.xp-card) :is(.xp-s,.xp-date span,.xp-lt small,.xp-goal small,.xp-row span,.xp-kid span,.xp-res-d,.xp-empty,small){color:#6B6457!important}
+#gsc-xp :is(.xp-tile,.xp-card) :is(.text-red-400,.text-red-500,[style*="color: rgb(255, 187, 176)"]){color:#B3261E!important}
+#gsc-xp :is(.xp-tile,.xp-card) :is(.xp-goal,.xp-date,.xp-lm,.xp-row,.xp-res){border-color:#EEE9DC!important}
+#gsc-xp :is(.xp-tile,.xp-card) .xp-ico{background:#F7F1E3!important;color:#1B1B1B!important}
+#gsc-xp input.xp-in,#gsc-xp :is(.xp-tile,.xp-card) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){background:#fff!important;color:#1B1B1B!important;-webkit-text-fill-color:#1B1B1B;border:1px solid #D9D2C2!important}
+#gsc-xp :is(input,textarea)::placeholder{color:#8A8478!important;-webkit-text-fill-color:#8A8478!important;opacity:1!important}
+#gsc-xp :is(.xp-tile,.xp-card) .xp-op{background:#fff!important;color:#1B1B1B!important;border:1px solid #D9D2C2!important;box-shadow:none!important}
+#gsc-xp :is(.xp-tile,.xp-card) .xp-gp,#gsc-xp :is(.xp-tile,.xp-card) .xp-gp *{color:#15120B!important}
+}
