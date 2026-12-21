@@ -39,6 +39,30 @@
       (r || rs ? '<span class="r"><b>' + esc(r || "") + "</b>" + (rs ? "<small>" + esc(rs) + "</small>" : "") + "</span>" : "") + (end === undefined ? CH : end) + "</button>";
   }
   function card(h) { return '<div class="sl-card">' + h + "</div>"; }
+  // v196: white sheet table (columns, gold titles). Never wider than the phone: only as many columns as fit the screen
+  // (about 4 on an iPhone); any other fields turned on in Settings show as a small line under the name.
+  // C: {key: [title, width, "num"|""]}; mid / right: keys in Settings order; val(s) -> {key: text}; groups: [{band, rows: [[z, name, vals]]}]
+  function wfit(mid, right) {
+    var w = Math.min(window.innerWidth || 390, 700), n = Math.max(2, Math.min(6, Math.floor((w - 40 - 112) / 66)));
+    var r = right.slice(0, n), m = mid.slice(0, Math.max(0, n - r.length));
+    return { cols: m.concat(r), sub: mid.slice(m.length) };
+  }
+  function wsheet(C, fit, groups) {
+    var cols = [["Name", 1.5, "n"]].concat(fit.cols.map(function (k) { return C[k]; }));
+    var st = ' style="grid-template-columns:' + cols.map(function (c) { return "minmax(0," + c[1] + "fr)"; }).join(" ") + '"';
+    var h = '<div class="sl-sheet"><div class="sl-th"' + st + ">" + cols.map(function (c) { return '<span class="' + (c[2] || "") + '">' + esc(c[0]) + "</span>"; }).join("") + "</div>";
+    groups.forEach(function (g) {
+      if (g.band) h += '<div class="sl-band">' + esc(g.band) + "</div>";
+      g.rows.forEach(function (r) {
+        var V = r[2], sub = fit.sub.map(function (k) { return V[k] ? (C[k][3] || "") + V[k] : ""; }).filter(Boolean).join(" · ");
+        h += '<div class="sl-tr" role="button" tabindex="0" data-z="' + esc(r[0]) + '"' + st + '><span class="n">' + esc(r[1]) + "</span>" +
+          fit.cols.map(function (k) { var v = V[k]; return '<span class="' + (C[k][2] || "") + '">' + esc(v == null || v === "" ? "—" : v) + "</span>"; }).join("") +
+          (sub ? '<span class="sub">' + esc(sub) + "</span>" : "") + "</div>";
+      });
+    });
+    return h + "</div>";
+  }
+  function shortDate(d) { var s = md(d), y = String(new Date().getFullYear()); return String(s).replace(new RegExp(",? " + y + "$"), ""); }
   function sec(t, r, z) { return (z ? '<button type="button" class="sl-sec" data-z="' + esc(z) + '">' : '<div class="sl-sec">') + "<b>" + esc(t) + "</b><span>" + esc(r || "") + (z ? " ›" : "") + "</span>" + (z ? "</button>" : "</div>"); }
   function note(t) { return '<div class="sl-note">' + t + "</div>"; }
   function empty(t, btns) { return '<div class="sl-card sl-empty"><p>' + esc(t) + "</p>" + (btns || []).map(function (b, i) { return '<button type="button" class="' + (i ? "sl-line" : "sl-gold") + '" data-z="' + b[0] + '">' + esc(b[1]) + "</button>"; }).join("") + "</div>"; }
@@ -173,6 +197,14 @@
     var R = { weight: lw ? lw.w + " lb" : "—", adg: a != null ? plus(a) + " a day" : "" }, rr = llList(o.rorder, ["weight", "adg"]).filter(function (k) { return o[k]; });
     return row("lamb:" + s.id, X.sheepName(s), sub, rr[0] ? R[rr[0]] : "", rr[1] ? R[rr[1]] : "");
   }
+  // v196: Lambs as a white sheet; the columns are the ones picked in Settings > Lambs List, in that order
+  var LCOL = { date: ["Weighed", 1, "", "Weighed "], breed: ["Breed", 1.1, "", ""], tag: ["Tag", 1, "", "Tag "], breeder: ["Bred by", 1.1, "", "Bred by "], sex: ["Sex", .9, "", ""], age: ["Age", .8, "", ""], active: ["Status", .9, "", ""], shownby: ["Shown by", 1, "", "Shown by "], weight: ["Weight", .9, "num", ""], adg: ["ADG", .8, "num", "ADG "] };
+  function lambFit() { var o = llOpts(); return wfit(llList(o.order, ["date", "breed", "tag", "breeder", "sex", "age", "active", "shownby"]).filter(function (k) { return o[k]; }), llList(o.rorder, ["weight", "adg"]).filter(function (k) { return o[k]; })); }
+  function lambCells(s) {
+    var l = X.wts(s.id), lw = l[l.length - 1], a = X.adg(l), out = s.inBarn === false || s.inBarn === "false";
+    var tg = s.tag || s.scrapie || s.rEar || s.lEar || "", bd = N.dnum(s.dob || s.birthdate), mo = bd == null ? null : Math.floor((Date.now() - bd) / 2629800000);
+    return ["lamb:" + s.id, X.sheepName(s), { date: lw ? shortDate(lw.date) : "", breed: s.breed || "", tag: tg, breeder: s.breeder || "", sex: s.sex || "", age: mo != null && mo >= 0 ? (mo < 24 ? mo + " mo" : Math.floor(mo / 12) + " yr") : "", active: out ? "Out" : "", shownby: s.showman && !exOf(s) ? s.showman : "", weight: lw ? lw.w + " lb" : "", adg: a != null ? plus(a) : "" }];
+  }
   function llList(a, d) { a = Array.isArray(a) ? a.filter(function (k) { return d.indexOf(k) >= 0; }) : []; d.forEach(function (k) { if (a.indexOf(k) < 0) a.push(k); }); return a; }
   function elOpts() { var d = { breed: 1, active: 1, tag: 0, age: 0, sire: 0, dam: 0, breeder: 0, yr: 1, all: 0, hideout: 0 }, o = {}; try { o = JSON.parse(localStorage.getItem("gsc:gx:ewelist") || "{}") || {}; } catch (e) {} for (var k in o) d[k] = o[k]; return d; }
   try { window.addEventListener("gsc-ewelist", function () { try { G.draw(); } catch (e) {} }); } catch (e) {}
@@ -187,10 +219,10 @@
       own.forEach(function (s) { used[s.id] = 1; });
       var list = own.filter(function (s) { return hit(s, ex); });
       if (f && !list.length && norm(ex.name).indexOf(f) < 0) return;
-      h += sec(ex.name || "Exhibitor", many(own.length, "lamb"), "ex:" + ex.id) + card(list.length ? list.map(lambRow).join("") : note("No lambs yet."));
+      h += sec(ex.name || "Exhibitor", many(own.length, "lamb"), "ex:" + ex.id) + (list.length ? wsheet(LCOL, lambFit(), [{ rows: list.map(lambCells) }]) : card(note("No lambs yet.")));
     });
     var rest = all.filter(function (s) { return !used[s.id] && hit(s, null); });
-    if (rest.length) h += sec("No exhibitor", many(rest.length, "lamb")) + card(rest.map(lambRow).join(""));
+    if (rest.length) h += sec("No exhibitor", many(rest.length, "lamb")) + wsheet(LCOL, lambFit(), [{ rows: rest.map(lambCells) }]);
     return h || card(note("Nothing matches “" + esc(q.showbarn) + "”."));
   }
 
@@ -248,12 +280,23 @@
       var big = !rr.length ? "" : rr.length === 1 ? many(tot[rr[0]], "lamb") : tot[rr[0]] + " " + W[rr[0]], small = !rr.length ? "" : rr.length === 1 ? W[rr[0]] : tot[rr[1]] + " " + W[rr[1]];
       return row("ewe:" + s.id, X.sheepName(s), sub, big, small);
     };
+    // v196: Ewes as a white sheet; columns follow Settings > Ewes List (sire + dam share one "Sire x Dam" column)
+    var ek = llList(eo.order, ["breed", "tag", "age", "sire", "dam", "breeder", "active"]).filter(function (k) { return eo[k]; });
+    if (eo.sire && eo.dam) { var i1 = Math.min(ek.indexOf("sire"), ek.indexOf("dam")); ek[i1] = "pair"; ek = ek.filter(function (k) { return k !== "sire" && k !== "dam"; }); }
+    var erk = llList(eo.rorder, ["yr", "all"]).filter(function (k) { return eo[k]; });
+    var ECOL = { breed: ["Breed", 1.1, "", ""], tag: ["Tag", 1, "", "Tag "], age: ["Age", .8, "", ""], sire: ["Sire", 1.1, "", "Sire "], dam: ["Dam", 1.1, "", "Dam "], pair: ["Sire x Dam", 1.6, "", ""], breeder: ["Bred by", 1.1, "", "Bred by "], active: ["Status", .9, "", ""], yr: [erk.length === 2 ? "This yr" : "Lambs", .75, "num", "This yr "], all: ["All time", .8, "num", "All time "] };
+    var eFit = wfit(ek, erk);
+    var eCells = function (s) {
+      var mine = (H.lambing || []).filter(function (l) { return X.matches(l.dam, s); }), n = mine.filter(function (l) { var t = N.dnum(l.dob); return t != null && new Date(t).getFullYear() === yr; }).length;
+      var bd = N.dnum(s.birthdate || s.dob), mo = bd == null ? null : Math.floor((Date.now() - bd) / 2629800000);
+      return ["ewe:" + s.id, X.sheepName(s), { breed: s.breed || "", tag: s.rEar || s.lEar || s.tag || "", age: mo != null && mo >= 0 ? (mo < 24 ? mo + " mo" : Math.floor(mo / 12) + " yr") : "", sire: s.sire || "", dam: s.dam || "", pair: s.sire && s.dam ? s.sire + " x " + s.dam : s.sire || s.dam || "", breeder: s.breeder || "", active: s.active === false ? "Not active" : "Active", yr: String(n), all: String(mine.length) }];
+    };
     if (rest.length && byYr) {
       var by = {}, ys = [];
       rest.forEach(function (s) { var t = N.dnum(s.birthdate), k = t == null ? "?" : String(new Date(t).getFullYear()); if (!by[k]) { by[k] = []; ys.push(k); } by[k].push(s); });
       ys.sort(function (a, b) { return a === "?" ? 1 : b === "?" ? -1 : a - b; });
-      ys.forEach(function (k) { h += sec(k === "?" ? "No birth date" : "Born " + k, many(by[k].length, "ewe")) + card(by[k].map(eRow).join("")); });
-    } else if (rest.length) h += sec(due.length ? "Everyone else" : "Ewes", many(rest.length, "ewe")) + card(rest.map(eRow).join(""));
+      h += sec("Ewes", many(rest.length, "ewe")) + wsheet(ECOL, eFit, ys.map(function (k) { return { band: k === "?" ? "No birth date" : "Born " + k, rows: by[k].map(eCells) }; }));
+    } else if (rest.length) h += sec(due.length ? "Everyone else" : "Ewes", many(rest.length, "ewe")) + wsheet(ECOL, eFit, [{ rows: rest.map(eCells) }]);
     if (!all.length && !due.length) h += empty("No ewes yet. Add your first ewe and she will show up here.", [["add:ewe", "Add a ewe"]]);
     else if (!due.length && !rest.length) h += card(note("Nothing matches."));
     return h + '<button type="button" class="sl-link" data-z="item:roster">Full roster table ›</button>';
