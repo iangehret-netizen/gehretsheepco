@@ -1,0 +1,155 @@
+/* classic.css — v199 "classic" look: white boxes with a thin gold edge on a charcoal page, square corners,
+   plain tables, serif name at the top, no glass (no blur, no shine). LOOKS ONLY: it never reads or writes records.
+   It sits on top of blackglass.css. Its rules live in the layer "gsc-classic", which blackglass.css names first,
+   so these win. To go back to the glass look: remove the classic.css line from index.html. */
+@font-face{font-family:"GSC Playfair";src:url(./fonts/playfair-600.woff2) format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:"GSC Playfair";src:url(./fonts/playfair-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@media screen{@layer gsc-classic{
+
+/* ---------- page ---------- */
+html,body,#root,[data-gk=page],#gsc-topcap,body::before{background:#1B1B1B!important}
+*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* ---------- name at the top ---------- */
+.gx-hdr h1,.gx-hname h1{font-family:"GSC Playfair",Georgia,serif!important;font-weight:600!important;text-transform:none!important;letter-spacing:0!important;color:#FFFFFF!important;font-size:27px!important}
+.gx-hdr select{border-radius:2px!important;background:#1B1B1B!important;color:#E4CC96!important;border:1px solid #B8963F!important;box-shadow:none!important}
+
+/* page name (Show Lambs, Herd ...) as the gold spaced line, like HERD RECORDS */
+.sl-h1,.gt-ttl{font-family:"GSC Playfair",Georgia,serif!important;font-style:italic!important;font-weight:400!important;font-size:17px!important;letter-spacing:.32em!important;text-transform:uppercase!important;color:#C9A961!important;line-height:1.3!important}
+.gt-day{color:#A39B8A!important}
+/* section names on the page (AVA EXAMPLE, HERD, Do today ...) */
+.sl-sec b,.gt-sec,.gt-h{font-family:"GSC Inter",-apple-system,sans-serif!important;font-weight:700!important;font-size:13px!important;letter-spacing:.2em!important;text-transform:uppercase!important;color:#C9A961!important}
+.sl-sec span{color:#A39B8A!important}
+/* every other heading: plain bold, no tall condensed letters */
+[data-gh],h1:not(.gx-hdr h1),h2,h3,#gsc-weighset h3,#gsc-tcset h3,#gsc-xp :is(.xp-ttl,.xp-h),.sl-next b,.sl-three b{font-family:"GSC Inter",-apple-system,sans-serif!important;font-weight:700!important;letter-spacing:0!important;text-transform:none!important}
+
+/* ---------- white boxes, thin gold edge, square corners ---------- */
+:is([data-gk=card],.gx-card,.sl-card,.gt-farm,.trv-card,.gx-see-card,#gsc-weighset,#gsc-tcset,#gsc-xp .xp-card,#gsc-qe .qe-card,
+ :is(#gsc-today,#gsc-pt) :is(.gt-show,.gt-tile,.gt-li,.gt-card),#gsc-xp .xp-tile,[data-gk=sheet],.trv-sh,.gx-opts-menu,#gsc-gpm,.gx-opts-sheet){
+ background:#FFFFFF!important;color:#1B1B1B!important;border:1px solid #C9A961!important;border-radius:2px!important;box-shadow:none!important}
+/* boxes inside a box: soft cream fill, no edge (like the dam list on Lambing Records) */
+:is([data-gk=card],.gx-card,.sl-card,[data-gk=sheet],#gsc-weighset,#gsc-tcset) :is([data-gk=card],[data-gk=well],.gx-card,.sl-card,.gt-farm,.trv-card,.gx-see-card){
+ background:#F7F5EF!important;border:0!important;border-radius:2px!important;box-shadow:none!important}
+[data-gk=well]{background:#F7F5EF!important;border:0!important;border-radius:2px!important;box-shadow:none!important}
+
+/* words inside the white boxes */
+:is([data-gk=card],[data-gk=well],.gx-card,.sl-card,.gt-farm,.trv-card,.gx-see-card,#gsc-weighset,#gsc-tcset,[data-gk=sheet],.trv-sh,.gx-opts-menu,#gsc-gpm,.gx-opts-sheet,
+ :is(#gsc-today,#gsc-pt) :is(.gt-show,.gt-tile,.gt-li,.gt-card),#gsc-xp :is(.xp-tile,.xp-card),#gsc-qe .qe-card)
+ :is(*:not(button,button *,input,select,textarea,svg,svg *),b,strong,h1,h2,h3,h4,.gx-h,.sl-row b,.gt-ttl,.gx-opts-item){color:#1B1B1B!important}
+:is([data-gk=card],[data-gk=well],.gx-card,.sl-card,.gt-farm,.trv-card,.gx-see-card,#gsc-weighset,#gsc-tcset,[data-gk=sheet],.trv-sh,
+ :is(#gsc-today,#gsc-pt) :is(.gt-show,.gt-tile,.gt-li,.gt-card),#gsc-xp :is(.xp-tile,.xp-card))
+ :is([style*="color: rgb(233, 224, 203)"],[style*="color: rgb(233,224,203)"],.text-neutral-300,.text-neutral-400,.text-neutral-500,.text-neutral-600,small,.k,.s,.sl-row small,.gx-see-note,.trv-br,.trv-near,.sl-note,label){color:#8A8478!important}
+:is([data-gk=card],[data-gk=well],.gx-card,.sl-card,.gt-farm,.trv-card,.gx-see-card,[data-gk=sheet],:is(#gsc-today,#gsc-pt) :is(.gt-show,.gt-tile,.gt-li,.gt-card))
+ :is([style*="color: rgb(228, 204, 150)"],.sl-ch,.trv-addr,.sl-next .r b,.gt-day){color:#A8862F!important}
+:is([data-gk=card],[data-gk=well],.gx-card,.sl-card,[data-gk=sheet],:is(#gsc-today,#gsc-pt) :is(.gt-show,.gt-tile,.gt-li,.gt-card))
+ :is([style*="color: rgb(255, 187, 176)"],.text-red-400,.text-red-500,.text-red-600){color:#B3261E!important}
+:is([data-gk=card],[data-gk=well],.gx-card,.sl-card,[data-gk=sheet]) [style*="color: rgb(165, 235, 182)"]{color:#2E7D32!important}
+:is([data-gk=card],.gx-card,.sl-card,[data-gk=sheet]) [style*="rgba(255, 255, 255"]{border-color:#EEE9DC!important}
+
+/* box titles: gold, spaced, capitals (BREEDING RECORDS (14)) */
+:is([data-gk=card],.gx-card) .gx-h,[data-gk=card]>h2,[data-gk=card]>div>h2,.gx-card>h2,.gx-card>div>h2,#gsc-weighset h3,#gsc-tcset h3{
+ font-family:"GSC Inter",-apple-system,sans-serif!important;font-weight:700!important;font-size:14px!important;letter-spacing:.2em!important;text-transform:uppercase!important;color:#B8963F!important;line-height:1.5!important}
+:is([data-gk=card],.gx-card) .gx-h svg{color:#B8963F!important}
+
+/* rows inside boxes: thin lines between them */
+.sl-row{background:transparent!important;border-radius:0!important}
+.sl-row+.sl-row,:is(.sl-card,[data-gk=card]) .sl-row+.sl-row{box-shadow:inset 0 1px 0 #EEE9DC!important}
+button.sl-row:active,.gt-farm:active,.gx-body button.w-full.text-left:active{background:#F3EEE2!important}
+.sl-next .r b{font-family:"GSC Inter",-apple-system,sans-serif!important;font-weight:700!important}
+:is(#gsc-today,#gsc-pt) .gt-tile .v,:is(#gsc-today,#gsc-pt) .gt-show .n,:is(#gsc-today,#gsc-pt) .gt-show .d b{font-family:"GSC Inter",-apple-system,sans-serif!important;font-weight:700!important;letter-spacing:0!important;color:#1B1B1B!important}
+:is(#gsc-today,#gsc-pt) :is(.gt-tile,.gt-show) .k{letter-spacing:.14em!important;text-transform:uppercase!important;font-size:12px!important;font-weight:700!important;color:#A8862F!important}
+
+/* ---------- tables: plain, gold line under the column names ---------- */
+.gx-body table{background:#fff!important;border-radius:0!important;box-shadow:none!important}
+.gx-body table th,.sl-ws table th,table th{background:#fff!important;color:#9A948A!important;border:0!important;border-bottom:2px solid #D9C38A!important;font-weight:600!important;letter-spacing:.12em!important;text-transform:uppercase}
+.gx-body table td{background:#fff!important;color:#1B1B1B!important;border:0!important;border-bottom:1px solid #EEE9DC!important;padding-top:12px!important;padding-bottom:12px!important}
+.gx-body table tr:last-child td{border-bottom:1px solid #EEE9DC!important}
+.gx-body table td.gx-span,.gx-body table tr:has(>td[colspan]:only-child) td{background:#fff!important;color:#8A8478!important;letter-spacing:.14em}
+.gx-body table td button,.gx-body table td [role=button]:not(tr),html.gx-fit .gx-body table td.gx-act[data-opts]::after,html.gx-fit .gx-body table th.gx-colbtn::after{background:#fff!important;color:#A8862F!important;border:1px solid #E0D6BE!important;border-radius:2px!important;box-shadow:none!important}
+.sl-th,.sl-th *{background:#fff!important;color:#9A948A!important;letter-spacing:.12em!important}
+.sl-th{border-bottom:2px solid #D9C38A!important}
+.sl-ws{border-radius:0!important;border:1px solid #C9A961!important;background:#fff!important}
+
+/* ---------- buttons ---------- */
+/* main button: black with gold words (Add Breeding Record) */
+[data-gk=gold],.sl-gold,.gsc-save-row button,.trv-add,.trv-sh .sv,#gsc-xp .xp-gp,#gsc-qe .qe-gp,.gx-col-done,#gsc-filter button{
+ background:#1B1B1B!important;color:#E4CC96!important;border:1px solid #1B1B1B!important;border-radius:2px!important;box-shadow:none!important}
+[data-gk=gold] *,.sl-gold *{color:#E4CC96!important}
+/* second button: white, thin gray edge (Back to Dams) */
+[data-gk=chip],[data-gk=ink],.sl-line,.sl-drop,.sl-back,.sl-rnd,.trv-ed,.trv-sort button,.trv-chips button,.trv-sale button,#gsc-xp .xp-op,#gsc-qe .qe-op,#gsc-qe .qe-rate button,.gsc-ovr,#gsc-tcset .tc-rb button,
+ input[type=file]::file-selector-button,button:is([title="Move up"],[title="Move down"]){
+ background:#FFFFFF!important;color:#3A3A3A!important;border:1px solid #D9D2C2!important;border-radius:2px!important;box-shadow:none!important}
+:is([data-gk=chip],[data-gk=ink],.sl-line,.sl-drop,.sl-back,.sl-rnd) *{color:inherit!important}
+.sl-rnd{border-radius:2px!important}
+button:is([title="Move up"],[title="Move down"]){color:#B8963F!important;border-color:transparent!important;background:transparent!important}
+button[title^="Delete"],button[title^="Remove"]{color:#D9534F!important}
+.sl-link{color:#C9A961!important}
+
+/* every button square-cornered (round color dots and the + button stay round) */
+.gx-body button:not(.rounded-full):not([style*="border-radius: 50%"]),#gsc-today button,.gx-hdr button{border-radius:2px!important}
+
+/* ---------- tabs: separate white boxes; the open one turns to gold words ---------- */
+#gsc-gp,.sl-pills,.gx-tabs,html.gsl #gsc-gp{background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;gap:10px!important;flex-wrap:wrap!important;border-radius:0!important}
+#gsc-gp button.gp,.sl-seg,.gx-tabs>button,html.gsl #gsc-gp button.gp{flex:0 0 auto!important;background:#FFFFFF!important;color:#3A3A3A!important;border:1px solid #D9D2C2!important;border-radius:2px!important;box-shadow:none!important;padding:0 16px!important;font-weight:500!important}
+#gsc-gp button.gp.on,.sl-seg.on,.gx-tabs>button.on,html.gsl #gsc-gp button.gp.on{background:transparent!important;color:#D4B46A!important;border-color:transparent!important;font-weight:700!important}
+/* choice chips (All, Blackface ...) */
+.gx-body .flex-wrap>button:has(>span:first-child):not([data-gk]),.gx-body .flex.gap-1\.5>button{border-radius:2px!important}
+
+/* ---------- bottom bar: solid, square, gold for the open one ---------- */
+:is(#gsc-nav,#gsc-smbar){background:#1B1B1B!important;border:0!important;border-top:1px solid #3A3A3A!important;border-radius:0!important;box-shadow:none!important}
+:is(#gsc-nav,#gsc-smbar) button{color:#CFC8B8!important;border-radius:2px!important}
+:is(#gsc-nav,#gsc-smbar) button.on{background:#B8963F!important;color:#1B1B1B!important;box-shadow:none!important}
+
+/* ---------- boxes you type in: white, square, thin edge ---------- */
+input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]),select:not(.gx-hdr select),textarea,#gsl-q{
+ background:#FFFFFF!important;color:#1B1B1B!important;border:1.5px solid #E0DACB!important;border-radius:2px!important;box-shadow:none!important;-webkit-text-fill-color:#1B1B1B}
+::placeholder{color:#8A8478!important;-webkit-text-fill-color:#8A8478}
+option,optgroup{background:#fff!important;color:#1B1B1B!important}
+input[type=checkbox],input[type=radio]{accent-color:#B8963F!important}
+
+/* ---------- charts on white ---------- */
+.gx-body .recharts-wrapper{border-radius:0!important}
+
+/* ---------- pop-up menus and sheets ---------- */
+#gsc-gpm button,.gx-opts-item{color:#1B1B1B!important;background:transparent!important}
+.gx-opts-ic{color:#A8862F!important}
+.gx-opts-del,.gx-opts-del *{color:#B3261E!important}
+.gx-opts-cancel{background:#F7F5EF!important;color:#1B1B1B!important;border-radius:2px!important}
+#gsl-sheet .sl-sheet{background:#FFFFFF!important;border-radius:2px 2px 0 0!important;border-top:2px solid #C9A961!important}
+#gsl-sheet .sl-sheet :is(b,.sl-h1,span,div):not(button,button *){color:#1B1B1B!important}
+#gsl-sheet .sl-sheet .sl-opt{background:#F7F5EF!important;border-radius:2px!important;color:#1B1B1B!important}
+#gsl-sheet .sl-sheet .sl-opt *{color:#1B1B1B!important}
+#gsl-sheet .sl-sheet .sl-opt small{color:#8A8478!important}
+#gsl-plus button{background:#B8963F!important;color:#1B1B1B!important;box-shadow:none!important}
+
+
+/* ---------- weight chart on white ---------- */
+.sl-chart svg,#gsc-xp svg[viewBox]{background:#fff!important;border-radius:0!important;border:1px solid #EEE9DC!important}
+.sl-chart svg line[stroke="#45454A"],#gsc-xp svg line[stroke="#45454A"]{stroke:#EEE9DC!important}
+.sl-chart svg polyline,#gsc-xp svg polyline{stroke:#1B1B1B!important}
+.sl-chart svg circle[fill="#E4CC96"],#gsc-xp svg circle[fill="#E4CC96"]{fill:#B8963F!important}
+.sl-chart svg circle[fill="#19191B"]{fill:#fff!important;stroke:#B8963F!important}
+.sl-chart svg line[stroke="#E4CC96"]{stroke:#B8963F!important}
+.sl-chart svg text,#gsc-xp svg text{fill:#8A8478!important}
+
+/* ---------- one lamb / one ewe pages ---------- */
+.sl-lhd .sl-h1{font-family:"GSC Playfair",Georgia,serif!important;font-style:normal!important;font-weight:600!important;font-size:28px!important;letter-spacing:0!important;text-transform:none!important;color:#FFFFFF!important}
+.sl-lhd small{color:#A39B8A!important}
+#gsc-xp :is(.xp-ttl,h1){font-family:"GSC Playfair",Georgia,serif!important;font-weight:600!important;letter-spacing:0!important;color:#FFFFFF!important}
+#gsc-xp .xp-v{font-family:"GSC Inter",-apple-system,sans-serif!important;font-weight:700!important;font-size:30px!important;letter-spacing:0!important;color:#1B1B1B!important}
+#gsc-xp .xp-k{letter-spacing:.14em!important;text-transform:uppercase!important;font-size:12px!important;color:#A8862F!important}
+#gsc-xp .xp-h{font-family:"GSC Inter",-apple-system,sans-serif!important;font-weight:700!important;font-size:13px!important;letter-spacing:.2em!important;text-transform:uppercase!important;color:#C9A961!important}
+#gsc-xp .xp-bk{border-radius:2px!important;background:#fff!important;color:#3A3A3A!important;border:1px solid #D9D2C2!important}
+
+/* ---------- Settings: smaller menu names ---------- */
+[class*="gx-set"] :is(.gx-h,h2,h3,b,strong):not(button *),[data-gh]{font-size:18px!important;line-height:1.25!important;letter-spacing:0!important}
+[class*="gx-set"] .gx-h{text-transform:none!important;color:#1B1B1B!important}
+
+/* ---------- + menu icons ---------- */
+#gsl-sheet .sl-opt .ic{background:#FFFFFF!important;color:#B8963F!important;border:1px solid #E0D6BE!important;border-radius:2px!important}
+#gsl-sheet .sl-opt .ic *{color:#B8963F!important}
+#gsl-sheet .sl-sheet .sl-h1{font-size:14px!important}
+
+/* ---------- sync note: plain ---------- */
+#gsc-sync-pill{box-shadow:none!important}
+}}

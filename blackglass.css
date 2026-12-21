@@ -3,7 +3,7 @@
    New plain-HTML screens: if you add a white card class, add it to the CARDS list below (and popups to SHEETS). */
 @font-face{font-family:"GSC Bebas";src:url(./fonts/bebas-neue.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"GSC Inter";src:url(./fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
-@layer gsc-hand, gsc-auto;
+@layer gsc-classic, gsc-hand, gsc-auto; /* v199: gsc-classic (classic.css) named first so its rules win */
 @media print{#sheepwrld-print-area,#sheepwrld-print-area *{color:#1B1B1B!important;background:none!important;border-color:#BBB!important;box-shadow:none!important}}
 @media screen{@layer gsc-auto{
 input::placeholder, textarea::placeholder{color:#E9E0CB!important}

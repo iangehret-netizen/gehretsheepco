@@ -1,4 +1,4 @@
-const CACHE_NAME = "gsc-app-v197";
+const CACHE_NAME = "gsc-app-v199";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
@@ -23,6 +23,9 @@ const ASSETS_TO_CACHE = [
   "./logo-pdf.png",
   "./tailwind.css",
   "./blackglass.css",
+  "./classic.css",
+  "./fonts/playfair-600.woff2",
+  "./fonts/playfair-italic.woff2",
   "./blackglass.js",
   "./fonts/bebas-neue.woff2",
   "./fonts/inter.woff2",
