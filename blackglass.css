@@ -533,7 +533,7 @@ html.gsc-ios body:not(#_a)::after{content:"";position:fixed;top:0;left:0;right:0
 
 /* v196: white sheet tables (Show Lambs > Lambs, Herd > Ewes). Locked to the phone width: columns share it, long words wrap, never scrolls sideways. */
 @layer gsc-hand{
-.sl-sheet{background:#fff!important;border-radius:16px;overflow:hidden;margin:0 0 14px;width:100%;max-width:100%;box-sizing:border-box;box-shadow:0 1px 0 rgba(255,255,255,.06)}
+.sl-ws{display:block;background:#fff!important;border-radius:16px;overflow:hidden;margin:0 0 14px;padding:0;width:100%;max-width:100%;box-sizing:border-box;box-shadow:0 1px 0 rgba(255,255,255,.06)}
 .sl-th,.sl-tr{display:grid;column-gap:8px;width:100%;box-sizing:border-box;padding:0 12px;align-items:center}
 .sl-th{background:#FBF6E9!important;border-bottom:2px solid #E4CC96;padding-top:9px;padding-bottom:8px}
 .sl-th span{font:700 10.5px/1.2 Inter,system-ui,sans-serif!important;letter-spacing:.4px;text-transform:uppercase;color:#8A6D27!important;min-width:0;overflow-wrap:break-word;word-break:normal;hyphens:manual}
@@ -598,4 +598,72 @@ html.gx-fit .gx-body table th.gx-colbtn::after{background:#fff!important;color:#
 @layer gsc-hand{
 .gx-body .gx-card .space-y-2:has(>button.w-full.text-left):not([class*="gx-set"] *)>:not(button):not(.p-3){background:#F7F1E3!important;color:#8A6D27!important;margin:0!important;padding:7px 12px!important;font-size:11px!important;font-weight:700!important;letter-spacing:.8px;text-transform:uppercase}
 .gx-body .gx-card .space-y-2:has(>button.w-full.text-left):not([class*="gx-set"] *)>:not(button):not(.p-3) *{color:#8A6D27!important}
+}
+
+/* v197: boxes that hold data are white with dark text (event cards, number tiles, lamb rows, placings, year rows, farms, Travels, settings cards, Reports and Records menus). Outer panels stay black. */
+@layer gsc-hand{
+:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card){background:#fff!important;color:#1B1B1B!important;box-shadow:none!important;border-color:#E6DFCF!important}
+:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) :is([style*="color: rgb(251, 245, 230)"],[style*="color: rgb(255, 255, 255)"],[style*="color: #FBF5E6"],.text-white,b,strong,h1,h2,h3,h4,.gx-h,.sl-h2,.gt-ttl){color:#1B1B1B!important}
+:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) :is([style*="color: rgb(233, 224, 203)"],.text-neutral-300,.text-neutral-400,.text-neutral-500,small,.gx-see-note,.sl-row small){color:#6B6457!important}
+:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) [style*="color: rgb(228, 204, 150)"],:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) .sl-ch,:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) .trv-addr{color:#8A6D27!important}
+:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) [style*="rgba(255, 255, 255"]{border-color:#EEE9DC!important}
+:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) :is([data-gk=card],[data-gk=well]){background:#fff!important;border:1px solid #EEE9DC!important}
+:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) :is([data-gk=chip],[data-gk=ink],.trv-ed,.trv-sale button,.trv-tag,.gx-see-hd button,button.sl-line){background:#fff!important;color:#8A6D27!important;border:1px solid #E4CC96!important;box-shadow:none!important}
+:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) :is([data-gk=chip],[data-gk=ink]) *{color:#8A6D27!important}
+:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) .sl-row+.sl-row,:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) .trv-sale,:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) .trv-sales{box-shadow:none!important;border-color:#EEE9DC!important}
+:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) .sl-row+.sl-row{box-shadow:inset 0 1px 0 #EEE9DC!important}
+:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) button.sl-row:active,.gx-body .gt-farm:active,.gx-body button[data-gk=chip].p-3.text-left:active{background:#F3EEE2!important}
+:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) svg:not([fill]){color:inherit}
+}
+/* v197: drop-down fields white with dark text */
+@layer gsc-hand{
+.gx-body select{background-color:#fff!important;color:#1B1B1B!important;border-color:#D9D2C2!important}
+}
+/* v197: charts on a white card */
+@layer gsc-hand{
+.gx-body .recharts-wrapper{background:#fff!important;border-radius:14px}
+.gx-body .recharts-cartesian-axis-tick-value,.gx-body .recharts-label{fill:#6B6457!important}
+.gx-body .recharts-cartesian-grid line{stroke:#EEE9DC!important}
+.gx-body .recharts-cartesian-axis-line,.gx-body .recharts-cartesian-axis-tick-line{stroke:#C9BFA8!important}
+.gx-body .recharts-legend-item-text{color:#1B1B1B!important}
+}
+/* v197: Show Results rows: View / edit / delete sit beside the details (no empty space under the name) */
+@layer gsc-hand{
+.gx-body .space-y-2>[data-gk=well].p-3.flex.items-start.justify-between:has(>div:first-child>span.text-sm){display:grid!important;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:0;align-items:center}
+.gx-body .space-y-2>[data-gk=well].p-3.flex.items-start.justify-between:has(>div:first-child>span.text-sm)>div:first-child{display:contents}
+.gx-body .space-y-2>[data-gk=well].p-3.flex.items-start.justify-between:has(>div:first-child>span.text-sm)>div:first-child>*{grid-column:1;min-width:0}
+.gx-body .space-y-2>[data-gk=well].p-3.flex.items-start.justify-between:has(>div:first-child>span.text-sm)>div:first-child>span.text-sm{grid-column:1/-1}
+.gx-body .space-y-2>[data-gk=well].p-3.flex.items-start.justify-between:has(>div:first-child>span.text-sm)>div:last-child{grid-column:2;grid-row:2/span 3;align-self:center;margin-top:4px}
+}
+/* v197: Travels text inside the white farm cards */
+@layer gsc-hand{
+.gx-body .trv-card .trv-br,.gx-body .trv-card .trv-sale .n,.gx-body .trv-card .trv-near{color:#6B6457!important}
+.gx-body .trv-card .trv-sale .d,.gx-body .trv-card .trv-top b{color:#1B1B1B!important}
+.gx-body .trv-card .trv-sale.past :is(.d,.n){color:#A39B8A!important}
+}
+/* v197: "Born 2020" year rows in tables: no empty strip above them */
+@layer gsc-hand{
+.gx-body table tr:has(>td[colspan]:only-child)>td{padding:7px 12px!important}
+.gx-body table tr>td[colspan]>div:empty{display:none!important}
+.gx-body table tr>td[colspan]>div:not(:empty){margin:0!important}
+}
+/* v197: small buttons and switch words inside the white boxes */
+@layer gsc-hand{
+:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) button[style*="background: rgb(48, 48, 52)"]{background:#fff!important;color:#8A6D27!important;border:1px solid #E4CC96!important}
+:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) .gx-see-sw i{color:#8A6D27!important}
+:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) .gx-see-sw:not(:has(input:checked)) i{color:#8A8270!important}
+}
+/* v197: typing fields inside white boxes are white too; Today Snapshots groups in Settings are white boxes */
+@layer gsc-hand{
+:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea){background:#fff!important;color:#1B1B1B!important;border:1px solid #D9D2C2!important}
+:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) :is(input,textarea)::placeholder{color:#A39B8A!important}
+#gsc-tcset .tcs{background:#fff!important;border-color:#E6DFCF!important;color:#1B1B1B!important}
+#gsc-tcset .tcs>summary,#gsc-tcset .tcs>summary *:not(em){color:#1B1B1B!important}
+#gsc-tcset .tcs>summary em,#gsc-tcset .tcs>summary::after{color:#6B6457!important}
+#gsc-tcset .tcs[open]>summary{border-bottom-color:#EEE9DC!important}
+#gsc-tcset .tcs .tcr{border-color:#EEE9DC!important;color:#1B1B1B!important}
+#gsc-tcset .tcs .tcr *{color:#1B1B1B!important}
+}
+@layer gsc-hand{
+:is(.gx-body :is([data-gk=card],.gx-card) [data-gk=card]:not([data-gk=sheet] *),.gx-body [data-gk=well],.gx-body button[data-gk=chip].p-3.text-left,.gx-body .space-y-6.pb-16 [data-gk=card]:not(.gx-card),.gx-body .gt-farm,.gx-body .trv-card,.gx-see-card,.gx-body .sl-card) input[type=checkbox]:not(:checked){background:#fff!important;border:1.5px solid #C9BFA8!important}
 }

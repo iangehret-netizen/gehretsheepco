@@ -50,7 +50,7 @@
   function wsheet(C, fit, groups) {
     var cols = [["Name", 1.5, "n"]].concat(fit.cols.map(function (k) { return C[k]; }));
     var st = ' style="grid-template-columns:' + cols.map(function (c) { return "minmax(0," + c[1] + "fr)"; }).join(" ") + '"';
-    var h = '<div class="sl-sheet"><div class="sl-th"' + st + ">" + cols.map(function (c) { return '<span class="' + (c[2] || "") + '">' + esc(c[0]) + "</span>"; }).join("") + "</div>";
+    var h = '<div class="sl-ws"><div class="sl-th"' + st + ">" + cols.map(function (c) { return '<span class="' + (c[2] || "") + '">' + esc(c[0]) + "</span>"; }).join("") + "</div>";
     groups.forEach(function (g) {
       if (g.band) h += '<div class="sl-band">' + esc(g.band) + "</div>";
       g.rows.forEach(function (r) {
