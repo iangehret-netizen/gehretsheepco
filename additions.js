@@ -1088,7 +1088,10 @@
           cancel = Array.prototype.slice.call(scope.querySelectorAll("button")).filter(function (b) { return /^\s*(cancel|close)\s*$/i.test(b.textContent || ""); })[0] || null;
           scope = scope.parentElement;
         }
-        if (cancel) cancel.click();
+        // v183: rows that save as you type have Done instead of Cancel; their Done closes the form, so View never leaves it open
+        var done = row && row.isConnected ? Array.prototype.slice.call(row.querySelectorAll("button")).filter(function (b) { return /^\s*done\s*$/i.test(b.textContent || ""); })[0] : null;
+        if (done) done.click();
+        else if (cancel) cancel.click();
       }
       showPop(pairs, linkedFor(pairs), editBtn, rowText);
     }, 80);

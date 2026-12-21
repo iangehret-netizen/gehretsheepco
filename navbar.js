@@ -118,7 +118,8 @@
     "#gsc-weighset input{width:64px;padding:6px 8px;border:1px solid #DDD8CC;border-radius:10px;font-size:16px;text-align:center;box-sizing:border-box}",
     "#gsc-weighset small{font-size:12px;color:" + SOFT + ";flex-shrink:0}",
     "#gsc-weighset label.rm{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:" + INK + ";flex-shrink:0;cursor:pointer}",
-    "#gsc-weighset label.rm input{width:18px;height:18px;padding:0;margin:0;accent-color:" + GOLD + "}"
+    "#gsc-weighset label.rm input{width:18px;height:18px;padding:0;margin:0;accent-color:" + GOLD + "}",
+    "#gsc-weighset .wall b{white-space:normal}#gsc-weighset .wall button{flex-shrink:0;min-height:44px;padding:0 14px;border:1px solid " + GOLD + ";border-radius:999px;background:transparent;color:" + GOLD + ";font:600 14px inherit;font-family:inherit;cursor:pointer}#gsc-weighset .wall button:disabled{opacity:.35;cursor:default}"
   ].join("\n");
   var st = mk("style", "gsc-nav-css"); st.textContent = css; document.head.appendChild(st);
 
@@ -343,6 +344,14 @@
         else { var key = inp.getAttribute("data-key"); if (v > 0 && v !== cfg.def) cfg.per[key] = v; else delete cfg.per[key]; }
         lsSet(WK, cfg); box.__sig = ""; renderWeighSet();
       });
+      // v183: Check all / Uncheck all turns Remind on or off for every lamb in this year at once
+      box.addEventListener("click", function (e) {
+        var b = e.target.closest && e.target.closest("button[data-all]"); if (!b || b.disabled) return;
+        e.preventDefault();
+        var cfg = weighCfg(), y2 = curYear(), on = b.getAttribute("data-all") === "1";
+        barnSheep(yearData(y2)).forEach(function (s) { var k = y2 + "|" + s.id; if (on) delete cfg.off[k]; else cfg.off[k] = 1; });
+        lsSet(WK, cfg); box.__sig = ""; renderWeighSet();
+      });
       // v181: the card folds; open/closed is remembered on this phone (same place as the Today Snapshots folds)
       box.addEventListener("toggle", function (e) { var o = weighFold(); if (!!o.weigh === e.target.open) return; o.weigh = e.target.open; try { localStorage.setItem("gx:tcfold", JSON.stringify(o)); } catch (x) {} }, true);
     }
@@ -352,6 +361,8 @@
     box.__sig = sig;
     var h = "<details" + (weighFold().weigh ? " open" : "") + "><summary><h3>Weigh-in Reminders</h3><em>Every " + c.def + " days</em></summary><p>A lamb shows up under Weigh-ins due on Today once this many days pass since its last weight. Turn Remind off for a lamb you don't want reminders on (like one sold but not picked up yet).</p>";
     h += '<div class="row"><b>Every lamb (default)</b><input type="number" inputmode="numeric" min="1" max="120" data-def="1" value="' + c.def + '"><small>days</small></div>';
+    var nOn = lambs.filter(function (s) { return !c.off[y + "|" + s.id]; }).length;
+    if (lambs.length > 1) h += '<div class="row wall"><b>' + nOn + " of " + lambs.length + ' on</b><button type="button" data-all="1"' + (nOn === lambs.length ? " disabled" : "") + '>Check all</button><button type="button" data-all="0"' + (nOn === 0 ? " disabled" : "") + ">Uncheck all</button></div>";
     lambs.forEach(function (s) {
       var key = y + "|" + s.id, v = +c.per[key] > 0 ? +c.per[key] : "", off = !!c.off[key];
       h += '<div class="row"' + (off ? ' style="opacity:.55"' : "") + '><b>' + esc(sheepName(s)) + '</b><label class="rm"><input type="checkbox" data-off="' + esc(key) + '"' + (off ? "" : " checked") + '>Remind</label><input type="number" inputmode="numeric" min="1" max="120" data-key="' + esc(key) + '" placeholder="' + c.def + '" value="' + v + '"' + (off ? " disabled" : "") + '><small>days</small></div>';

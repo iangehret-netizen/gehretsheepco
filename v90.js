@@ -574,7 +574,7 @@
       b.type = "button";
       var i = state.list ? state.pos + dir : -1;
       if (!state.list || i < 0 || i >= state.list.length) { b.disabled = true; b.style.opacity = ".3"; }
-      else b.onclick = function () { open(state.list[i], state.idx, state.list); };
+      else b.onclick = function () { if (state.go) state.go(i); else open(state.list[i], state.idx, state.list); };
       return b;
     }
     var title = el("div", "flex:1;min-width:0;font-weight:700;font-size:17px;color:" + INK + ";overflow-wrap:anywhere;", esc(state.title));
@@ -971,6 +971,26 @@
   }
   window.gscHist = { chart: chartSvg, feed: function (l) { return [fsn(l.product) || l.type || "", feedAmt(l)]; }, exercise: exAmt, health: txLine, withdraw: withdrawText };
   window.gscV90Open = open;
+  // v183: the showman Lambs list opens the same pop-up for a lamb or an exhibitor (‹ › steps through the list it came from)
+  window.gscV90Show = function (type, id, ids, onEdit) {
+    try {
+      var d = yearData(curYear()), r = (type === "exhibitor" ? d.exhibitors : d.sheep || []) || [];
+      r = r.filter(function (x) { return x && x.id === id; })[0]; if (!r) return false;
+      var st = type === "exhibitor" ? popExhibitor(r, d) : popSheep(r, d), pos = (ids || []).indexOf(id);
+      if (ids && ids.length > 1 && pos >= 0) { st.list = ids; st.pos = pos; st.go = function (i) { window.gscV90Show(type, ids[i], ids, onEdit); }; }
+      st.buttons = onEdit ? [{ label: "Edit", fn: function () { closePop(); onEdit(id); } }] : [];
+      showPop(st); return true;
+    } catch (e) { console.error("[GSC v90] pop-up", e); return false; }
+  };
+  // v183: open a record's own edit form from outside the table (finds the row by its record id)
+  window.gscV90EditRow = function (id) {
+    var rows = document.querySelectorAll(".gx-body tr");
+    for (var i = 0; i < rows.length; i++) {
+      var f = fib(rows[i]), n = 0;
+      while (f && n < 6) { if (f.key != null && String(f.key) === String(id)) { var e = findEdit(rows[i]); if (e) { e(); return true; } return false; } f = f.return; n++; if (f && typeof f.type === "string") break; }
+    }
+    return false;
+  };
   window.gscV90Subs = flSubs;
   // open a pop-up for a record the caller already has (events use this)
   window.gscV90OpenRec = function (type, rec, onEdit) {
@@ -1284,6 +1304,15 @@
               }) : h("div", { style: { fontSize: 12, color: SOFT, padding: "4px 0" } }, "Open the " + t[1] + " tab once and its columns will show up here.")) : null);
         }));
     }
+    // v183: the fields of one tab, for Settings › What Shows in the App
+    function TabFields(p) {
+      useFL();
+      var gs = groupsFor(p.sec, p.tab);
+      if (!gs.length) return h("div", { style: { fontSize: 14, color: SOFT, padding: "4px 0" } }, "Open this list once in the app and its fields show up here.");
+      return h("div", null, gs.map(function (g) {
+        return h("div", { key: g.id, style: { marginTop: 6 } }, gs.length > 1 ? h("div", { style: { fontSize: 14, fontWeight: 700, color: "#9A7A2E", margin: "8px 0 4px" } }, g.label) : null, h(FieldEditor, { gid: g.id }));
+      }));
+    }
     // a hosted copy of FieldEditor for the phone ⚙ sheet
     window.__gscV90FieldEditor = FieldEditor;
 
@@ -1341,7 +1370,7 @@
         h("input", { type: "checkbox", checked: !!d.lastShow, onChange: function () { p.setDraft(Object.assign({}, d, { lastShow: !d.lastShow })); }, style: { width: 18, height: 18, accentColor: GOLD } }),
         "Last show of the season", h("span", { style: { fontWeight: 400, fontSize: 12, color: SOFT } }, "(weigh-in reminders stop once each lamb's results are in)"));
     }
-    return { GxNull: GxNull, isReorder: isReorder, toggleReorder: toggleReorder, ReorderToggle: ReorderToggle, InlineBar: InlineBar, inlineOpen: inlineGate, ShowCardText: ShowCardText, ResultCardText: ResultCardText, LastShowBox: LastShowBox, feedView: feedView, setFeedView: setFeedView, DragList: DragList, ReorderBtn: ReorderBtn, ReorderExhibitors: ReorderExhibitors, ReorderSheep: ReorderSheep, ReorderHerd: ReorderHerd, ExCardBody: ExCardBody, LambSub: LambSub, hideWithdraw: hideWithdraw, ResultText: ResultText, resultParts: resultParts, ShowLine: ShowLine, showGoingOn: showGoingOn, AmountInput: AmountInput, FeedsByExhibitor: FeedsByExhibitor, FeedsViewToggle: FeedsViewToggle, FieldLayoutCards: FieldLayoutCards, LambOrderCard: LambOrderCard, FieldEditor: FieldEditor, weeklyOn: weeklyOn, useFL: useFL };
+    return { GxNull: GxNull, TabFields: TabFields, isReorder: isReorder, toggleReorder: toggleReorder, ReorderToggle: ReorderToggle, InlineBar: InlineBar, inlineOpen: inlineGate, ShowCardText: ShowCardText, ResultCardText: ResultCardText, LastShowBox: LastShowBox, feedView: feedView, setFeedView: setFeedView, DragList: DragList, ReorderBtn: ReorderBtn, ReorderExhibitors: ReorderExhibitors, ReorderSheep: ReorderSheep, ReorderHerd: ReorderHerd, ExCardBody: ExCardBody, LambSub: LambSub, hideWithdraw: hideWithdraw, ResultText: ResultText, resultParts: resultParts, ShowLine: ShowLine, showGoingOn: showGoingOn, AmountInput: AmountInput, FeedsByExhibitor: FeedsByExhibitor, FeedsViewToggle: FeedsViewToggle, FieldLayoutCards: FieldLayoutCards, LambOrderCard: LambOrderCard, FieldEditor: FieldEditor, weeklyOn: weeklyOn, useFL: useFL };
   };
 
   // ---- the phone ⚙ sheet: the same field list as Settings (turn on/off, ↑ ↓ to move) ----

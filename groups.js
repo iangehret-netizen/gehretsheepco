@@ -296,7 +296,81 @@
       var h = cg.items.map(function (id) { return '<button type="button" class="gp' + (id === cur ? " on" : "") + '" data-i="' + esc(id) + '">' + esc(id === "__today" ? "Summary" : labelOf(te, id)) + "</button>"; }).join("");
       if (gp.__h !== h) { gp.innerHTML = h; gp.__h = h; }
     } else if (gp) gp.remove();
-    if (virt[r] === "__today") smToday(te); else setPT(null);
+    if (virt[r] === "__today") smToday(te); else if (cur === "roster" && smLambsOK()) smLambs(te); else setPT(null);
+  }
+  // ---------- v183: showman Lambs in the "Lamb first" look (the old table stays underneath for Edit) ----------
+  var smEd = null;
+  function smRoot() { return lsGet("__smroot") || {}; }
+  function smLambsOK() { var n = N(); return !!(n && !smEd && lsGet("sheepwrld:showbarn:" + n.curYear())); }
+  function smMD(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ""), n = N(); return m && n ? n.MON[+m[2] - 1] + " " + (+m[3]) : (iso || ""); }
+  function smClick(e) {
+    var t = e.target.closest("[data-smgo],[data-sml],[data-smx]"); if (!t) return;
+    var r2 = root(), te2 = tabsEl();
+    if (t.hasAttribute("data-smgo")) { var id = t.getAttribute("data-smgo"), g = groupOf(groupsFor(r2, te2), id); smGo(r2, te2, g ? g.id : "", id); return; }
+    var box = document.getElementById("gsc-pt"), rt = smRoot(), p = rt.perms || {};
+    if (!window.gscV90Show) return;
+    if (t.hasAttribute("data-sml")) {
+      var ids = [].map.call(box.querySelectorAll("[data-sml]"), function (x) { return x.getAttribute("data-sml"); });
+      window.gscV90Show("sheep", t.getAttribute("data-sml"), ids, rt.active && p.roster === "edit" ? smEdit : null);
+    } else {
+      var xs = [].map.call(box.querySelectorAll("[data-smx]"), function (x) { return x.getAttribute("data-smx"); });
+      window.gscV90Show("exhibitor", t.getAttribute("data-smx"), xs, null);
+    }
+  }
+  function smLambs(te) {
+    var n = N(); if (!n) return;
+    var de = document.documentElement; de.classList.add("gsc-pt");
+    var host = te.parentNode, box = document.getElementById("gsc-pt");
+    if (!box) { box = mk("div", "gsc-pt"); box.addEventListener("click", smClick); }
+    if (box.parentNode !== host) host.insertBefore(box, te.nextSibling);
+    var y = n.curYear(), d = n.yearData(y), p = smRoot().perms || {}, on = function (k) { return !!p[k] && p[k] !== "hidden"; }, showW = on("weights") || on("weighday");
+    var sheep = (d.sheep || []).filter(Boolean), exs = (d.exhibitors || []).filter(Boolean), used = {}, h = '<div class="sl-hd"><div class="sl-h1">My Lambs</div></div>';
+    var nm = function (v) { return String(v || "").trim().toLowerCase(); };
+    var line = function (s) {
+      var w = showW ? n.wts(d, s.id) : [], lw = w[w.length - 1], a = showW ? n.adg(w) : null, out = s.inBarn === false || s.inBarn === "false";
+      var sub = showW ? [lw ? "Weighed " + smMD(lw.date) : "No weights yet", out ? "not active" : ""].filter(Boolean).join(", ") : [s.breed, s.sex, out ? "not active" : ""].filter(Boolean).join(", ");
+      return '<button type="button" class="sl-row" data-sml="' + esc(s.id) + '"><span class="l"><b>' + esc(n.sheepName(s)) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span>" +
+        (showW ? '<span class="r"><b>' + (lw ? esc(lw.w) + " lb" : "—") + "</b>" + (a != null ? "<small>" + (a >= 0 ? "+" : "") + a.toFixed(2) + " a day</small>" : "") + "</span>" : "") + '<i class="sl-ch">›</i></button>';
+    };
+    exs.forEach(function (ex) {
+      var mine = sheep.filter(function (s) { return !used[s.id] && nm(s.showman) && nm(s.showman) === nm(ex.name); });
+      mine.forEach(function (s) { used[s.id] = 1; });
+      h += '<button type="button" class="sl-sec" data-smx="' + esc(ex.id) + '"><b>' + esc(ex.name || "Exhibitor") + "</b><span>" + mine.length + " lamb" + (mine.length === 1 ? "" : "s") + " ›</span></button>";
+      h += '<div class="sl-card">' + (mine.length ? mine.map(line).join("") : '<div class="sl-note">No lambs yet.</div>') + "</div>";
+    });
+    var rest = sheep.filter(function (s) { return !used[s.id]; });
+    if (rest.length) h += '<div class="sl-sec"><b>' + (exs.length ? "Other lambs" : "Lambs") + "</b><span>" + rest.length + "</span></div>" + '<div class="sl-card">' + rest.map(line).join("") + "</div>";
+    if (!sheep.length && !exs.length) h += '<div class="sl-card"><div class="sl-note">No lambs yet for ' + esc(y) + ".</div></div>";
+    if (box.__h !== h) { box.innerHTML = h; box.__h = h; }
+  }
+  // Edit from the pop-up: the app's own form, shown by itself with a back button; the list comes back when it closes
+  function smForm() { var tds = document.querySelectorAll(".gx-body tr > td[colspan]"); for (var i = 0; i < tds.length; i++) if (tds[i].querySelector("input, select, textarea")) return tds[i]; return null; }
+  function smUnmark() { [].forEach.call(document.querySelectorAll("[data-lf]"), function (x) { x.removeAttribute("data-lf"); }); }
+  function smEdit(id) {
+    if (smEd) smEdEnd(true);
+    smEd = { id: id, seen: false, t: Date.now() }; setPT(null);
+    var de = document.documentElement, body = document.querySelector(".gx-body"), bar = document.getElementById("gsl-bar");
+    if (!window.gscV90EditRow || !window.gscV90EditRow(id)) { smEd = null; draw(); return; }
+    if (!bar) { bar = mk("div", "gsl-bar"); bar.setAttribute("data-gsc-noview", ""); bar.innerHTML = '<button type="button" class="sl-back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>My Lambs</span></button>'; bar.addEventListener("click", function () { var s = document.querySelector(".gx-body .gsc-save-row button"); if (s) s.click(); else smEdEnd(); }); }
+    if (body && bar.parentNode !== body.parentNode) body.parentNode.insertBefore(bar, body);
+    de.classList.add("gsl-ret");
+    smEd.iv = setInterval(function () {
+      if (!smEd) return;
+      var f = smForm(), te = tabsEl();
+      if (curItem(root(), te) !== "roster") { smEdEnd(); return; }
+      if (f) {
+        smEd.seen = true;
+        if (f.getAttribute("data-lf") !== "form") { smUnmark(); f.setAttribute("data-lf", "form"); for (var e = f.parentElement; e; e = e.parentElement) { e.setAttribute("data-lf", "path"); if (e.classList.contains("gx-body")) break; } try { window.scrollTo(0, 0); } catch (x) {} }
+        de.classList.add("gsl-only"); return;
+      }
+      if (smEd.seen || Date.now() - smEd.t > 2500) smEdEnd();
+    }, 150);
+  }
+  function smEdEnd(quiet) {
+    var de = document.documentElement; if (smEd && smEd.iv) clearInterval(smEd.iv); smEd = null;
+    smUnmark(); de.classList.remove("gsl-only"); de.classList.remove("gsl-ret");
+    var bar = document.getElementById("gsl-bar"); if (bar) bar.remove();
+    if (!quiet) { draw(); try { window.scrollTo(0, 0); } catch (x) {} }
   }
   function smGo(r, te, gid, id) {
     if (gid) lastSet("sm", gid, id);
@@ -309,7 +383,7 @@
     var n = N(); if (!n) return;
     var de = document.documentElement; de.classList.add("gsc-pt");
     var host = te.parentNode, box = document.getElementById("gsc-pt");
-    if (!box) { box = mk("div", "gsc-pt"); box.addEventListener("click", function (e) { var t = e.target.closest("[data-smgo]"); if (!t) return; var r2 = root(), te2 = tabsEl(), id = t.getAttribute("data-smgo"), g = groupOf(groupsFor(r2, te2), id); smGo(r2, te2, g ? g.id : "", id); }); }
+    if (!box) { box = mk("div", "gsc-pt"); box.addEventListener("click", smClick); }
     if (box.parentNode !== host) host.insertBefore(box, te.nextSibling);
     var y = n.curYear(), d = n.yearData(y), now = new Date(), t0v = n.today0();
     var lambs = n.barnSheep(d), due = n.dueList(y, d), nx = n.nextShow(y, d);
@@ -771,7 +845,7 @@
       return '<details class="tcs" data-fold="' + key + '"' + (open ? " open" : "") + '><summary><span>' + (p === "sl" ? "Show Lambs" : p === "farms" ? "Other Farms" : "Herd") + ' Today</span><em>' + on + " of " + ord.length + " on</em></summary>" +
         ord.map(function (k, i) { return '<div class="tcr"><label><input type="checkbox" data-p="' + p + '" data-tc="' + k + '"' + (tcOn(p, k) ? " checked" : "") + "><span>" + esc(lab[k]) + '</span></label><button type="button" data-p="' + p + '" data-k="' + k + '" data-mv="-1"' + (i === 0 ? " disabled" : "") + ' aria-label="Move up">↑</button><button type="button" data-p="' + p + '" data-k="' + k + '" data-mv="1"' + (i === ord.length - 1 ? " disabled" : "") + ' aria-label="Move down">↓</button></div>'; }).join("") + "</details>";
     };
-    var all = fo.card == null ? true : fo.card;
+    var all = fo.card == null ? false : fo.card; // v183: starts folded like every other Settings card
     var h = '<details class="tcc" data-fold="card"' + (all ? " open" : "") + '><summary><h3>Today Snapshots</h3></summary><p>Check what shows on Today (the Today button at the bottom and each part\'s Summary). Tap a section to open or close it. Tap Reorder to change the order.</p><div class="tc-rb"><button type="button" data-tcmv="1">' + (tcMv ? "Done" : "Reorder") + "</button></div>" + parts.map(sec).join("") + "</details>";
     if (box.__h !== h) { box.innerHTML = h; box.__h = h; }
   }
@@ -866,6 +940,8 @@
   }
   window.gscGroups = { groupsFor: groupsFor, pills: pills, draw: schedule, rankOf: rankOf, herdSnaps: herdSnaps,
     simple: function (cfg) { SIMP = cfg; Object.assign(GROUPS, cfg.groups); Object.assign(VIRT, cfg.virt); Object.assign(virt, cfg.start); schedule(); },
+    // v183: Settings › What Shows in the App draws itself from the same buttons (pill order, lists in each, Reports' sections)
+    outline: function (r) { if (!SIMP || isSM() || !SIMP.groups[r]) return null; return pillIds(r).map(function (id) { var g = GROUPS[r].filter(function (x) { return x[0] === id; })[0]; return { id: id, label: g[1], items: g[2].slice(), parts: (SIMP.parts || {})[id] || null, say: SIMP.say || {} }; }); },
     go: function (r, id) { goItem(r, tabsEl(), id); }, cur: function () { var r = root(); return curItem(r, tabsEl()); }, tcOn: tcOn, label: labelOf, tabs: tabsEl };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();

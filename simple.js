@@ -438,6 +438,7 @@
     keep = null; origin = null; endRet();
   }, true);
 
+  var PARTS = { sreports: [["Whole group", ["weights", "feeds", "exercise", "health", "weekly"]], ["Lists", ["preroster", "roster", "__years"]]], hrecords: [["", ["breeding", "lambing", "results", "hhealth", "soldewes", "notebook", "activity"]]] };
   G.simple({
     groups: {
       showbarn: [["slambs", "Lambs", ["__slambs"]], ["sshows", "Shows", ["calendar", "results"]], ["sreports", "Reports", ["__reports", "weights", "feeds", "exercise", "health", "weekly", "preroster", "roster", "__years"]]],
@@ -447,10 +448,11 @@
     start: { showbarn: "__slambs", herd: "__ewes" },
     panels: {
       __slambs: slambs, __ewes: ewes,
-      __reports: function () { return tabList("showbarn", "sreports", [["Whole group", ["weights", "feeds", "exercise", "health", "weekly"]], ["Lists", ["preroster", "roster", "__years"]]]); },
-      __records: function () { return tabList("herd", "hrecords", [["", ["breeding", "lambing", "results", "hhealth", "soldewes", "notebook", "activity"]]]); },
+      __reports: function () { return tabList("showbarn", "sreports", PARTS.sreports); },
+      __records: function () { return tabList("herd", "hrecords", PARTS.hrecords); },
       __years: function () { var y = N.curYear(); return sec("Past years") + card(years().map(function (v) { return row("year:" + v, v, v === y ? "Open now" : ""); }).join("")); }
     },
+    parts: PARTS, say: SAY,
     before: before, head: head, drawn: tick, click: click
   });
   tick();
