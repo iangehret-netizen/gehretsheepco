@@ -193,6 +193,35 @@
     "#gsc-wchk .wc-b button{flex:1 1 auto}#gsc-wchk button.gold{background:linear-gradient(180deg,#F0DDAE,#C6A34C);color:#15120B;border-color:transparent}",
     "#gsc-wundo{background:#1C1A16;color:#FBF5E6;border:1px solid " + GOLD + ";border-radius:16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}#gsc-wundo span{flex:1;min-width:0;padding-left:8px;font-size:16px;font-weight:700}"
   ].join("\n");
+  // v213: tree, Most recent and Edit on the page (white boxes, black words)
+  css += [
+    "#gsc-xp .xp-tree{padding:12px}",
+    "#gsc-xp .xp-tg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;gap:6px;align-items:center}",
+    "#gsc-xp .xp-tme{grid-column:1;grid-row:1/span 2}#gsc-xp .xp-ts{grid-column:2;grid-row:1}#gsc-xp .xp-tsg{grid-column:3;grid-row:1}#gsc-xp .xp-td{grid-column:2;grid-row:2}#gsc-xp .xp-tdg{grid-column:3;grid-row:2}",
+    "#gsc-xp .xp-tsg,#gsc-xp .xp-tdg{display:flex;flex-direction:column;gap:4px;min-width:0}",
+    "#gsc-xp .xp-tb{border:1px solid #E6DFCF;border-radius:10px;padding:6px 8px;background:#fff;min-width:0;line-height:1.25;font-size:12.5px}",
+    "#gsc-xp .xp-tb.big{background:#FBF6E9;font-size:13.5px}",
+    "#gsc-xp .xp-tb[data-a]{cursor:pointer}",
+    "#gsc-xp .xp-tb i{display:block;font-style:normal;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#8A6D27;font-weight:700}",
+    "#gsc-xp .xp-tb b{display:block;color:#1B1B1B;font-weight:700;overflow-wrap:anywhere}#gsc-xp .xp-tb b.no{color:#B5AFA3;font-weight:500}",
+    "#gsc-xp .xp-tb small{display:block;font-size:11px;color:#6B6457;margin-top:2px;overflow-wrap:anywhere}",
+    "#gsc-xp .xp-tn{font-size:12px;color:#6B6457;margin-top:8px}",
+    "#gsc-xp .xp-fold{border-top:1px solid #F1EBDD}#gsc-xp .xp-fold:first-child{border-top:0}",
+    "#gsc-xp .xp-fold summary{display:flex;align-items:center;gap:10px;padding:11px 0;cursor:pointer;list-style:none;font-size:14.5px;color:#1B1B1B}",
+    "#gsc-xp .xp-fold summary::-webkit-details-marker{display:none}",
+    "#gsc-xp .xp-fold summary::before{content:'\\25B8';color:#8A6D27;font-size:12px;width:10px}#gsc-xp .xp-fold[open] summary::before{content:'\\25BE'}",
+    "#gsc-xp .xp-fold summary i{font-style:normal;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#8A6D27;font-weight:700;min-width:44px}",
+    "#gsc-xp .xp-fold summary b{font-weight:600;min-width:0;overflow-wrap:anywhere}",
+    "#gsc-xp .xp-fold .xp-row{padding-left:20px}",
+    "#gsc-xp .xp-ed{padding:6px 14px}",
+    "#gsc-xp .xp-er{display:grid;grid-template-columns:minmax(96px,36%) 1fr;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #F1EBDD;margin:0}",
+    "#gsc-xp .xp-er:first-child{border-top:0}",
+    "#gsc-xp .xp-er span{font-size:14.5px;color:#6B6457}",
+    "#gsc-xp .xp-er :is(input:not([type=checkbox]),select,textarea){width:100%;box-sizing:border-box;min-height:44px;border:1px solid #D9D2C2;border-radius:10px;padding:8px 10px;font-size:16px;background:#fff!important;color:#1B1B1B!important;-webkit-text-fill-color:#1B1B1B;font-family:inherit}",
+    "#gsc-xp .xp-er input[type=checkbox]{width:24px;height:24px;justify-self:start}",
+    "#gsc-xp .xp-ed .xp-msg{font-size:13px;color:#8C4A4A;padding:4px 0 8px}#gsc-xp .xp-ed .xp-msg:empty{display:none}",
+    "#gsc-xp .xp-acts .xp-gp{border:0;border-radius:999px;padding:9px 22px;font-weight:800;font-size:15px;color:#15120B;cursor:pointer}"
+  ].join("\n");
   var st = document.createElement("style"); st.id = "gsc-xp-css"; st.textContent = css; document.head.appendChild(st);
 
   // ---------- page shell ----------
@@ -218,6 +247,7 @@
     return true;
   }
   function close() {
+    if (cur && cur.kind === "rec" && cur.id && cur.id.edit) editCancel(cur.id);
     if (cur && cur.from) { var f = cur.from; cur = null; open(f.kind, f.id); return; }
     cur = null; document.documentElement.classList.remove("gsc-xp");
     if (window.gscSimple) window.gscSimple.closed();
@@ -359,7 +389,10 @@
     }
     if (k === "more") return runMore(cur.id, a.getAttribute("data-m"));
     if (k === "rfull") return recAction(cur.id, null);
-    if (k === "redit") return recAction(cur.id, "Edit");
+    if (k === "redit") return editStart(cur.id);
+    if (k === "rsave") return editSave(cur.id);
+    if (k === "rcancel") return editCancel(cur.id);
+    if (k === "tree") { var tn = a.getAttribute("data-n"); if (tn && window.gscOpenTree) window.gscOpenTree(tn); return; }
     if (k === "full") return sheepAction(cur.id, null);
     if (k === "sedit") return sheepAction(cur.id, "Edit");
   }
@@ -463,8 +496,138 @@
       .map(function (key) { var v = r[key]; if (typeof v === "boolean") v = v ? "Yes" : "No"; if (/date|dob|birth/i.test(key)) v = fmtD(v) || v; return [pretty(key), String(v)]; });
     if (Array.isArray(r.showmen) && r.showmen.length) rows.push(["Showmen", r.showmen.join(", ")]);
     if (rows.length) { h += '<div class="xp-h">Details</div><div class="xp-card">'; rows.forEach(function (x) { h += '<div class="xp-row"><span>' + esc(x[0]) + "</span><b>" + esc(x[1]) + "</b></div>"; }); h += "</div>"; }
-    h += '<div class="xp-acts"><button type="button" class="xp-op" data-a="rfull">Full profile</button>' + (c.hasEdit ? '<button type="button" class="xp-op" data-a="redit">Edit</button>' : "") + "</div>";
+    // v213: no Full profile pop-up: its tree and Most recent are on this page; Edit works right here
+    if (c.edit) { h = h.replace(/<div class="xp-h">Details<\/div><div class="xp-card">[\s\S]*$/, ""); h += editCard(c); }
+    else {
+      h += treeCard(r, k);
+      h += recentCard(r, c);
+      h += '<div class="xp-acts">' + (c.hasEdit ? '<button type="button" class="xp-op" data-a="redit">Edit</button>' : "") + "</div>";
+    }
     b.innerHTML = h;
+  }
+  // ---------- v213: tree under Details (animal | sire, dam | 4 grandparents), Most recent, Edit on the page ----------
+  function treeOf(n) { try { var lv = n && window.gscTreeLv ? window.gscTreeLv(n, 1) : null; return lv && lv[1] ? lv[1] : [{}, {}]; } catch (e) { return [{}, {}]; } }
+  function treeCard(r, k) {
+    var sire = String(r.sire || "").replace(/\s*\(.*\)\s*$/, "").trim(), dam = String(r.dam || r.damTag || "").trim();
+    if (!sire && !dam) return "";
+    var gs = treeOf(sire), gd = treeOf(dam);
+    function bx(n, lab, big) {
+      var has = !!(n && String(n).trim());
+      return '<div class="xp-tb' + (big ? " big" : "") + '"' + (has ? ' data-a="tree" data-n="' + esc(n) + '"' : "") + ">" + (lab ? '<i>' + esc(lab) + "</i>" : "") + "<b" + (has ? "" : ' class="no"') + ">" + esc(has ? n : "—") + "</b>" + (big && (r.rEar || r.lEar || r.farmTag || r.dob || r.birthdate) ? "<small>" + esc([r.farmTag || r.rEar || r.lEar, String(r.dob || r.birthdate || "").slice(0, 4)].filter(Boolean).join(" · ")) + "</small>" : "") + "</div>";
+    }
+    var h = '<div class="xp-h">' + (k === "lamb" ? "Lambs Tree" : "Tree") + '</div><div class="xp-card xp-tree"><div class="xp-tg">';
+    h += '<div class="xp-tme">' + bx(recName(r), "", true) + "</div>";
+    h += '<div class="xp-ts">' + bx(sire, "Sire") + "</div>" + '<div class="xp-tsg">' + bx((gs[0] || {}).n) + bx((gs[1] || {}).n) + "</div>";
+    h += '<div class="xp-td">' + bx(dam, "Dam") + "</div>" + '<div class="xp-tdg">' + bx((gd[0] || {}).n) + bx((gd[1] || {}).n) + "</div>";
+    return h + '</div><div class="xp-tn">Tap any name to open its full 4-generation tree</div></div>';
+  }
+  function recentCard(r, c) {
+    if (c.farm) return "";
+    var H = herd(), key = norm(r.name || r.tag || r.farmTag); if (!key) return "";
+    var lam = (H.lambing || []).filter(function (x) { return norm(x.dam) === key; }).sort(function (a, b) { return (b.dob || "").localeCompare(a.dob || ""); })[0];
+    var br = (H.breeding || []).filter(function (x) { return norm(x.ewe) === key || norm(x.eweTag) === key; }).sort(function (a, b) { return (b.breedingDate || "").localeCompare(a.breedingDate || ""); })[0];
+    var res = (H.herdShowResults || []).filter(function (x) { return norm(x.name || x.tag) === key; }).slice(-1)[0];
+    if (!lam && !br && !res) return "";
+    function fold(lab, line, pairs) {
+      var rows = pairs.filter(function (p) { return p[1] != null && p[1] !== ""; }).map(function (p) { return '<div class="xp-row"><span>' + esc(p[0]) + "</span><b>" + esc(p[1]) + "</b></div>"; }).join("");
+      return '<details class="xp-fold"><summary><i>' + esc(lab) + "</i><b>" + esc(line) + "</b></summary>" + rows + "</details>";
+    }
+    var h = '<div class="xp-h">Most recent</div><div class="xp-card">';
+    if (br) h += fold("Bred", fmtD(br.breedingDate) + (br.buck ? " to " + br.buck : ""), [["Bred", fmtD(br.breedingDate)], ["Via", br.via], ["Buck", br.buck], ["Exp. lambing", fmtD(br.expLambing || br.expectedLambing)]]);
+    if (lam) h += fold("Lamb", [lam.tag || lam.nickname, fmtD(lam.dob)].filter(Boolean).join(" · "), [["Tag", lam.tag], ["Nickname", lam.nickname], ["Sex", lam.sex], ["Sire", lam.sire], ["DOB", fmtD(lam.dob)], ["Sold to", lam.soldTo], ["Price", lam.price]]);
+    if (res) h += fold("Result", (res.show || "") + " — " + (res.placing || "?"), [["Show", res.show], ["Placing", res.placing]]);
+    return h + "</div>";
+  }
+  // Edit on the page. The fields come from the app's own Edit form for this animal, and Save presses the app's own
+  // Save, so every field (filled or empty) is here and records are saved exactly the way they always have been.
+  var quietNav = false;
+  function rootOfTab(tab) { return /^hd:/.test(tab) ? "herd" : /^of:/.test(tab) ? "otherfarms" : ""; }
+  function appForm() {
+    var sv = [].filter.call(document.querySelectorAll(".gx-body button"), function (x) { return /^save/i.test(x.textContent.trim()); });
+    for (var i = 0; i < sv.length; i++) { var f = sv[i].parentElement; for (var n = 0; f && n < 8; n++, f = f.parentElement) { if (f.querySelectorAll("input:not([type=search]),select,textarea").length >= 2) return { root: f, save: sv[i] }; } }
+    return null;
+  }
+  function labelOf(i) {
+    var lab = i.closest("label"), t = lab ? lab.innerText.split("\n")[0] : "";
+    if (!t) { var pv = i.previousElementSibling || (i.parentElement && i.parentElement.previousElementSibling); t = pv ? pv.innerText : ""; }
+    return String(t || i.placeholder || i.name || "").trim();
+  }
+  function waitFor(fn, ms, done) { var t0 = Date.now(); (function tick() { var v = null; try { v = fn(); } catch (e) {} if (v || Date.now() - t0 > ms) return done(v); setTimeout(tick, 60); })(); }
+  function editStart(c) {
+    var root = rootOfTab(c.tab), item = String(c.tab).slice(3), G = window.gscGroups;
+    var back = G && G.cur ? G.cur() : null, moved = false;
+    var press = function () {
+      var row = recRowEl(c.rec.id); if (!row) return false;
+      var bt = [].filter.call(row.querySelectorAll("button"), function (x) { return x.textContent.trim() === "Edit"; })[0]; if (!bt) return false;
+      bypass = true; try { bt.click(); } finally { bypass = false; } return true;
+    };
+    var go = function () {
+      waitFor(appForm, 1500, function (af) {
+        if (!af) { quietNav = false; return recAction(c, "Edit"); } // could not find the app's form: use the old way so Edit always works
+        var flds = [].filter.call(af.root.querySelectorAll("input:not([type=search]):not([type=file]):not([type=hidden]),select,textarea"), function (i) { return !i.disabled; }).map(function (i, ix) {
+          return { ix: ix, label: labelOf(i) || ("Field " + (ix + 1)), tag: i.tagName, type: i.type, value: i.type === "checkbox" ? (i.checked ? "1" : "") : i.value, opts: i.tagName === "SELECT" ? [].map.call(i.options, function (o) { return [o.value, o.textContent]; }) : null };
+        });
+        c.edit = { flds: flds, back: moved ? back : null, root: root }; quietNav = false; render();
+        var f0 = document.querySelector("#gsc-xp [data-e]"); if (f0) try { f0.focus({ preventScroll: true }); } catch (e) {}
+      });
+    };
+    quietNav = true;
+    if (press()) return go();
+    if (!G || !root) { quietNav = false; return recAction(c, "Edit"); }
+    moved = true; G.go(root, item);
+    waitFor(function () { return recRowEl(c.rec.id); }, 2500, function (row) { if (!row || !press()) { quietNav = false; return recAction(c, "Edit"); } go(); });
+  }
+  function editCard(c) {
+    var h = '<div class="xp-h">Edit</div><div class="xp-card xp-ed">';
+    c.edit.flds.forEach(function (f) {
+      var lab = f.label.charAt(0) + f.label.slice(1).toLowerCase();
+      var ctl;
+      if (f.tag === "SELECT") ctl = '<select data-e="' + f.ix + '">' + f.opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === f.value ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>";
+      else if (f.type === "checkbox") ctl = '<input type="checkbox" data-e="' + f.ix + '"' + (f.value ? " checked" : "") + ">";
+      else if (f.tag === "TEXTAREA") ctl = '<textarea data-e="' + f.ix + '" rows="2">' + esc(f.value) + "</textarea>";
+      else ctl = '<input type="' + esc(f.type || "text") + '" data-e="' + f.ix + '" value="' + esc(f.value) + '">';
+      h += '<label class="xp-er"><span>' + esc(lab) + "</span>" + ctl + "</label>";
+    });
+    return h + '<div class="xp-msg" data-f="msg">' + esc(lastMsg) + '</div></div><div class="xp-acts"><button type="button" class="xp-op" data-a="rcancel">Cancel</button><button type="button" class="xp-gp" data-a="rsave">Save</button></div>';
+  }
+  function editKeep(c) { [].forEach.call(document.querySelectorAll("#gsc-xp [data-e]"), function (i) { var f = c.edit.flds[+i.getAttribute("data-e")]; if (f) f.value = i.type === "checkbox" ? (i.checked ? "1" : "") : i.value; }); }
+  function setVal(i, v) {
+    if (i.type === "checkbox") { if (!!i.checked !== !!v) i.click(); return; }
+    var P = i.tagName === "SELECT" ? HTMLSelectElement.prototype : i.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    var d = Object.getOwnPropertyDescriptor(P, "value"); if (i.value === v) return;
+    d.set.call(i, v); i.dispatchEvent(new Event("input", { bubbles: true })); i.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  function editEnd(c, after) {
+    var back = c.edit && c.edit.back, root = c.edit && c.edit.root; c.edit = null; lastMsg = "";
+    if (back && window.gscGroups) { quietNav = true; try { window.gscGroups.go(root, back); } catch (e) {} setTimeout(function () { quietNav = false; }, 400); }
+    render(); if (after) msg(after);
+  }
+  function editSave(c) {
+    editKeep(c);
+    var af = appForm(); if (!af) { msg("This form closed. Tap Cancel, then Edit again."); return; }
+    var ins = [].filter.call(af.root.querySelectorAll("input:not([type=search]):not([type=file]):not([type=hidden]),select,textarea"), function (i) { return !i.disabled; });
+    c.edit.flds.forEach(function (f) { var i = ins[f.ix]; if (i) setVal(i, f.value); });
+    setTimeout(function () {
+      var af2 = appForm(); if (!af2) return msg("This form closed. Tap Cancel, then Edit again.");
+      af2.save.click();
+      waitFor(function () { return !appForm(); }, 1500, function (gone) {
+        if (!gone) { msg("Not saved — check the fields (the app may need a name or tag)."); return; }
+        var fresh = (collFor(c.tab) || { list: [] }).list.filter(function (x) { return x && String(x.id) === String(c.rec.id); })[0]; if (fresh) c.rec = fresh;
+        editEnd(c, "Saved");
+      });
+    }, 120);
+  }
+  function editCancel(c) {
+    var af = appForm();
+    // the app's own form has no Cancel: its row's Edit button reads "Done" while open. Nothing was typed into the
+    // app's form (that only happens on Save), so closing it changes nothing.
+    if (af) {
+      var row = recRowEl(c.rec.id), cn = af ? [].filter.call(af.root.querySelectorAll("button"), function (x) { return /^cancel$/i.test(x.textContent.trim()); })[0] : null;
+      if (!cn && row) cn = [].filter.call(row.querySelectorAll("button"), function (x) { return /^done$/i.test(x.textContent.trim()); })[0];
+      if (!cn) cn = [].filter.call(document.querySelectorAll(".gx-body button"), function (x) { return /^done$/i.test(x.textContent.trim()); })[0];
+      if (cn) { bypass = true; try { cn.click(); } finally { bypass = false; } }
+    }
+    editEnd(c);
   }
   function recAction(c, btnLabel) {
     var tab = c.tab; closeAll();
@@ -624,11 +787,11 @@
   }
   window.addEventListener("click", onRosterClick, true);
   // any bottom-bar tap, tab change or year change leaves the page
-  document.addEventListener("click", function (e) { if (e.target.closest && (e.target.closest("#gsc-nav") || e.target.closest(".gx-tabs") || e.target.closest(".gx-rootbar"))) closeAll(); }, true);
+  document.addEventListener("click", function (e) { if (quietNav) return; if (e.target.closest && (e.target.closest("#gsc-nav") || e.target.closest(".gx-tabs") || e.target.closest(".gx-rootbar"))) { if (cur && cur.kind === "rec" && cur.id && cur.id.edit) editCancel(cur.id); closeAll(); } }, true);
   document.addEventListener("change", function (e) { if (e.target.closest && e.target.closest(".gx-hdr")) closeAll(); }, true);
   // keep the page fresh when data changes underneath (sync, other device)
   var lastSB = null;
-  setInterval(function () { if (!cur) return; var b = SB(); if (b && b !== lastSB) { lastSB = b; var ae = document.activeElement; if (!(ae && ae.closest && ae.closest("#gsc-xp") && ae.tagName === "INPUT")) render(); } if (isSM()) closeAll(); }, 700);
+  setInterval(function () { if (!cur || (cur.kind === "rec" && cur.id && cur.id.edit)) return; var b = SB(); if (b && b !== lastSB) { lastSB = b; var ae = document.activeElement; if (!(ae && ae.closest && ae.closest("#gsc-xp") && ae.tagName === "INPUT")) render(); } if (isSM()) closeAll(); }, 700);
 
   window.gscOpenExPage = function (id) { return open("ex", id); };
   window.gscOpenLambPage = function (id) { return open("lamb", id); };
