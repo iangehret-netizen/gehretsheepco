@@ -769,3 +769,11 @@ html.gx-fit .gx-body table.gx-fit-lock td button:not(.gx-act *){padding-left:10p
 /* v207: Settings > Your Showman View text readable on the dark card */
 @layer gsc-ink{.gx-body:not(#_a):not(#_b) .gx-smv > div:not([style*="background"]),.gx-body:not(#_a):not(#_b) .gx-smv > div:not([style*="background"]) b{color:#FBF5E6!important}}
 @layer gsc-ink{.gx-body:not(#_a):not(#_b) .gx-smv button:not([data-gk=gold]){color:#E9E0CB!important}}
+/* v208: one value per line, never wrapped inside itself */
+.sl-row.smx .t1{display:flex;align-items:baseline;gap:14px;min-width:0}
+.sl-row.smx .t1 b{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl-row.smx .t1 .v{flex:none;white-space:nowrap;font-size:15px!important;font-weight:400;color:#1B1B1B!important}
+.sl-row.smx .t1 .v.big{font-weight:700!important}
+.sl-tr span:not(.sub){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+.sl-th span{white-space:nowrap;overflow:hidden;text-overflow:clip}
+.sl-tr span.sub i,.sl-row.smx small i{font-style:normal;white-space:nowrap}

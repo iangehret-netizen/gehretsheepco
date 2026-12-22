@@ -342,18 +342,31 @@
       var w = showW ? n.wts(d, s.id) : [], lw = w[w.length - 1], a = showW ? n.adg(w) : null, out = s.inBarn === false || s.inBarn === "false";
       if (vw) {
         var P = smParts(s, vw, w, a, showW);
-        return '<button type="button" class="sl-row" data-smlamb="' + esc(nm) + '" data-k="' + k + '"><span class="l"><b>' + esc(nm) + "</b>" + (P.sub ? "<small>" + esc(P.sub) + "</small>" : "") + "</span>" +
-          (P.big || P.small ? '<span class="r"><b>' + esc(P.big) + "</b>" + (P.small ? "<small>" + esc(P.small) + "</small>" : "") + "</span>" : "") + '<i class="sl-ch" aria-hidden="true">›</i></button>';
+        return smRow(nm, k, P);
       }
       var sub = [showW ? (lw ? "Weighed " + md(lw.date) : "No weights yet") : "", out ? "not active" : ""].filter(Boolean).join(", ");
-      return '<button type="button" class="sl-row" data-smlamb="' + esc(nm) + '" data-k="' + k + '"><span class="l"><b>' + esc(nm) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span>" +
-        (showW ? '<span class="r"><b>' + (lw ? esc(lw.w + " lb") : "—") + "</b>" + (a != null ? "<small>" + (a >= 0 ? "+" : "") + a.toFixed(2) + " a day</small>" : "") + "</span>" : "") + '<i class="sl-ch" aria-hidden="true">›</i></button>';
+      return smRow(nm, k, { sub: sub, big: showW ? (lw ? lw.w + " lb" : "\u2014") : "", small: a != null ? (a >= 0 ? "+" : "") + a.toFixed(2) + " a day" : "" });
     }).join("");
     var h = '<div class="sl-sec"><b>' + esc(who) + "</b><span>" + many(all.length) + "</span></div>" +
       '<div class="sl-card">' + (rows || '<div class="sl-note">No lambs yet.</div>') + "</div>";
     if (box.__h !== h) { box.innerHTML = h; box.__h = h; }
   }
   // v203: My Lambs rows on showman phones follow Settings > Showmen > What Showmen See (view = those choices; w = weights, a = ADG)
+  // v208: measure text so each value stays on one line (no wrapping inside a cell)
+  var gtwC = null;
+  function textW(t, font) { try { gtwC = gtwC || document.createElement("canvas").getContext("2d"); gtwC.font = font; return Math.ceil(gtwC.measureText(String(t || "")).width) + 2; } catch (e) { return String(t || "").length * 8; } }
+  window.gscTextW = textW;
+  // v208: showman row: name and the top fields on one line; whatever doesn't fit goes to the line under the name
+  function smRow(nm, k, P) {
+    var vw = Math.min(window.innerWidth || 390, 700), avail = vw - 20 - 32 - 24, F = '"GSC Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    var top = [P.big, P.small].filter(Boolean), sub = P.sub ? [P.sub] : [], nameW = Math.min(textW(nm, "600 17px " + F), 150);
+    var used = function () { return nameW + top.reduce(function (t, x, i) { return t + 14 + textW(x, (i ? "400 " : "700 ") + "15px " + F); }, 0); };
+    while (top.length && used() > avail) sub.unshift(top.pop());
+    return '<button type="button" class="sl-row smx" data-smlamb="' + esc(nm) + '" data-k="' + k + '"><span class="l"><span class="t1"><b>' + esc(nm) + "</b>" +
+      top.map(function (x, i) { return '<span class="v' + (i ? "" : " big") + '">' + esc(x) + "</span>"; }).join("") + "</span>" +
+      (sub.length ? "<small>" + sub.join(", ").split(", ").map(function (x) { return "<i>" + esc(x) + "</i>"; }).join(", ") + "</small>" : "") + '</span><i class="sl-ch" aria-hidden="true">›</i></button>';
+  }
+  window.gscSMRow = smRow;
   function smParts(s, view, w, a, showW) {
     var n = N(), d0 = { date: 1, active: 1, breed: 0, tag: 0, breeder: 0, sd: 0, sex: 0, age: 0, weight: 1, adg: 1, hideout: 0 }, o = Object.assign(d0, view || {});
     var list = function (arr, dflt) { arr = Array.isArray(arr) ? arr.filter(function (k) { return dflt.indexOf(k) >= 0; }) : []; dflt.forEach(function (k) { if (arr.indexOf(k) < 0) arr.push(k); }); return arr; };

@@ -47,17 +47,30 @@
     var r = right.slice(0, n), m = mid.slice(0, Math.max(0, n - r.length));
     return { cols: m.concat(r), sub: mid.slice(m.length) };
   }
-  function wsheet(C, fit, groups) {
+  // v208: every value stays on one line. Each column is as wide as its longest value; if they don't all fit beside the name,
+  // the last ones move to the line under the name (never wrapped, never off the screen). rowsAll: every row on the page, so all tables match.
+  function sheetFit(C, fit, rowsAll, avail) {
+    var F = "Inter, system-ui, sans-serif", F2 = '"GSC Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif', tw = window.gscTextW || function (t) { return String(t || "").length * 8; };
+    avail = avail || Math.min(window.innerWidth || 390, 700) - 20 - 24;
+    var cw = function (k) { var w = tw(String(C[k][0]).toUpperCase(), "700 10.5px " + F) + String(C[k][0]).length * 0.5; rowsAll.forEach(function (r) { var v = r[2][k]; if (v != null && v !== "") w = Math.max(w, tw(v, (C[k][2] === "num" ? "700 " : "400 ") + "14px " + F2)); }); return Math.min(Math.ceil(w), 220); };
+    var nameW = 64; rowsAll.forEach(function (r) { nameW = Math.max(nameW, tw(r[1], "700 15px " + F2)); }); nameW = Math.min(nameW, 140);
+    var cols = fit.cols.slice(), sub = fit.sub.slice(), W = {}; cols.forEach(function (k) { W[k] = cw(k); });
+    var need = function () { return nameW + cols.reduce(function (t, k) { return t + 8 + W[k]; }, 0); };
+    while (cols.length && need() > avail) sub.unshift(cols.pop());
+    return { cols: cols, sub: sub, W: W };
+  }
+  function wsheet(C, fit, groups, avail) {
+    if (!fit.W) { var ra = []; groups.forEach(function (g) { ra = ra.concat(g.rows); }); fit = sheetFit(C, fit, ra, avail); }
     var cols = [["Name", 1.5, "n"]].concat(fit.cols.map(function (k) { return C[k]; }));
-    var st = ' style="grid-template-columns:' + cols.map(function (c) { return "minmax(0," + c[1] + "fr)"; }).join(" ") + '"';
+    var st = ' style="grid-template-columns:minmax(0,1fr)' + fit.cols.map(function (k) { return " " + fit.W[k] + "px"; }).join("") + '"';
     var h = '<div class="sl-ws"><div class="sl-th"' + st + ">" + cols.map(function (c) { return '<span class="' + (c[2] || "") + '">' + esc(c[0]) + "</span>"; }).join("") + "</div>";
     groups.forEach(function (g) {
       if (g.band) h += '<div class="sl-band">' + esc(g.band) + "</div>";
       g.rows.forEach(function (r) {
-        var V = r[2], sub = fit.sub.map(function (k) { return V[k] ? (C[k][3] || "") + V[k] : ""; }).filter(Boolean).join(" · ");
+        var V = r[2], sub = fit.sub.map(function (k) { return V[k] ? (C[k][3] || "") + V[k] : ""; }).filter(Boolean);
         h += '<div class="sl-tr" role="button" tabindex="0" data-z="' + esc(r[0]) + '"' + st + '><span class="n">' + esc(r[1]) + "</span>" +
           fit.cols.map(function (k) { var v = V[k]; return '<span class="' + (C[k][2] || "") + '">' + esc(v == null || v === "" ? "—" : v) + "</span>"; }).join("") +
-          (sub ? '<span class="sub">' + esc(sub) + "</span>" : "") + "</div>";
+          (sub.length ? '<span class="sub">' + sub.map(function (x) { return "<i>" + esc(x) + "</i>"; }).join(" · ") + "</span>" : "") + "</div>";
       });
     });
     return h + "</div>";
@@ -257,11 +270,11 @@
       var vw = null; try { vw = JSON.parse(localStorage.getItem("gsc:sheepwrld:smview") || "null"); } catch (e) {}
       var t9 = new Date(Date.now() - 9 * 2629800000), dob = t9.getFullYear() + "-" + String(t9.getMonth() + 1).padStart(2, "0") + "-15";
       var ex = { name: "Biscuit", breed: "Hampshire", tag: "104", breeder: "Made-up Farm", sire: "How High", dam: "Mo Betty", sex: "Wether", dob: dob };
-      return '<div class="sl-card gx-smprev">' + smRowHTML("Biscuit", window.gscSMParts(ex, vw, [{ w: 162, date: "2026-11-14" }], 0.38, true)) + "</div>";
+      var pp = window.gscSMParts(ex, vw, [{ w: 162, date: "2026-11-14" }], 0.38, true); return '<div class="sl-card gx-smprev">' + (window.gscSMRow ? window.gscSMRow("Biscuit", 0, pp) : smRowHTML("Biscuit", pp)) + "</div>";
     }
     var h = kind === "ewe"
-      ? wsheet(eweCols(elOpts()).C, eweCols(elOpts()).fit, [{ rows: [["", "Daisy", { breed: "Blackface", tag: "2210", age: "4 yr", sire: "Big Red", dam: "Mo Betty", pair: "Big Red x Mo Betty", breeder: "Made-up Farm", active: "Active", yr: "4", all: "12" }]] }])
-      : wsheet(LCOL, lambFit(), [{ rows: [["", "Biscuit", { date: "Nov 14", breed: "Hampshire", tag: "104", breeder: "Made-up Farm", sd: "How High x Mo Betty", sex: "Wether", age: "9 mo", active: "", shownby: "", weight: "162 lb", adg: "+0.38" }]] }]);
+      ? wsheet(eweCols(elOpts()).C, eweCols(elOpts()).fit, [{ rows: [["", "Daisy", { breed: "Blackface", tag: "2210", age: "4 yr", sire: "Big Red", dam: "Mo Betty", pair: "Big Red x Mo Betty", breeder: "Made-up Farm", active: "Active", yr: "4", all: "12" }]] }], Math.min(window.innerWidth || 390, 700) - 20 - 56 - 24)
+      : wsheet(LCOL, lambFit(), [{ rows: [["", "Biscuit", { date: "Nov 14", breed: "Hampshire", tag: "104", breeder: "Made-up Farm", sd: "How High x Mo Betty", sex: "Wether", age: "9 mo", active: "", shownby: "", weight: "162 lb", adg: "+0.38" }]] }], Math.min(window.innerWidth || 390, 700) - 20 - 56 - 24);
     return h.replace(/ role="button" tabindex="0" data-z=""/g, "");
   };
   function llList(a, d) { a = Array.isArray(a) ? a.filter(function (k) { return d.indexOf(k) >= 0; }) : []; d.forEach(function (k) { if (a.indexOf(k) < 0) a.push(k); }); return a; }
@@ -270,6 +283,7 @@
   function llOpts(src) { var d = { date: 1, active: 1, shownby: 1, breed: 0, tag: 0, breeder: 0, sd: 0, sex: 0, age: 0, weight: 1, adg: 1, hideout: 0 }, o = {}; if (src && typeof src === "object") o = src; else try { o = JSON.parse(localStorage.getItem("gsc:gx:lamblist") || "{}") || {}; } catch (e) {} for (var k in o) d[k] = o[k]; return d; }
   try { window.addEventListener("gsc-lamblist", function () { try { G.draw(); } catch (e) {} }); } catch (e) {}
   function slambs() {
+    var LF = null;
     var all = (SB().a || []).filter(function (s) { return s && !(llOpts().hideout && (s.inBarn === false || s.inBarn === "false")); }), exs = (SB().t || []).filter(Boolean), f = norm(q.showbarn), h = "", used = {}, names = {};
     if (!all.length && !exs.length) return empty("No lambs yet for " + N.curYear() + ". Add your first lamb, or add the exhibitor who will show it.", [["add:lamb", "Add a lamb"], ["add:ex", "Add an exhibitor"]]);
     var hit = function (s, ex) { return !f || [s.name, s.nickname, s.lEar, s.rEar, s.tag, s.scrapie, s.showman, ex && ex.name].some(function (v) { return norm(v).indexOf(f) >= 0; }); };
@@ -278,10 +292,10 @@
       own.forEach(function (s) { used[s.id] = 1; });
       var list = own.filter(function (s) { return hit(s, ex); });
       if (f && !list.length && norm(ex.name).indexOf(f) < 0) return;
-      h += sec(ex.name || "Exhibitor", many(own.length, "lamb"), "ex:" + ex.id) + (list.length ? wsheet(LCOL, lambFit(), [{ rows: list.map(lambCells) }]) : card(note("No lambs yet.")));
+      h += sec(ex.name || "Exhibitor", many(own.length, "lamb"), "ex:" + ex.id) + (list.length ? wsheet(LCOL, LF || (LF = sheetFit(LCOL, lambFit(), all.map(lambCells))), [{ rows: list.map(lambCells) }]) : card(note("No lambs yet.")));
     });
     var rest = all.filter(function (s) { return !used[s.id] && hit(s, null); });
-    if (rest.length) h += sec("No exhibitor", many(rest.length, "lamb")) + wsheet(LCOL, lambFit(), [{ rows: rest.map(lambCells) }]);
+    if (rest.length) h += sec("No exhibitor", many(rest.length, "lamb")) + wsheet(LCOL, LF || (LF = sheetFit(LCOL, lambFit(), all.map(lambCells))), [{ rows: rest.map(lambCells) }]);
     return h || card(note("Nothing matches “" + esc(q.showbarn) + "”."));
   }
 
