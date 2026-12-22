@@ -213,6 +213,14 @@
     "#gsc-xp .xp-fold summary i{font-style:normal;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#8A6D27;font-weight:700;min-width:44px}",
     "#gsc-xp .xp-fold summary b{font-weight:600;min-width:0;overflow-wrap:anywhere}",
     "#gsc-xp .xp-fold .xp-row{padding-left:20px}",
+    "#gsc-xp .xp-sibs{padding:6px 12px}",
+    "#gsc-xp .xp-sg{padding:6px 0}",
+    "#gsc-xp .xp-sg>i{display:block;font-style:normal;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#8A6D27;font-weight:700;margin:4px 0 6px}",
+    "#gsc-xp .xp-sib{position:relative;display:block;background:#fff;color:#1B1B1B;border:1px solid #E6DFCF;border-radius:12px;padding:9px 30px 9px 12px;margin-bottom:6px}",
+    "#gsc-xp .xp-sib[data-a]{cursor:pointer}",
+    "#gsc-xp .xp-sib b{display:block;font-weight:700;font-size:14px}",
+    "#gsc-xp .xp-sib span{display:block;font-size:12px;color:#6B6457;margin-top:1px}",
+    "#gsc-xp .xp-sib em{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;color:#8E877A;font-size:20px}",
     "#gsc-xp .xp-ed{padding:6px 14px}",
     "#gsc-xp .xp-er{display:grid;grid-template-columns:minmax(96px,36%) 1fr;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #F1EBDD;margin:0}",
     "#gsc-xp .xp-er:first-child{border-top:0}",
@@ -392,6 +400,7 @@
     if (k === "redit") return editStart(cur.id);
     if (k === "rsave") return editSave(cur.id);
     if (k === "rcancel") return editCancel(cur.id);
+    if (k === "sib") { var sc = cur && cur.id, sr = sc && sc.sibMap && sc.sibMap[a.getAttribute("data-u")]; if (sr) open("rec", { rec: sr, k: "lamb", where: sc.where, farm: sc.farm, tab: sc.tab, hasEdit: sc.hasEdit }, { kind: "rec", id: sc }); return; }
     if (k === "tree") { var tn = a.getAttribute("data-n"); if (tn && window.gscOpenTree) window.gscOpenTree(tn); return; }
     if (k === "full") return sheepAction(cur.id, null);
     if (k === "sedit") return sheepAction(cur.id, "Edit");
@@ -462,7 +471,7 @@
     var seen = {}; return out.filter(function (o) { var k = norm(o.x.farmTag || o.x.tag || o.x.scrapieTag || o.x.nickname || o.x.name) || o.x.id; if (seen[k]) return false; seen[k] = 1; return true; });
   }
   function bredRecs(r) { return (herd().breeding || []).filter(function (b) { return matches(b.ewe, r) || matches(b.eweTag, r) || matches(b.buck, r); }); }
-  var SKIP = /^(id|year|photo|photos|logo|color|ts|order|_.*|history|weights|feeds|results|children|lambs|kids|images?)$/i;
+  var SKIP = /^(id|fromLambing|fromLot|year|photo|photos|logo|color|ts|order|_.*|history|weights|feeds|results|children|lambs|kids|images?)$/i;
   function pretty(k) { return ({ lEar: "L Ear", rEar: "R Ear", dob: "DOB", farmTag: "Farm Tag", scrapieTag: "Scrapie", soldTo: "Sold To", myNotes: "My Notes", ownedWith: "Owned With", damTag: "Dam Tag" })[k] || k.replace(/([A-Z])/g, " $1").replace(/^./, function (c) { return c.toUpperCase(); }); }
   function renderRec(b, c) {
     var r = c.rec, k = c.k, t0 = today0(), h = "", sub1 = [r.breed, r.sex].filter(Boolean).join(" · "), tg = [r.farmTag || r.tag, r.scrapieTag ? "Scrapie " + r.scrapieTag : "", r.rEar ? "R " + r.rEar : "", r.lEar ? "L " + r.lEar : ""].filter(Boolean).join(" · ");
@@ -500,6 +509,7 @@
     if (c.edit) { h = h.replace(/<div class="xp-h">Details<\/div><div class="xp-card">[\s\S]*$/, ""); h += editCard(c); }
     else {
       h += treeCard(r, k);
+      h += sibsCard(r, c);
       h += recentCard(r, c);
       h += '<div class="xp-acts">' + (c.hasEdit ? '<button type="button" class="xp-op" data-a="redit">Edit</button>' : "") + "</div>";
     }
@@ -520,6 +530,28 @@
     h += '<div class="xp-ts">' + bx(sire, "Sire") + "</div>" + '<div class="xp-tsg">' + bx((gs[0] || {}).n) + bx((gs[1] || {}).n) + "</div>";
     h += '<div class="xp-td">' + bx(dam, "Dam") + "</div>" + '<div class="xp-tdg">' + bx((gd[0] || {}).n) + bx((gd[1] || {}).n) + "</div>";
     return h + '</div><div class="xp-tn">Tap any name to open its full 4-generation tree</div></div>';
+  }
+  // v214: siblings on the lamb page (same list the roster's Twin / Half Sib Record bubbles use), no pop-up
+  function sibsCard(r, c) {
+    if (!window.gscSibsFor || !/^(hd:lambroster|of:roster)$/.test(c.tab || "")) return "";
+    var sib = window.gscSibsFor(c.tab, r, c.farm ? farmData(c.farm) : null); c.sibMap = {};
+    if (!sib) return "";
+    var rost = c.farm ? (farmData(c.farm).roster || []) : ((lsGet("sheepwrld:of:gehret") || {}).roster || []);
+    function recFor(bb) { var ref = bb.ref || {}; return rost.filter(function (x) { return x && (x.id === ref.id && bb.src === "roster" || ref.id && x.fromLambing === ref.id); })[0] || null; }
+    function row(bb) {
+      var ref = bb.ref || {}, rec = recFor(bb), u = String(bb.uid);
+      if (rec) c.sibMap[u] = rec;
+      var nm = (bb.tag ? bb.tag : "No tag") + ((ref.nickname || ref.name) ? " “" + (ref.nickname || ref.name) + "”" : "");
+      var sub = [bb.sex, bb.year, bb.sire ? bb.sire + " x " + (bb.dam || "?") : "", rec ? "" : bb.from].filter(Boolean).join(" · ");
+      return '<div class="xp-sib' + (rec ? '" data-a="sib" data-u="' + esc(u) + '"' : ' no"') + '><b>' + esc(nm) + "</b><span>" + esc(sub) + "</span>" + (rec ? '<em>›</em>' : "") + "</div>";
+    }
+    function grp(t, l) { return l && l.length ? '<div class="xp-sg"><i>' + esc(t) + " (" + l.length + ")</i>" + l.map(row).join("") + "</div>" : ""; }
+    var ln = window.gscLitterName ? window.gscLitterName((sib.litL || []).length + 1) : "Same year";
+    var h = '<div class="xp-h" id="xp-sibs">Siblings</div><div class="xp-card xp-sibs">';
+    h += grp("Same year · " + ln, sib.litL);
+    h += grp(sib.anyYear ? "Full sibs, other years" : "Full sibs, earlier years", sib.fullL);
+    h += grp(sib.anyYear ? "Half sibs · same dam, other sire" : "Half sibs, earlier years · same dam, other sire", sib.halfL);
+    return h + "</div>";
   }
   function recentCard(r, c) {
     if (c.farm) return "";
@@ -656,10 +688,15 @@
     var el = t, rec = null, rowEl = null;
     for (var n = 0; el && n < 12 && !rec; n++, el = el.parentElement) { if (el.classList && el.classList.contains("gx-body")) break; var key = fiberKeyOwn(el); if (key != null && byId[String(key)]) { rec = byId[String(key)]; rowEl = el; } }
     if (!rec) return;
-    var bt = t.closest("button"); if (bt && bt !== rowEl && rowEl.contains(bt)) return;
+    var bt = t.closest("button"), sibTap = bt && /(Sib Record|^(Twin|Triplet|Quad|Quint|\d+ in litter))/.test(bt.textContent.trim());
+    // v214: the ••• menu's View opens this page (not the old pop-up); its Edit opens this page with Edit on
+    var actTxt = bt && bt.hasAttribute("data-gx-act") ? bt.textContent.trim() : "", menuView = actTxt === "View", menuEdit = actTxt === "Edit";
+    if (bt && bt !== rowEl && rowEl.contains(bt) && !sibTap && !menuView && !menuEdit) return;
     var hasEdit = [].some.call(rowEl.querySelectorAll("button"), function (x) { return x.textContent.trim() === "Edit"; });
     e.preventDefault(); e.stopImmediatePropagation();
     open("rec", { rec: rec, k: recKind(c, rec), where: c.where, farm: c.farm || null, tab: tab, hasEdit: hasEdit });
+    if (menuEdit && cur && cur.kind === "rec" && cur.id.hasEdit) editStart(cur.id);
+    if (sibTap) setTimeout(function () { var sg = document.getElementById("xp-sibs"); if (sg) try { window.scrollTo(0, sg.getBoundingClientRect().top + window.scrollY - 70); } catch (e2) {} }, 60);
   }
   window.addEventListener("click", onHerdClick, true);
 

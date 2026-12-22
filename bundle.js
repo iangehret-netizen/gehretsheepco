@@ -2322,6 +2322,9 @@ function GxTabVisCard(p){useGx(GXK.tabvis,{});var m=gxTabVisMap(p.kind),tabs=(p.
     gone.length?gxE("div",{style:{marginTop:12}},gxE("div",{className:"text-[11px] uppercase tracking-wider text-neutral-400 mb-2"},"Deleted tabs"),gxE("div",{className:"space-y-2"},gone.map(function(t){return gxE("div",{key:t.id,className:"flex items-center justify-between gap-2",style:{border:"1px dashed "+He,borderRadius:"10px",padding:"8px 12px"}},
       gxE("span",{className:"text-sm",style:{color:"#777"}},nm(t)),gxBtn("Restore",function(){gxSetTabVis(p.kind,t.id,null)}))}))):null)}
 function gxHasSib(l){if(!l||!l.id)return!1;return!!ofSibs(gxHerdBabies(),"l:"+l.id)}
+/* v214: read-only - the same sibling list the roster bubbles use, for the lamb page (expage.js). Never writes. */
+window.gscSibsFor=function(tab,r,d){try{if(!r)return null;if(tab==="hd:lambroster"){var L=(gxHd.lambing||[]).filter(function(x){return x&&r.fromLambing&&x.id===r.fromLambing})[0];return L?ofSibs(gxHerdBabies(),"l:"+L.id):null}if(tab==="of:roster"&&d)return ofSibAll(ofSibIndex(ofBabies(d)),ofRosterUid(d,r));return null}catch(e){return null}};
+window.gscLitterName=ofLitterName;
 function GxHSibRow(p){if(!gxHasSib(p.l))return null;return gxE("tr",{style:{borderBottom:"1px solid #EEE9DC"}},gxE("td",{colSpan:p.cols,style:{padding:"0 3px 4px"}},gxE(GxHSib,{l:p.l})))}
 /* ===================== v71 (from Wallen v13/v19/v20): photos, sale-result prices, DOB years, Add Sale from a PDF, Settings > Import Animals ===================== */
 /* ---- inside the Add Sale box: fill Name + Date from the PDF; the lots preview opens after Save ---- */
