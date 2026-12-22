@@ -744,3 +744,9 @@ html.gx-fit .gx-body table.gx-fit-lock td button:not(.gx-act *){padding-left:10p
 @layer gsc-ink{
 .gx-body:not(#_a):not(#_b) button[aria-label="Approve"]{color:#FFFFFF!important}
 }
+
+/* v203: the Example in Settings > Showmen > What Showmen See looks like the white My Lambs card on a showman's phone */
+@layer gsc-ink{
+.gx-ll-prev .sl-card.gx-smprev{border:1px solid #E6DFCF!important;border-radius:14px!important;overflow:hidden}
+.gx-ll-prev .sl-card.gx-smprev .sl-row{pointer-events:none}
+}

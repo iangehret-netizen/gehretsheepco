@@ -187,6 +187,7 @@
           perms: perms, years: f ? Object.keys(f.years).sort().reverse() : ((lsGet("__smpub:" + h) || {}).years || []),
           products: active && perms.health && perms.health !== "hidden" ? (lsGet("sheepwrld:healthproducts") || []) : [],
           feednames: active ? (lsGet("sheepwrld:feednames") || null) : null,
+          view: active ? (lsGet("sheepwrld:smview") || null) : null, // v203: what showmen see on My Lambs (Settings > Showmen > What Showmen See)
           processed: log.filter(function (l) { return l.code === code; }).map(function (l) { return l.id; }).slice(-300)
         };
         if (active) {
@@ -294,7 +295,7 @@
   };
   window.__gscSMOwnerTouch = function (key) {
     if (!owner) return;
-    if (key === "*" || /^sheepwrld:(showbarn:|showman$|healthproducts$|years$|exercise$|events$|feednames$)/.test(key)) schedulePublish();
+    if (key === "*" || /^sheepwrld:(showbarn:|showman$|smview$|healthproducts$|years$|exercise$|events$|feednames$)/.test(key)) schedulePublish();
   };
   // UI helpers for Settings > Showman Codes
   function decide(ids, approve) {
@@ -533,7 +534,7 @@
       if (!snap.exists()) r.active = false;
       else {
         var x = snap.data();
-        r = { active: !!x.active, label: x.label || r.label, perms: x.perms || {}, years: (x.years && x.years.length ? x.years : r.years) || [], products: x.products || [], processed: x.processed || [] };
+        r = { active: !!x.active, label: x.label || r.label, perms: x.perms || {}, years: (x.years && x.years.length ? x.years : r.years) || [], products: x.products || [], processed: x.processed || [], view: x.view || null };
         var done = {}; r.processed.forEach(function (id) { done[id] = 1; });
         var week = Date.now() - 1000 * 60 * 60 * 24 * 30;
         lsSet("__smpend", pending().filter(function (op) { return !done[op.id] && op.ts > week; }));

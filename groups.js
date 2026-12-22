@@ -335,9 +335,16 @@
     var showW = !(pm.weights === "hidden" && pm.weighday === "hidden") && !!(pm.weights || pm.weighday);
     var who = "My lambs", seen = {}, many = function (c) { return c + " lamb" + (c === 1 ? "" : "s"); };
     var md = function (v) { var t = n.dnum(v); if (t == null) return v || ""; var dt = new Date(t); return n.MON[dt.getMonth()] + " " + dt.getDate(); };
+    var vw = rt.view || null; // v203: picked by the owner in Settings > Showmen > What Showmen See
+    if (vw) all = all.filter(function (s) { return !smParts(s, vw, [], null, false).hide; });
     var rows = all.map(function (s) {
       var nm = n.sheepName(s), k = seen[nm] || 0; seen[nm] = k + 1;
       var w = showW ? n.wts(d, s.id) : [], lw = w[w.length - 1], a = showW ? n.adg(w) : null, out = s.inBarn === false || s.inBarn === "false";
+      if (vw) {
+        var P = smParts(s, vw, w, a, showW);
+        return '<button type="button" class="sl-row" data-smlamb="' + esc(nm) + '" data-k="' + k + '"><span class="l"><b>' + esc(nm) + "</b>" + (P.sub ? "<small>" + esc(P.sub) + "</small>" : "") + "</span>" +
+          (P.big || P.small ? '<span class="r"><b>' + esc(P.big) + "</b>" + (P.small ? "<small>" + esc(P.small) + "</small>" : "") + "</span>" : "") + '<i class="sl-ch" aria-hidden="true">›</i></button>';
+      }
       var sub = [showW ? (lw ? "Weighed " + md(lw.date) : "No weights yet") : "", out ? "not active" : ""].filter(Boolean).join(", ");
       return '<button type="button" class="sl-row" data-smlamb="' + esc(nm) + '" data-k="' + k + '"><span class="l"><b>' + esc(nm) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span>" +
         (showW ? '<span class="r"><b>' + (lw ? esc(lw.w + " lb") : "—") + "</b>" + (a != null ? "<small>" + (a >= 0 ? "+" : "") + a.toFixed(2) + " a day</small>" : "") + "</span>" : "") + '<i class="sl-ch" aria-hidden="true">›</i></button>';
@@ -346,6 +353,21 @@
       '<div class="sl-card">' + (rows || '<div class="sl-note">No lambs yet.</div>') + "</div>";
     if (box.__h !== h) { box.innerHTML = h; box.__h = h; }
   }
+  // v203: My Lambs rows on showman phones follow Settings > Showmen > What Showmen See (view = those choices; w = weights, a = ADG)
+  function smParts(s, view, w, a, showW) {
+    var n = N(), d0 = { date: 1, active: 1, breed: 0, tag: 0, breeder: 0, sd: 0, sex: 0, age: 0, weight: 1, adg: 1, hideout: 0 }, o = Object.assign(d0, view || {});
+    var list = function (arr, dflt) { arr = Array.isArray(arr) ? arr.filter(function (k) { return dflt.indexOf(k) >= 0; }) : []; dflt.forEach(function (k) { if (arr.indexOf(k) < 0) arr.push(k); }); return arr; };
+    var md = function (v) { var t = n.dnum(v); if (t == null) return v || ""; var dt = new Date(t); return n.MON[dt.getMonth()] + " " + dt.getDate(); };
+    var many = function (c, word) { return c + " " + word + (c === 1 ? "" : "s"); };
+    var lw = w[w.length - 1], out = s.inBarn === false || s.inBarn === "false";
+    var sire = String(s.sire || "").trim(), dam = String(s.dam || "").trim(), sd = sire && dam ? sire + " x " + dam : sire ? sire + " x ?" : dam ? "? x " + dam : "";
+    var tg = s.tag || s.scrapie || s.rEar || s.lEar || "", bd = n.dnum(s.dob || s.birthdate), mo = bd == null ? null : Math.floor((Date.now() - bd) / 2629800000);
+    var V = { date: showW ? (lw ? "Weighed " + md(lw.date) : "No weights yet") : "", breed: s.breed || "", tag: tg ? "Tag " + tg : "", breeder: s.breeder ? "Bred by " + s.breeder : "", sd: sd, sex: s.sex || "", age: mo != null && mo >= 0 ? (mo < 24 ? many(mo, "month") : many(Math.floor(mo / 12), "year")) : "", active: out ? "not active" : "" };
+    var sub = list(o.order, ["date", "breed", "tag", "breeder", "sd", "sex", "age", "active"]).filter(function (k) { return o[k]; }).map(function (k) { return V[k]; }).filter(Boolean).join(", ");
+    var R = { weight: showW ? (lw ? lw.w + " lb" : "\u2014") : "", adg: showW && a != null ? (a >= 0 ? "+" : "") + a.toFixed(2) + " a day" : "" }, rr = list(o.rorder, ["weight", "adg"]).filter(function (k) { return o[k] && R[k]; });
+    return { sub: sub, big: rr[0] ? R[rr[0]] : "", small: rr[1] ? R[rr[1]] : "", hide: !!(o.hideout && out) };
+  }
+  window.gscSMParts = smParts;
   function smGo(r, te, gid, id) {
     if (gid) lastSet("sm", gid, id);
     if (id === "__today") { virt[r] = "__today"; draw(); try { window.scrollTo(0, 0); } catch (e) {} return; }

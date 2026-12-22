@@ -215,8 +215,18 @@
     var ECOL = { breed: ["Breed", 1.1, "", ""], tag: ["Tag", 1, "", "Tag "], age: ["Age", .8, "", ""], sire: ["Sire", 1.1, "", "Sire "], dam: ["Dam", 1.1, "", "Dam "], pair: ["Sire x Dam", 1.6, "", ""], breeder: ["Bred by", 1.1, "", "Bred by "], active: ["Status", .9, "", ""], yr: [erk.length === 2 ? "This yr" : "Lambs", .75, "num", "This yr "], all: ["All time", .8, "num", "All time "] };
     return { C: ECOL, fit: wfit(ek, erk) };
   }
+  function smRowHTML(name, p) {
+    return '<button type="button" class="sl-row"><span class="l"><b>' + esc(name) + "</b>" + (p.sub ? "<small>" + esc(p.sub) + "</small>" : "") + "</span>" +
+      (p.big || p.small ? '<span class="r"><b>' + esc(p.big) + "</b>" + (p.small ? "<small>" + esc(p.small) + "</small>" : "") + "</span>" : "") + '<i class="sl-ch" aria-hidden="true">\u203a</i></button>';
+  }
   // v200: the Example in Settings > Lambs List / Ewes List is drawn by the same code as the real list, so it always looks the same
   window.gscListPreview = function (kind) {
+    if (kind === "smlamb") {
+      var vw = null; try { vw = JSON.parse(localStorage.getItem("gsc:sheepwrld:smview") || "null"); } catch (e) {}
+      var t9 = new Date(Date.now() - 9 * 2629800000), dob = t9.getFullYear() + "-" + String(t9.getMonth() + 1).padStart(2, "0") + "-15";
+      var ex = { name: "Biscuit", breed: "Hampshire", tag: "104", breeder: "Made-up Farm", sire: "How High", dam: "Mo Betty", sex: "Wether", dob: dob };
+      return '<div class="sl-card gx-smprev">' + smRowHTML("Biscuit", window.gscSMParts(ex, vw, [{ w: 162, date: "2026-11-14" }], 0.38, true)) + "</div>";
+    }
     var h = kind === "ewe"
       ? wsheet(eweCols(elOpts()).C, eweCols(elOpts()).fit, [{ rows: [["", "Daisy", { breed: "Blackface", tag: "2210", age: "4 yr", sire: "Big Red", dam: "Mo Betty", pair: "Big Red x Mo Betty", breeder: "Made-up Farm", active: "Active", yr: "4", all: "12" }]] }])
       : wsheet(LCOL, lambFit(), [{ rows: [["", "Biscuit", { date: "Nov 14", breed: "Hampshire", tag: "104", breeder: "Made-up Farm", sd: "How High x Mo Betty", sex: "Wether", age: "9 mo", active: "", shownby: "", weight: "162 lb", adg: "+0.38" }]] }]);
@@ -225,7 +235,7 @@
   function llList(a, d) { a = Array.isArray(a) ? a.filter(function (k) { return d.indexOf(k) >= 0; }) : []; d.forEach(function (k) { if (a.indexOf(k) < 0) a.push(k); }); return a; }
   function elOpts() { var d = { breed: 1, active: 1, tag: 0, age: 0, sire: 0, dam: 0, breeder: 0, yr: 1, all: 0, hideout: 0 }, o = {}; try { o = JSON.parse(localStorage.getItem("gsc:gx:ewelist") || "{}") || {}; } catch (e) {} for (var k in o) d[k] = o[k]; return d; }
   try { window.addEventListener("gsc-ewelist", function () { try { G.draw(); } catch (e) {} }); } catch (e) {}
-  function llOpts() { var d = { date: 1, active: 1, shownby: 1, breed: 0, tag: 0, breeder: 0, sd: 0, sex: 0, age: 0, weight: 1, adg: 1, hideout: 0 }, o = {}; try { o = JSON.parse(localStorage.getItem("gsc:gx:lamblist") || "{}") || {}; } catch (e) {} for (var k in o) d[k] = o[k]; return d; }
+  function llOpts(src) { var d = { date: 1, active: 1, shownby: 1, breed: 0, tag: 0, breeder: 0, sd: 0, sex: 0, age: 0, weight: 1, adg: 1, hideout: 0 }, o = {}; if (src && typeof src === "object") o = src; else try { o = JSON.parse(localStorage.getItem("gsc:gx:lamblist") || "{}") || {}; } catch (e) {} for (var k in o) d[k] = o[k]; return d; }
   try { window.addEventListener("gsc-lamblist", function () { try { G.draw(); } catch (e) {} }); } catch (e) {}
   function slambs() {
     var all = (SB().a || []).filter(function (s) { return s && !(llOpts().hideout && (s.inBarn === false || s.inBarn === "false")); }), exs = (SB().t || []).filter(Boolean), f = norm(q.showbarn), h = "", used = {}, names = {};
