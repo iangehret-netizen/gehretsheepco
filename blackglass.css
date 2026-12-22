@@ -739,3 +739,8 @@ html.gx-fit .gx-body table.gx-fit-lock td button:not(.gx-act *){padding-left:10p
 .gx-body [data-gk=sheet]:not(#_a):not(#_b) button[data-gk=chip]{background:#303034!important;color:#E9E0CB!important;border:1px solid rgba(255,255,255,.26)!important;font-weight:500!important}
 .gx-body [data-gk=sheet]:not(#_a):not(#_b) button[data-gk=ink]{background:linear-gradient(180deg,#F0DDAE,#C6A34C)!important;color:#15120B!important;border:1px solid transparent!important;font-weight:700!important}
 }
+
+/* v202: the green Approve buttons for showman entries keep a white check mark */
+@layer gsc-ink{
+.gx-body:not(#_a):not(#_b) button[aria-label="Approve"]{color:#FFFFFF!important}
+}

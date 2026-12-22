@@ -143,7 +143,8 @@
       records: hid("health") ? {} : pick(d.records),
       feedLog: hid("feeds") ? {} : pick(d.feedLog),
       customFeeds: hid("feeds") ? [] : (d.customFeeds || []),
-      shows: hid("calendar") ? [] : (d.shows || []).map(function (sh) {
+      // v202: only the shows one of their sheep is entered in
+      shows: hid("calendar") ? [] : (d.shows || []).filter(function (sh) { return (sh.attendees || []).some(function (i) { return ids[i]; }); }).map(function (sh) {
         var c = Object.assign({}, sh);
         c.attendees = (sh.attendees || []).filter(function (i) { return ids[i]; });
         Object.keys(c).forEach(function (k) {
@@ -158,7 +159,10 @@
       // v85: exercise programs for their lambs (view only), follows the Feeds permission
       exercise: hid("feeds") ? {} : pick((lsGet("sheepwrld:exercise") || {})[y] || {}),
       // v88: events that hold shows
-      events: hid("calendar") ? [] : ((lsGet("sheepwrld:events") || {})[y] || []).map(function (ev) {
+      // v202: only events they have a sheep going to (or that hold a show they're entered in)
+      events: hid("calendar") ? [] : ((lsGet("sheepwrld:events") || {})[y] || []).filter(function (ev) {
+        return (ev.going || []).some(function (i) { return ids[i]; }) || (d.shows || []).some(function (sh) { return sh.eventId && sh.eventId === ev.id && (sh.attendees || []).some(function (i) { return ids[i]; }); });
+      }).map(function (ev) {
         var c = Object.assign({}, ev); c.going = (ev.going || []).filter(function (i) { return ids[i]; }); return c;
       })
     };
@@ -282,8 +286,11 @@
     if (SM || owner) return;
     owner = { db: db };
     var FB = window.__fb;
-    // v65: no live listener — showman entries are pulled in only when you open Settings or tap Check now
+    // v65: no live listener. v202: entries are pulled in on their own (see autoCheck), and also when you open Settings or tap Check now
     publishAll();
+    setTimeout(function () { autoCheck(true); }, 3000);
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") autoCheck(false); });
+    setInterval(function () { autoCheck(true); }, 3 * 60 * 1000);
   };
   window.__gscSMOwnerTouch = function (key) {
     if (!owner) return;
@@ -303,7 +310,13 @@
     if (any) { try { window.dispatchEvent(new Event("gsc-reload-season")); } catch (e) {} }
     schedulePublish();
   }
-  var checking = null;
+  var checking = null, autoAt = 0;
+  // v202: owner phones pull showman entries in on their own (on open, when the app comes back, and every 3 minutes while it's open)
+  function autoCheck(force) {
+    if (!owner || document.visibilityState === "hidden") return;
+    if (!force && Date.now() - autoAt < 60 * 1000) return;
+    autoAt = Date.now(); checkInbox();
+  }
   function checkInbox() {
     if (!owner) return Promise.resolve({ ok: false, msg: "Not connected yet" });
     if (checking) return checking;
@@ -314,6 +327,7 @@
       var docs = []; snap.forEach(function (x) { docs.push(x); });
       for (var i = 0; i < docs.length; i++) await handleInbox(docs[i]);
       lsSet("__smchecked", Date.now()); if (window.gxExtSet) window.gxExtSet("gx:smchecked", Date.now());
+      try { window.dispatchEvent(new Event("gsc-smpend")); } catch (e) {}
       return { ok: true, n: docs.length };
     }).catch(function (e) { console.error("[GSC Showman] check failed:", e && e.code, e); return { ok: false, msg: navigator.onLine === false ? "No signal" : "Couldn't check" }; })
       .then(function (r) { checking = null; return r; });
@@ -364,6 +378,8 @@
     lsSet("__smpend", pend); smNextSend = Date.now() + SEND_EVERY; smNotify();
     return n;
   }
+  var sendTimer = null;
+  function sendSoon() { clearTimeout(sendTimer); sendTimer = setTimeout(function () { if (smPaused && smDb) { smPaused = false; window.__fb.enableNetwork(smDb).catch(function () {}); } sendOutbox(); }, 1500); }
   function smStatus() {
     if (!SM) return;
     var p = pending(), un = p.filter(function (o) { return !o.sent; }).length, wait = p.length - un, el = document.getElementById("gsc-sm-status");
@@ -477,6 +493,7 @@
       var pend = pending();
       res.ops.forEach(function (op) { op.id = rid(); op.y = y; op.ts = Date.now(); op.sent = 0; pend.push(op); });
       lsSet("__smpend", pend); smNotify();
+      sendSoon(); // v202: goes to the owner on its own, no need to open Settings
     }
     if (!res.bad.length && res.quiet) setTimeout(function () { rebuild(true); }, 50);
     if (res.bad.length) {
@@ -488,8 +505,10 @@
     if (!SM || smStarted) return;
     smStarted = true; smDb = db;
     var FB = window.__fb;
-    // entries are held on the phone and sent every 15 minutes (or with Send now)
+    // v202: entries are sent a moment after each change; this 15-minute pass only retries anything left over
     smNextSend = Date.now() + SEND_EVERY;
+    if (pending().some(function (o) { return !o.sent; })) sendSoon();
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") sendOutbox(); });
     setInterval(function () { if (!smPaused) sendOutbox(); }, SEND_EVERY);
     // v65: after 30 minutes without a tap, stop syncing until they touch the app again
     var lastTouch = Date.now();

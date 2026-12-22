@@ -385,7 +385,7 @@
   // ---------- Today snapshot switches ----------
   var TC_K = "sheepwrld:todaycards";
   var TC = {
-    sl: [["next", "Next show"], ["due", "Weigh-ins due"], ["adg", "Group ADG"], ["offpace", "Lambs off pace for target weight"], ["shows3", "Upcoming shows (next 3)"], ["gainers", "Top 3 gainers this week"], ["lost", "Lambs that lost weight"], ["recent", "Recent activity (last 30 days)"], ["weekly", "Weekly Report"]],
+    sl: [["next", "Next show"], ["due", "Weigh-ins due"], ["adg", "Group ADG"], ["offpace", "Lambs off pace for target weight"], ["shows3", "Upcoming shows (next 3)"], ["gainers", "Top 3 gainers this week"], ["lost", "Lambs that lost weight"], ["recent", "Recent activity (last 30 days)"], ["weekly", "Weekly Report"], ["smpend", "Showmen entries waiting for approval"]],
     farms: [["sales", "Upcoming sales (Travels, next 60 days)"]],
     herd: [["due", "Ewes due to lamb"], ["births", "Recent births (last 30 days)"], ["tally", "Lambing tally this year (born, alive, M/F)"], ["sold", "Lambs sold this year + total $"], ["unsold", "Unsold lambs born this year"], ["open", "Ewes open / not bred this season"], ["recentwins", "Recent wins (last 30 days)"], ["bestwins", "Best wins (Grand, Reserve, Top 5 Overall)"]]
   };
@@ -516,6 +516,14 @@
     gains.sort(function (a, b) { return b[1] - a[1]; });
     out.gainers = link("weights", "Top gainers this week", gains.filter(function (g) { return g[1] > 0; }).slice(0, 3).map(function (g) { return [n.sheepName(g[0]), "+" + g[1].toFixed(1) + " lb this week", g[2] + " lb"]; }), "No gains logged this week yet.");
     out.lost = link("weights", "Lost weight", lost, "No lamb lost weight at its last weigh-in (last 14 days).");
+    // v202: showman entries waiting for your approval (owner phones that have showman codes)
+    var smc = (lsGet("sheepwrld:showman") || {}).codes || {};
+    if (!window.__gscShowman && Object.keys(smc).length) {
+      var sp = lsGet("sheepwrld:showmanpending") || [], who = {};
+      sp.forEach(function (x) { if (x && x.label) who[x.label] = 1; });
+      var wn = Object.keys(who), ws = wn.slice(0, 2).join(", ") + (wn.length > 2 ? " +" + (wn.length - 2) : "");
+      out.smpend = { tile: true, html: '<button type="button" class="gt-tile" data-smpend="1"><div class="k">Showmen waiting for approval</div><div class="v">' + sp.length + '</div><div class="s">' + (sp.length ? "From " + esc(ws) + " · tap to review" : "All caught up") + "</div></button>" };
+    }
     return out;
   }
   // body of the bottom-bar Today (and Show Lambs Today): every part, in the order picked
@@ -785,6 +793,23 @@
     }
     setTimeout(function () { var te = tabsEl(), last = lastGet("otherfarms", "lambs") || "roster"; var b = te && te.querySelector(':scope > button[data-tab="' + last + '"]'); if (b) b.click(); draw(); }, 80);
   }
+  // v202: the showmen tile opens Settings > Showmen > Waiting for Your Approval
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest && e.target.closest("[data-smpend]"); if (!t) return;
+    e.preventDefault(); e.stopPropagation();
+    window.gscShowToday && window.gscShowToday(false);
+    var nb = [].filter.call(document.querySelectorAll("#gsc-nav button"), function (b) { return /settings/i.test(b.textContent || ""); })[0]; if (nb) nb.click();
+    var n = 0, step = 0, iv = setInterval(function () {
+      if (++n > 40) { clearInterval(iv); return; }
+      if (step === 0) { var g = document.querySelector('button[aria-label="Showmen"]'); if (g && g.offsetParent) { var grp = g.closest(".gx-setgrp"), bd = grp && grp.querySelector(".gx-setbody"); if (!bd || getComputedStyle(bd).display === "none") g.click(); step = 1; } return; }
+      var h = [].filter.call(document.querySelectorAll(".gx-setslot > .gx-card > .gx-h"), function (x) { return /^waiting for your approval/i.test(String(x.textContent || "").trim()) && x.offsetParent; })[0];
+      if (!h) return;
+      clearInterval(iv);
+      if (h.parentNode.getAttribute("data-gscfold") === "1") h.click();
+      setTimeout(function () { h.scrollIntoView({ block: "start" }); }, 120);
+    }, 150);
+  }, true);
+  window.addEventListener("gsc-smpend", function () { schedule(); if (window.gscRenderToday && document.getElementById("gsc-today") && document.getElementById("gsc-today").offsetParent) window.gscRenderToday(); });
   // bottom-bar Today: Herd / Farms parts are tappable too
   document.addEventListener("click", function (e) {
     var t = e.target.closest && e.target.closest("#gsc-today [data-hgo],#gsc-today [data-sgo],#gsc-today [data-farm]"); if (!t) return;
