@@ -766,3 +766,6 @@ html.gx-fit .gx-body table.gx-fit-lock td button:not(.gx-act *){padding-left:10p
 .gx-body:not(#_a):not(#_b) .gx-see-div b{color:#15120B!important;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:800}
 .gx-body:not(#_a):not(#_b) .gx-see-div small{color:#6B6457!important;font-size:12px}
 .gx-body:not(#_a):not(#_b) .gx-bk-sub{color:#6B6457!important;font-weight:400!important}}
+/* v207: Settings > Your Showman View text readable on the dark card */
+@layer gsc-ink{.gx-body:not(#_a):not(#_b) .gx-smv > div:not([style*="background"]),.gx-body:not(#_a):not(#_b) .gx-smv > div:not([style*="background"]) b{color:#FBF5E6!important}}
+@layer gsc-ink{.gx-body:not(#_a):not(#_b) .gx-smv button:not([data-gk=gold]){color:#E9E0CB!important}}

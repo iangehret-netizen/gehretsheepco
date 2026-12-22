@@ -1940,7 +1940,7 @@ function gxSMBody(tab){if(!gxSM)return null;var r=gxSMR(),p=r.perms||{},k=GX_SM_
 function GxSMNameLine(){var r=useGx("gx:smroot",null)||gxSMR();return gxE("div",{className:"text-lg md:text-2xl",style:{color:He,fontFamily:"'Cormorant Garamond', serif",fontStyle:"italic",marginTop:2}},r.label||"Showman")}
 function GxSMSettings(){useGx("gx:smtick",0);var r=useGx("gx:smroot",null)||gxSMR(),info=window.gscSMInfo?window.gscSMInfo():{pending:0};
   return gxE("div",{className:"pb-16"},gxE(GxExportSection,{top:!0}),
-    gxSection("Your Showman View",gxE("div",{className:"space-y-2 text-sm",style:{color:Ge}},
+    gxSection("Your Showman View",gxE("div",{className:"space-y-2 text-sm gx-smv",style:{color:Ge}},
       gxE("div",null,"Showing records for ",gxE("b",null,r.label||"—"),"."),
       gxE("div",null,r.active?"Anything you add is sent to Gehret Sheep Co for approval. You can fix or delete only entries you made.":"This code has been turned off — your records are view only."),
       info&&info.unsent?gxE("div",{className:"p-2",style:{background:"#FFF4E0",borderRadius:"10px"}},gxE("div",{className:"text-sm",style:{color:"#7A5200",fontWeight:600}},info.unsent+" entr"+(info.unsent===1?"y":"ies")+" waiting to send"),
@@ -1949,7 +1949,7 @@ function GxSMSettings(){useGx("gx:smtick",0);var r=useGx("gx:smroot",null)||gxSM
         gxE("div",{className:"pt-2"},gxE(tt,{onClick:function(){window.gscSMSendNow&&window.gscSMSendNow()}},"Send now"))):null,
       info&&info.waiting&&info.waiting.length?gxE("div",{className:"p-2",style:{background:"#F1EFEA",borderRadius:"10px"}},gxE("div",{className:"text-sm",style:{color:Ge,fontWeight:600}},info.waiting.length+" waiting for approval"),
         info.waiting.slice(0,30).map(function(q){return gxE("div",{key:q.id,className:"text-xs",style:{color:"#444"}},"\u2022 "+q.text+(q.y?" ("+q.y+")":""))})):null,
-      gxE("div",{className:"pt-2"},gxBtn("Leave showman view",function(){window.gscSMLeave&&window.gscSMLeave()},{danger:!0})))))}
+      gxE("div",{className:"pt-2"},gxBtn("Take the tour again",function(){window.gscSMTour&&window.gscSMTour()})),gxE("div",{className:"pt-2"},gxBtn("Leave showman view",function(){window.gscSMLeave&&window.gscSMLeave()},{danger:!0})))))}
 
 /* ---------- owner: Settings > Showman Codes ---------- */
 function gxSMCfg(){var c=gxGet(GXK.sm,{})||{};return{codes:c.codes||{},attnDays:c.attnDays||10}}

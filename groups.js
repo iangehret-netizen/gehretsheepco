@@ -1024,3 +1024,81 @@
   new MutationObserver(function () { if (q) return; q = 1; requestAnimationFrame(function () { q = 0; paint(); }); })
     .observe(document.documentElement, { childList: true, subtree: true });
 })();
+
+// v207: showman tour. Same look as the owner's App Tour (dimmed screen, gold spotlight, white card with Next / Back / Skip).
+// Shows on its own the first time a showman opens the app with their code on a phone; replay from More > Take the tour again.
+(function () {
+  var SM = window.__gscShowman;
+  if (!SM || !SM.h) return;
+  var KEY = "gsc-smtour-done:" + String(SM.h).slice(0, 12); // not under "gsc:", so it isn't wiped and is per code
+  function nav(g) { return document.querySelector('#gsc-smbar button[data-g="' + g + '"]'); }
+  function go(g) { var b = nav(g); if (b && !b.classList.contains("on")) b.click(); }
+  function name() { try { var r = JSON.parse(localStorage.getItem("gsc:__smroot") || "{}"); return r.label || ""; } catch (e) { return ""; } }
+  var STEPS = [
+    { t: "Welcome!", x: function () { return "This is your showman view of Gehret Sheep Co" + (name() ? " for " + name() : "") + ". Want a quick tour? It shows where everything is, one step at a time. Tap Next to go on or Skip any time."; }, intro: 1 },
+    { t: "My Lambs", x: "Your lambs for the year. Tap a lamb to see its details, add a weight, feed, exercise or health record.", g: "lambs", el: function () { return document.getElementById("gsc-smlf") || nav("lambs"); } },
+    { t: "Pick the year", x: "Switch show years here.", g: "lambs", el: function () { var s = document.querySelector("#root select"); return s && s.offsetParent ? s : null; } },
+    { t: "Summary", x: "Your next show, which lambs are due to be weighed, and a quick look at each lamb. The Weekly Report is here too.", g: "today", el: function () { return nav("today"); } },
+    { t: "Data", x: "Weights, Feeds, Exercise and Health. Add a weigh-in here and watch each lamb\u2019s gain on the graph.", g: "data", el: function () { return nav("data"); } },
+    { t: "Shows", x: "The show calendar (only shows your lambs are entered in) and your show results.", g: "shows", el: function () { return nav("shows"); } },
+    { t: "More", x: "Make a PDF or Excel file of your records, see what\u2019s waiting for approval, or replay this tour.", g: "more", el: function () { return nav("more"); } },
+    { t: "How your entries work", x: "Anything you add or change is sent to Gehret Sheep Co on its own, a moment after you save. If there\u2019s no signal, it sends as soon as there is. It becomes part of the records once it\u2019s approved. You can fix or delete only entries you made." },
+    { t: "That\u2019s the tour", x: "Replay it any time from More \u2192 Take the tour again.", end: 1 }
+  ];
+  var ix = 0, box = null, iv = null;
+  function el(s) { try { return s.el ? s.el() : null; } catch (e) { return null; } }
+  function close() { try { localStorage.setItem(KEY, "1"); } catch (e) {} if (box) box.remove(); box = null; clearInterval(iv); go("lambs"); try { window.scrollTo(0, 0); } catch (e) {} }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function draw() {
+    var s = STEPS[ix], e = el(s), r = e ? e.getBoundingClientRect() : null, vw = window.innerWidth, vh = window.innerHeight, pad = 6;
+    if (r && !r.width) r = null;
+    var below = !r || r.bottom + 230 < vh, top = !r ? Math.max(80, vh / 2 - 120) : below ? r.bottom + pad + 12 : Math.max(12, r.top - pad - 12 - 220);
+    var total = STEPS.filter(function (x) { return !x.intro && !x.end; }).length, num = STEPS.slice(0, ix + 1).filter(function (x) { return !x.intro && !x.end; }).length;
+    var txt = typeof s.x === "function" ? s.x() : s.x;
+    box.innerHTML = '<div class="smt-block"></div>' +
+      (r ? '<div class="smt-spot" style="left:' + (r.left - pad) + "px;top:" + (r.top - pad) + "px;width:" + (r.width + pad * 2) + "px;height:" + (r.height + pad * 2) + 'px"></div>' : '<div class="smt-dim"></div>') +
+      '<div class="smt-card" style="top:' + top + 'px"><div class="smt-hd"><b>' + esc(s.t) + "</b>" + (s.intro || s.end ? "" : "<span>Step " + num + " of " + total + "</span>") + "</div><p>" + esc(txt) + '</p><div class="smt-ft">' +
+      (s.end ? "<span></span>" : '<button type="button" class="smt-skip">' + (s.intro ? "No thanks" : "Skip tour") + "</button>") +
+      "<div>" + (ix > 0 && !s.intro ? '<button type="button" class="smt-back">Back</button>' : "") + '<button type="button" class="smt-next">' + (s.intro ? "Start tour" : s.end ? "Done" : "Next") + "</button></div></div></div>";
+  }
+  function show(i) {
+    ix = i; var s = STEPS[ix]; if (s.g) go(s.g);
+    setTimeout(function () { var e = el(s); if (e) try { e.scrollIntoView({ block: "center", behavior: "instant" }); } catch (x) {} if (box) draw(); }, s.g ? 400 : 0);
+    if (box) draw();
+  }
+  function start() {
+    if (box) return;
+    box = document.createElement("div"); box.id = "gsc-smtour"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Showman tour");
+    box.addEventListener("click", function (e) {
+      var t = e.target.closest("button"); e.stopPropagation(); if (!t) return;
+      if (t.classList.contains("smt-skip")) close();
+      else if (t.classList.contains("smt-back")) { if (ix > 0) show(ix - 1); }
+      else if (t.classList.contains("smt-next")) { if (ix + 1 >= STEPS.length) close(); else show(ix + 1); }
+    });
+    document.body.appendChild(box); show(0);
+    iv = setInterval(function () { if (box) draw(); }, 500);
+  }
+  window.gscSMTour = function () { try { localStorage.removeItem(KEY); } catch (e) {} start(); };
+  var css = document.createElement("style");
+  css.textContent = "#gsc-smtour{position:fixed;inset:0;z-index:10040}" +
+    "#gsc-smtour .smt-block{position:fixed;inset:0}" +
+    "#gsc-smtour .smt-dim{position:fixed;inset:0;background:rgba(0,0,0,.55);pointer-events:none}" +
+    "#gsc-smtour .smt-spot{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.55);border:2px solid #C9A961;pointer-events:none;transition:all .2s}" +
+    "#gsc-smtour .smt-card{position:fixed;left:12px;right:12px;max-width:460px;margin:0 auto;background:#FFFFFF;border:1px solid #E6DFCF;border-radius:14px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.35)}" +
+    "#gsc-smtour .smt-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}" +
+    "#gsc-smtour .smt-hd b{font-family:'Playfair Display',serif;font-size:18px;font-weight:600;color:#15120B}" +
+    "#gsc-smtour .smt-hd span{font-size:11px;color:#8a857a}" +
+    "#gsc-smtour p{font-size:14px;line-height:1.45;color:#333;margin:0 0 12px}" +
+    "#gsc-smtour .smt-ft{display:flex;align-items:center;justify-content:space-between;gap:8px}#gsc-smtour .smt-ft>div{display:flex;gap:8px}" +
+    "#gsc-smtour .smt-skip{background:none;border:0;color:#6B6457;font-size:14px;padding:8px 4px}" +
+    "#gsc-smtour .smt-back{background:#fff;border:1px solid #D9D2C2;color:#15120B;border-radius:999px;padding:8px 16px;font-size:14px;font-weight:600}" +
+    "#gsc-smtour .smt-next{background:linear-gradient(180deg,#F0DDAE,#C6A34C);border:0;color:#15120B;border-radius:999px;padding:8px 18px;font-size:14px;font-weight:700}";
+  (document.head || document.documentElement).appendChild(css);
+  var tries = 0;
+  (function wait() {
+    var done = null; try { done = localStorage.getItem(KEY); } catch (e) {}
+    if (done) return;
+    var cov = document.getElementById("gsc-cover-open"); if (nav("lambs") && !(cov && cov.offsetParent) && document.getElementById("gsc-smlf")) { setTimeout(start, 600); return; }
+    if (++tries < 60) setTimeout(wait, 700);
+  })();
+})();
