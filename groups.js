@@ -365,6 +365,11 @@
     var V = { date: showW ? (lw ? "Weighed " + md(lw.date) : "No weights yet") : "", breed: s.breed || "", tag: tg ? "Tag " + tg : "", breeder: s.breeder ? "Bred by " + s.breeder : "", sd: sd, sex: s.sex || "", age: mo != null && mo >= 0 ? (mo < 24 ? many(mo, "month") : many(Math.floor(mo / 12), "year")) : "", active: out ? "not active" : "" };
     var sub = list(o.order, ["date", "breed", "tag", "breeder", "sd", "sex", "age", "active"]).filter(function (k) { return o[k]; }).map(function (k) { return V[k]; }).filter(Boolean).join(", ");
     var R = { weight: showW ? (lw ? lw.w + " lb" : "\u2014") : "", adg: showW && a != null ? (a >= 0 ? "+" : "") + a.toFixed(2) + " a day" : "" }, rr = list(o.rorder, ["weight", "adg"]).filter(function (k) { return o[k] && R[k]; });
+    if (Array.isArray(o.seq) && o.seq.indexOf("__u") >= 0 && window.gxDivSplit) { // v206: one order; fields above the "Under the name" line go on the right (2 fit), the rest under the name
+      var A = Object.assign({}, V, R);
+      var sp = window.gxDivSplit(window.gxDivAll(o.seq, ["date", "breed", "tag", "breeder", "sd", "sex", "age", "active", "weight", "adg"], []), o, A, 2);
+      return { sub: sp.sub.filter(function (k) { return !(k === "weight" && !lw); }).map(function (k) { return k === "adg" ? "ADG " + A[k].replace(" a day", "") : A[k]; }).join(", "), big: sp.top[0] ? A[sp.top[0]] : "", small: sp.top[1] ? A[sp.top[1]] : "", hide: !!(o.hideout && out) };
+    }
     return { sub: sub, big: rr[0] ? R[rr[0]] : "", small: rr[1] ? R[rr[1]] : "", hide: !!(o.hideout && out) };
   }
   window.gscSMParts = smParts;

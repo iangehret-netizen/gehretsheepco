@@ -761,3 +761,8 @@ html.gx-fit .gx-body table.gx-fit-lock td button:not(.gx-act *){padding-left:10p
 .gx-body:not(#_a):not(#_b) .gx-plc span{padding:3px 10px;border-radius:999px;font-size:12px;line-height:16px;font-weight:600;color:#6B6457!important;white-space:nowrap}
 .gx-body:not(#_a):not(#_b) .gx-plc span.on{background:linear-gradient(180deg,#F0DDAE,#C6A34C)!important;color:#15120B!important;font-weight:700}
 }
+/* v206: the "Under the name" line in Settings > Lambs / Ewes / Bucks List and What Showmen See */
+@layer gsc-ink{.gx-body:not(#_a):not(#_b) .gx-see-div{display:flex;flex-direction:column;gap:1px;padding:10px 12px 8px;margin:4px 0;background:#F3EAD3!important;border-top:2px solid #C6A34C;border-bottom:1px solid #E6DFCF}
+.gx-body:not(#_a):not(#_b) .gx-see-div b{color:#15120B!important;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:800}
+.gx-body:not(#_a):not(#_b) .gx-see-div small{color:#6B6457!important;font-size:12px}
+.gx-body:not(#_a):not(#_b) .gx-bk-sub{color:#6B6457!important;font-weight:400!important}}

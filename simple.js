@@ -201,7 +201,16 @@
   var LCOL = { date: ["Weighed", 1, "", "Weighed "], breed: ["Breed", 1.1, "", ""], tag: ["Tag", 1, "", "Tag "], breeder: ["Bred by", 1.1, "", "Bred by "], sd: ["Sire x Dam", 1.4, "", ""], sex: ["Sex", .9, "", ""], age: ["Age", .8, "", ""], active: ["Status", .9, "", ""], shownby: ["Shown by", 1, "", "Shown by "], weight: ["Weight", .9, "num", ""], adg: ["ADG", .8, "num", "ADG "] };
   // v205: every field (except the name) has one order, and each is a column or goes under the name (o.under);
   // columns are taken in that order until the phone is full (about 3 on an iPhone); the rest go under the name, in order
+  // v206: one ordered list with an "Under the name" line (__u): fields above it are columns (as many as fit), the rest go under the name
+  function phoneCols() { var w = Math.min(window.innerWidth || 390, 700); return Math.max(2, Math.min(6, Math.floor((w - 40 - 112) / 66))); }
+  function divOn(o) { return Array.isArray(o.seq) && o.seq.indexOf("__u") >= 0 && window.gxDivAll; }
   function lambFit() {
+    var o = llOpts();
+    if (divOn(o)) { var sp = window.gxDivSplit(window.gxDivAll(o.seq, ["date", "breed", "tag", "breeder", "sd", "sex", "age", "active", "shownby", "weight", "adg"], []), o, null, phoneCols()); return { cols: sp.top, sub: sp.sub }; }
+    return lambFitOld();
+  }
+  window.gscLambTop = function () { return lambFitOld().cols; };
+  function lambFitOld() {
     var o = llOpts(), u = o.under || {}, MID = ["date", "breed", "tag", "breeder", "sd", "sex", "age", "active", "shownby"], RT = ["weight", "adg"];
     if (!Array.isArray(o.all)) { // not set up yet: same look as before (Weight and ADG stay columns on the right)
       var mid = llList(o.order, MID).filter(function (k) { return o[k]; }), f = wfit(mid.filter(function (k) { return !u[k]; }), llList(o.rorder, RT).filter(function (k) { return o[k]; }));
@@ -221,6 +230,17 @@
   function sxd(s) { var a = String(s.sire || "").trim(), b = String(s.dam || "").trim(); return a && b ? a + " x " + b : a ? a + " x ?" : b ? "? x " + b : ""; }
   // v200: Herd > Ewes columns, shared by the real list and the Settings example
   function eweCols(eo) {
+    if (divOn(eo)) {
+      var ka = window.gxDivAll(eo.seq, ["breed", "tag", "age", "sire", "dam", "breeder", "active", "yr", "all"], []);
+      if (eo.sire && eo.dam) { var first = ka.indexOf("sire") < ka.indexOf("dam") ? "sire" : "dam"; ka = ka.map(function (k) { return k === first ? "pair" : k; }).filter(function (k) { return k !== "sire" && k !== "dam"; }); eo = Object.assign({}, eo, { pair: 1 }); }
+      var sp = window.gxDivSplit(ka, eo, null, phoneCols());
+      var C2 = eweColsOld(eo).C; C2.yr = [sp.top.indexOf("all") >= 0 ? "This yr" : "Lambs", .75, "num", "This yr "];
+      return { C: C2, fit: { cols: sp.top, sub: sp.sub } };
+    }
+    return eweColsOld(eo);
+  }
+  window.gscEweTop = function () { var eo = elOpts(), out = []; eweColsOld(eo).fit.cols.forEach(function (k) { (k === "pair" ? llList(eo.order, ["sire", "dam"]).filter(function (x) { return x === "sire" || x === "dam"; }) : [k]).forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); }); }); return out; };
+  function eweColsOld(eo) {
     var ek = llList(eo.order, ["breed", "tag", "age", "sire", "dam", "breeder", "active"]).filter(function (k) { return eo[k]; });
     if (eo.sire && eo.dam) { var i1 = Math.min(ek.indexOf("sire"), ek.indexOf("dam")); ek[i1] = "pair"; ek = ek.filter(function (k) { return k !== "sire" && k !== "dam"; }); }
     var erk = llList(eo.rorder, ["yr", "all"]).filter(function (k) { return eo[k]; });
