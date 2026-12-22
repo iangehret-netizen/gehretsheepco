@@ -815,3 +815,11 @@ body:not(#_a) #gsc-xp .xp-yr::after{background:#C9BFA8!important}
 @layer gsc-ink{body:not(#_a) :is(.sl-card,.gt-card,.qe-card) :is(.sl-row,.sl-row *:not(.sl-ch)){color:var(--w-tx)!important}body:not(#_a) :is(.sl-card,.gt-card,.qe-card) .sl-ch{color:var(--w-mu)!important}}
 @layer gsc-ink{body:not(#_a) :is(.gt-show,.gt-tile) :is(*:not(svg *)){color:var(--w-tx)!important}body:not(#_a) :is(.gt-show,.gt-tile) :is(small,.s,.k,.sub){color:var(--w-mu)!important}
 body:not(#_a) [data-gk=card].p-3:not(:has(table)) button:not([data-gk=tint]):not([data-gk=gold]):not([style*="gradient"]):not([style*="201, 162"]){background:#fff!important;color:var(--w-tx)!important;border:1px solid #D9D2C2!important}}
+/* v213: lines back inside white lists. Boxes that sit inside a white panel (2027 Roster lambs and number tiles) get a
+   thin edge, and list rows (ewe list, lamb lists) get a thin line between them, like the Details box on a ewe's page. */
+@layer gsc-ink{
+body:not(#_a) :is(.gx-body .gx-card.p-5:not(:has(table)):not(:has(.gx-set)):not(.gx-smv),[data-gk=card].p-3:not(:has(table))) :is([data-gk=card],[data-gk=well],button[data-gk=chip].p-3.text-left,.space-y-2:not(:empty)){border:1px solid #E6DFCF!important;box-shadow:none!important}
+body:not(#_a) :is(.gx-body .gx-card.p-5:not(:has(table)):not(:has(.gx-set)):not(.gx-smv),[data-gk=card].p-3:not(:has(table))) .space-y-2:not(:empty){border-radius:14px!important}
+body:not(#_a) .sl-ws .sl-tr:not(:last-child){border-bottom:1px solid #EEE9DC!important}
+}
+@layer gsc-ink{body:not(#_a) :is(.gx-body .gx-card.p-5:not(:has(table)):not(:has(.gx-set)):not(.gx-smv),[data-gk=card].p-3,.sl-card) input[type=checkbox]:not(:checked){background:#fff!important;border:1.5px solid #C9BFA8!important;appearance:none;-webkit-appearance:none;width:22px;height:22px;border-radius:5px}}
