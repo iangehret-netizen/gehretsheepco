@@ -57,12 +57,12 @@
     var cols = fit.cols.slice(), sub = fit.sub.slice(), W = {}; cols.forEach(function (k) { W[k] = cw(k); });
     var need = function () { return nameW + cols.reduce(function (t, k) { return t + 8 + W[k]; }, 0); };
     while (cols.length && need() > avail) sub.unshift(cols.pop());
-    return { cols: cols, sub: sub, W: W };
+    return { cols: cols, sub: sub, W: W, nameW: nameW };
   }
   function wsheet(C, fit, groups, avail) {
     if (!fit.W) { var ra = []; groups.forEach(function (g) { ra = ra.concat(g.rows); }); fit = sheetFit(C, fit, ra, avail); }
     var cols = [["Name", 1.5, "n"]].concat(fit.cols.map(function (k) { return C[k]; }));
-    var st = ' style="grid-template-columns:minmax(0,1fr)' + fit.cols.map(function (k) { return " " + fit.W[k] + "px"; }).join("") + '"';
+    var st = ' style="grid-template-columns:' + (fit.cols.length ? fit.nameW + "px" : "minmax(0,1fr)") + fit.cols.map(function (k) { return " minmax(" + fit.W[k] + "px,1fr)"; }).join("") + '"';
     var h = '<div class="sl-ws"><div class="sl-th"' + st + ">" + cols.map(function (c) { return '<span class="' + (c[2] || "") + '">' + esc(c[0]) + "</span>"; }).join("") + "</div>";
     groups.forEach(function (g) {
       if (g.band) h += '<div class="sl-band">' + esc(g.band) + "</div>";
