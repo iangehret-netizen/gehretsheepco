@@ -334,6 +334,7 @@
       if (hs.some(function (h) { return labels.indexOf(h) >= 0; })) return gid;
     }
     if (!sec || !tab || tab === "years" || tab === "settings") return null;
+    if (sec === "sl" && tab === "weekly" && hs.indexOf("CURRENT PROGRAM") >= 0) return "sl.weekly.t.exercise"; // v215: Exercise table has its own column choices (Feed keeps the old ones)
     return sec + "." + tab + ".t." + hs[0].toLowerCase().replace(/[^a-z0-9]+/g, "");
   }
   function heads(t) { return [].map.call(t.querySelectorAll("thead th"), function (h) { return (h.getAttribute("data-h") || h.getAttribute("data-v90h") || (h.innerText || "").trim()).toUpperCase(); }); }
@@ -422,6 +423,7 @@
   document.addEventListener("click", function (e) {
     var th = e.target.closest && e.target.closest(".gx-body table thead th.gx-colbtn");
     if (!th) return;
+    if (th.closest("table[data-v90g^='sl.weekly']")) return; // v215: Weekly Report columns are chosen in Settings
     var t = th.closest("table"), gid = t && t.getAttribute("data-v90g");
     if (!gid) return;
     e.preventDefault(); e.stopImmediatePropagation();
@@ -1251,7 +1253,7 @@
     function groupsFor(sec, tab) {
       var gs = REG.filter(function (g) { return g.sec === sec && g.tab === tab; });
       var seen = flAll().seen || {};
-      Object.keys(seen).forEach(function (gid) { var s = seen[gid]; if (s.sec === sec && s.tab === tab && !regFor(gid) && !gs.some(function (g) { return g.id === gid; })) gs.push({ id: gid, label: titleCase(s.cols[0] || "Table") + " table", kind: "table" }); });
+      Object.keys(seen).forEach(function (gid) { var s = seen[gid]; if (s.sec === sec && s.tab === tab && !regFor(gid) && !gs.some(function (g) { return g.id === gid; })) gs.push({ id: gid, label: ({ "sl.weekly.t.lamb": "Feed table", "sl.weekly.t.exercise": "Exercise table" })[gid] || titleCase(s.cols[0] || "Table") + " table", kind: "table" }); });
       return gs;
     }
     function LambOrderCard() {

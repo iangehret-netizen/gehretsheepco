@@ -825,3 +825,9 @@ body:not(#_a) .sl-ws .sl-tr:not(:last-child){border-bottom:1px solid #EEE9DC!imp
 @layer gsc-ink{body:not(#_a) :is(.gx-body .gx-card.p-5:not(:has(table)):not(:has(.gx-set)):not(.gx-smv),[data-gk=card].p-3,.sl-card) input[type=checkbox]:not(:checked){background:#fff!important;border:1.5px solid #C9BFA8!important;appearance:none;-webkit-appearance:none;width:22px;height:22px;border-radius:5px}}
 /* v214: Other Farms sibling bubble (Twin / + sibs) - same gold pill as the Herd roster's Twin bubble, readable on white */
 @layer gsc-ink{body:not(#_a) .gx-body button.gx-ofsib{background:linear-gradient(180deg,#F1D99A,#D9B862)!important;border:0!important;color:#1B1B1B!important;font-weight:700!important}}
+/* v215: Weekly Report - no ⚙ on its tables (choose its sections and columns in Settings › Tabs, Columns & Layout › Fields on Each Tab) */
+@layer gsc-ink{body:not(#_a) .gx-body table[data-v90g^="sl.weekly"] th.gx-colbtn::after{display:none!important}
+body:not(#_a) .gx-body table[data-v90g^="sl.weekly"] th.gx-colbtn{pointer-events:none}
+body:not(#_a) .gx-body button.gsc-wkfold{color:inherit!important;min-height:36px;box-shadow:none!important}
+body:not(#_a) .gx-body button.gsc-wkfold>span{color:#8E877A!important}}
+@layer gsc-ink{body:not(#_a) .gx-body button.gsc-wkfold :is(h1,h2,h3,h4,div,p):not([aria-hidden]),body:not(#_a) .gx-body button.gsc-wkfold>:first-child{color:#1B1B1B!important}}

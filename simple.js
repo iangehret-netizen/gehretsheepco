@@ -420,7 +420,7 @@
     var nm = X.sheepName(s), ex = exOf(s), who = [[s.breed, String(s.sex || "").toLowerCase()].filter(Boolean).join(" "), s.showman ? "shown by " + s.showman : ""].filter(Boolean).join(", "), h;
     h = '<div class="sl-lhd"><button type="button" class="sl-rnd" data-a="back" aria-label="Back">' + I.back + '</button><div class="t"><div class="sl-h1">' + esc(nm) + "</div><small>" + esc(who) + '</small></div><button type="button" class="sl-rnd" data-z="lambmenu" aria-label="More">' + I.dots + "</button></div>" +
       '<div class="sl-pills five six">' + TABS.map(function (t) { return '<button type="button" class="sl-seg' + (LT === t[0] ? " on" : "") + '" data-z="lt:' + t[0] + '">' + t[1] + "</button>"; }).join("") + "</div>";
-    if (LT === "about") h += aboutTab(s, ex);
+    if (LT === "about") h += (window.gscXpLambEdit && window.gscXpLambEdit(s.id)) || aboutTab(s, ex); // v215: Edit details opens right here
     else if (LT === "weight") h += weightTab(s, ex, msg, nm);
     else if (LT === "feed") h += history(newest((SB().d || {})[s.id]), "feed", "Feed now", "Change feed", "No feed set yet. Tap Change feed to add one.");
     else if (LT === "exercise") h += history(newest(((N.lsGet("sheepwrld:exercise") || {})[N.curYear()] || {})[s.id]), "exercise", "Program now", "Set exercise", "No program yet. Tap Set exercise to add one.");
@@ -452,7 +452,7 @@
     var part = function (t, list) { list = list.filter(function (x) { return String(x[1] || "").trim(); }); return list.length ? sec(t) + card('<div class="sl-about">' + list.map(function (x) { return kv(x[0], x[1]); }).join("") + "</div>") : ""; };
     var h = part("The lamb", top) + part("Family", fam) + part("Tags", ids) + part("More", more);
     if (!h) h = card(note("Nothing filled in yet. Tap Edit details to add sire, dam, tags and more."));
-    return h + '<button type="button" class="sl-gold" data-z="act:Edit">Edit details</button>';
+    return h + '<button type="button" class="sl-gold" data-a="ledit">Edit details</button>';
   }
   function showsTab(s) {
     var t0 = N.today0(), ev = (N.lsGet("sheepwrld:events") || {})[N.curYear()] || [], rs = X.results(s.id);
@@ -543,11 +543,12 @@
     else if (k === "formfor") { openLamb(rest, { feeds: "feed" }[p[0]] || p[0]); wait(function () { var x = X.cur(); return x && x.id === rest; }).then(function (ok) { if (ok) lambForm(rest, p[0]); }); }
     else if (k === "barback") barBack();
     else if (c && c.kind === "lamb") {
-      if (k === "lt") { LT = a; X.render(); }
+      if (k === "lt") { if (window.gscXpLambCancel) window.gscXpLambCancel(); LT = a; X.render(); }
       else if (k === "about") { about = !about; X.render(); }
       else if (k === "form") lambForm(c.id, FORM[a]);
       else if (k === "past") past(c.id, a);
       else if (k === "lambmenu") sheet(X.sheepName(X.sheep(c.id) || {}), opt("act:Edit", "", "Edit") + opt("act:", "", "Full profile") + opt("act:View", "", "View every field") + opt("act:Copy", "", "Copy to another year") + opt("act:Delete", "", "Delete"));
+      else if (k === "act" && a === "Edit" && window.gscXpLambEdit) { LT = "about"; X.render(); var eb = document.querySelector('#gsc-xp [data-a="ledit"]'); if (eb) eb.click(); }
       else if (k === "act") { lastCur = c; X.sheepAction(c.id, a || null); }
     }
     return true;

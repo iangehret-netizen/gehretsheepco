@@ -110,6 +110,17 @@
     function input(p) { return h(Re, p); }
     function field(label, el, st) { return h("div", { style: Object.assign({ minWidth: 90 }, st || {}) }, h("div", { style: { fontSize: 10, textTransform: "uppercase", letterSpacing: ".05em", color: GOLD, fontWeight: 600, marginBottom: 3 } }, label), el); }
     function card(title, kids) { return h(Gn, null, h(mn, null, title), kids); }
+    // v215: Weekly Report sections fold open / closed (tap the heading); the choice is remembered on this phone
+    function wkFolds() { try { return JSON.parse(localStorage.getItem("gsc-weekly-fold") || "{}") || {}; } catch (e) { return {}; } }
+    var wkBump = function () {};
+    function foldCard(id, title, kids) { var bump = wkBump;
+      var shut = !!wkFolds()[id];
+      var flip = function () { var f = wkFolds(); if (shut) delete f[id]; else f[id] = 1; try { localStorage.setItem("gsc-weekly-fold", JSON.stringify(f)); } catch (e) {} bump(); };
+      return h(Gn, null,
+        h("button", { type: "button", onClick: flip, "aria-expanded": !shut, className: "gsc-wkfold", style: { display: "flex", width: "100%", alignItems: "center", justifyContent: "space-between", background: "none", border: 0, padding: 0, textAlign: "left", cursor: "pointer" } },
+          h(mn, { style: { marginBottom: 0 } }, title), h("span", { "aria-hidden": "true", style: { fontSize: 18, lineHeight: 1, transition: "transform .15s", transform: shut ? "rotate(-90deg)" : "none" } }, "\u25BE")),
+        shut ? null : h("div", { style: { marginTop: 10 } }, kids));
+    }
     function delBtn(label, onClick) { return btn(label || "Delete", onClick, { danger: true }); }
 
     // ------------------------------------------------------------------ Exercise
@@ -327,6 +338,7 @@
       var sheep = p.sheep || [], weights = p.weights || {}, feedLog = p.feedLog || {}, year = p.year;
       K.useGx(K.GXK.exercise, {});
       var os = useState(0), off = os[0], setOff = os[1];
+      var fs = useState(0); wkBump = function () { fs[1](function (x) { return x + 1; }); };
       var ws = weekStart(off), we = addDays(ws, 6), pws = addDays(ws, -7), pwe = addDays(ws, -1);
       var cur = weekStats(sheep, weights, ws, we), prv = weekStats(sheep, weights, pws, pwe);
       var progs = exYearPrograms(year);
@@ -359,17 +371,18 @@
           row([h("span", { key: "a" }, btn("◀ Prior week", function () { setOff(off + 1); })),
             h("div", { key: "t", style: { flex: 1, textAlign: "center", fontWeight: 700, fontSize: 15 } }, "Week of " + fmt(ws) + " – " + fmt(we)),
             h("span", { key: "b" }, btn("Next week ▶", function () { if (off > 0) setOff(off - 1); }, { disabled: off === 0 }))]),
-          off > 0 ? h("div", { style: { textAlign: "center", marginTop: 4 } }, btn("Back to this week", function () { setOff(0); })) : null),
-        !flOn("sl.weekly", "totals") ? null : card("Weights (averages)", h("div", null,
+          off > 0 ? h("div", { style: { textAlign: "center", marginTop: 4 } }, btn("Back to this week", function () { setOff(0); })) : null,
+          h("div", { style: Object.assign({}, SMALL, { textAlign: "center", marginTop: 6 }) }, "Tap a heading to fold it. Choose sections and columns in Settings › Tabs, Columns & Layout › Fields on Each Tab.")),
+        !flOn("sl.weekly", "totals") ? null : foldCard("totals", "Weights (averages)", h("div", null,
           row([stat("Lambs weighed", cur.weighed + " of " + sheep.length, arrow(cur.weighed, prv.weighed, 0)),
             stat("Avg weight", f2(cur.avgWt, 1) + " lbs", arrow(cur.avgWt, prv.avgWt, 1)),
             stat("Avg gain per lamb", f2(cur.avgGain, 1) + " lbs", arrow(cur.avgGain, prv.avgGain, 1)),
             stat("Avg daily gain", f2(cur.avg) + " lb", arrow(cur.avg, prv.avg))]),
           h("div", { style: SMALL }, "Arrows compare with the week before (" + fmtShort(pws) + "–" + fmtShort(pwe) + "): " + prv.weighed + " weighed, avg " + f2(prv.avgWt, 1) + " lbs, avg gain " + f2(prv.avgGain, 1) + " lbs, " + f2(prv.avg) + " lb/day."))),
-        !flOn("sl.weekly", "attention") ? null : card("Needs Attention (" + flags.length + ")", flags.length ? h("div", null, flags.map(function (f) {
+        !flOn("sl.weekly", "attention") ? null : foldCard("attention", "Needs Attention (" + flags.length + ")", flags.length ? h("div", null, flags.map(function (f) {
           return h("div", { key: f.s.id, style: { padding: "5px 0", borderBottom: "1px solid #EFEAE0" } }, h("strong", null, f.s.name || "Unnamed"), h("div", { style: { fontSize: 13, color: "#8C4A4A" } }, f.msgs.join(" · ")));
         })) : note("Nothing flagged this week.")),
-        !flOn("sl.weekly", "feed") ? null : card("Feed (per lamb)", h("table", { style: { width: "100%", borderCollapse: "collapse" } },
+        !flOn("sl.weekly", "feed") ? null : foldCard("feed", "Feed (per lamb)", h("table", { style: { width: "100%", borderCollapse: "collapse" } },
           h("thead", null, h("tr", null, ["Lamb", "Daily feed", "Program", "Changed"].map(function (x) { return h("th", { key: x, style: th }, x); }))),
           h("tbody", null, sheep.map(function (s) {
             var u = exCurrentFeed(feedLog[s.id], we), pu = exCurrentFeed(feedLog[s.id], pwe), d = feedDaily(u), pd = feedDaily(pu);
@@ -377,7 +390,7 @@
             var ch = u && u.date >= ws && u.date <= we;
             return h("tr", { key: s.id, "data-gsc-noview": "1" }, h("td", { style: td_ }, s.name || "Unnamed"), h("td", { style: td_ }, d == null ? "—" : f2(d) + " lbs" + arrow(d, pd)), h("td", { style: Object.assign({}, td_, { fontSize: 12 }) }, prog), h("td", { style: td_ }, ch ? "Yes, " + fmtShort(u.date) : ""));
           })))),
-        !flOn("sl.weekly", "exercise") ? null : card("Exercise", h("table", { style: { width: "100%", borderCollapse: "collapse" } },
+        !flOn("sl.weekly", "exercise") ? null : foldCard("exercise", "Exercise", h("table", { style: { width: "100%", borderCollapse: "collapse" } },
           h("thead", null, h("tr", null, ["Lamb", "Current program", "Changed"].map(function (x) { return h("th", { key: x, style: th }, x); }))),
           h("tbody", null, sheep.map(function (s) {
             var u = exCurrent(progs[s.id], we), ch = u && u.date >= ws && u.date <= we;

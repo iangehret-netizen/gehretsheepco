@@ -256,6 +256,7 @@
   }
   function close() {
     if (cur && cur.kind === "rec" && cur.id && cur.id.edit) editCancel(cur.id);
+    if (lambEd) lambEditCancel();
     if (cur && cur.from) { var f = cur.from; cur = null; open(f.kind, f.id); return; }
     cur = null; document.documentElement.classList.remove("gsc-xp");
     if (window.gscSimple) window.gscSimple.closed();
@@ -397,6 +398,9 @@
     }
     if (k === "more") return runMore(cur.id, a.getAttribute("data-m"));
     if (k === "rfull") return recAction(cur.id, null);
+    if (k === "ledit") return lambEditStart(cur.id);
+    if (k === "lsave") return lambEditSave();
+    if (k === "lcancel") return lambEditCancel();
     if (k === "redit") return editStart(cur.id);
     if (k === "rsave") return editSave(cur.id);
     if (k === "rcancel") return editCancel(cur.id);
@@ -649,6 +653,72 @@
       });
     }, 120);
   }
+  // ===== v215: Show Lambs lamb - Edit on the About tab, using the app's own Sheep Roster form and Save =====
+  var lambEd = null; // { id, edit: { flds, back, root } }
+  function formFields(af) {
+    return [].filter.call(af.root.querySelectorAll("input:not([type=search]):not([type=file]):not([type=hidden]),select,textarea"), function (i) { return !i.disabled; });
+  }
+  function sheepRowFor(id) { return sheepRows().filter(function (r) { return r.id === id; })[0] || null; }
+  function lambEditStart(id) {
+    var G = window.gscGroups, back = G && G.cur ? G.cur() : null, moved = false;
+    var fail = function () { quietNav = false; lambEd = null; sheepAction(id, "Edit"); }; // could not find the app's form: the old way, so Edit always works
+    var press = function () {
+      var row = sheepRowFor(id); if (!row) return false;
+      var bt = [].filter.call(row.el.querySelectorAll("button"), function (x) { return x.textContent.trim() === "Edit"; })[0]; if (!bt) return false;
+      bypass = true; try { bt.click(); } finally { bypass = false; } return true;
+    };
+    var go = function () {
+      waitFor(appForm, 1500, function (af) {
+        if (!af) return fail();
+        var flds = formFields(af).map(function (i, ix) {
+          return { ix: ix, label: labelOf(i) || ("Field " + (ix + 1)), tag: i.tagName, type: i.type, value: i.type === "checkbox" ? (i.checked ? "1" : "") : i.value, opts: i.tagName === "SELECT" ? [].map.call(i.options, function (o) { return [o.value, o.textContent]; }) : null };
+        });
+        lambEd = { id: id, edit: { flds: flds, back: moved ? back : null, root: "showbarn" } }; quietNav = false; lastMsg = ""; render();
+        try { var ed = document.querySelector("#gsc-xp .xp-ed"); if (ed) window.scrollTo(0, ed.getBoundingClientRect().top + window.scrollY - 120); } catch (e) {}
+      });
+    };
+    quietNav = true;
+    if (press()) return go();
+    if (!G) return fail();
+    moved = true; G.go("showbarn", "roster");
+    waitFor(function () { return sheepRowFor(id); }, 2500, function (row) { if (!row || !press()) return fail(); go(); });
+  }
+  // simple.js asks for this on the About tab: the edit box, or "" when not editing this lamb
+  window.gscXpLambEdit = function (id) {
+    if (!lambEd || lambEd.id !== id) return "";
+    return editCard(lambEd).replace('data-a="rcancel"', 'data-a="lcancel"').replace('data-a="rsave"', 'data-a="lsave"').replace('<div class="xp-h">Edit</div>', '<div class="xp-h">Edit details</div>');
+  };
+  window.gscXpLambCancel = function () { if (lambEd) lambEditCancel(); };
+  function lambEditEnd(after) {
+    var e = lambEd && lambEd.edit; lambEd = null; lastMsg = "";
+    if (e && e.back && window.gscGroups) { quietNav = true; try { window.gscGroups.go(e.root, e.back); } catch (x) {} setTimeout(function () { quietNav = false; }, 400); }
+    render(); if (after) msg(after);
+  }
+  function lambEditSave() {
+    if (!lambEd) return; editKeep(lambEd);
+    var af = appForm(); if (!af) { msg("This form closed. Tap Cancel, then Edit again."); return; }
+    var ins = formFields(af);
+    lambEd.edit.flds.forEach(function (f) { var i = ins[f.ix]; if (i) setVal(i, f.value); });
+    setTimeout(function () {
+      var af2 = appForm(); if (!af2) return msg("This form closed. Tap Cancel, then Edit again.");
+      af2.save.click();
+      waitFor(function () { return !appForm(); }, 1500, function (gone) {
+        if (!gone) { msg("Not saved — check the fields (the app may need a name)."); return; }
+        lambEditEnd("Saved");
+      });
+    }, 120);
+  }
+  function lambEditCancel() {
+    if (!lambEd) return;
+    var af = appForm();
+    if (af) {
+      var row = sheepRowFor(lambEd.id), cn = [].filter.call(af.root.querySelectorAll("button"), function (x) { return /^cancel$/i.test(x.textContent.trim()); })[0];
+      if (!cn && row) cn = [].filter.call(row.el.querySelectorAll("button"), function (x) { return /^(done|cancel)$/i.test(x.textContent.trim()); })[0];
+      if (!cn) cn = [].filter.call(document.querySelectorAll(".gx-body button"), function (x) { return /^(done|cancel)$/i.test(x.textContent.trim()); })[0];
+      if (cn) { bypass = true; try { cn.click(); } finally { bypass = false; } }
+    }
+    lambEditEnd();
+  }
   function editCancel(c) {
     var af = appForm();
     // the app's own form has no Cancel: its row's Edit button reads "Done" while open. Nothing was typed into the
@@ -824,11 +894,11 @@
   }
   window.addEventListener("click", onRosterClick, true);
   // any bottom-bar tap, tab change or year change leaves the page
-  document.addEventListener("click", function (e) { if (quietNav) return; if (e.target.closest && (e.target.closest("#gsc-nav") || e.target.closest(".gx-tabs") || e.target.closest(".gx-rootbar"))) { if (cur && cur.kind === "rec" && cur.id && cur.id.edit) editCancel(cur.id); closeAll(); } }, true);
+  document.addEventListener("click", function (e) { if (quietNav) return; if (e.target.closest && (e.target.closest("#gsc-nav") || e.target.closest(".gx-tabs") || e.target.closest(".gx-rootbar"))) { if (cur && cur.kind === "rec" && cur.id && cur.id.edit) editCancel(cur.id); if (lambEd) lambEditCancel(); closeAll(); } }, true);
   document.addEventListener("change", function (e) { if (e.target.closest && e.target.closest(".gx-hdr")) closeAll(); }, true);
   // keep the page fresh when data changes underneath (sync, other device)
   var lastSB = null;
-  setInterval(function () { if (!cur || (cur.kind === "rec" && cur.id && cur.id.edit)) return; var b = SB(); if (b && b !== lastSB) { lastSB = b; var ae = document.activeElement; if (!(ae && ae.closest && ae.closest("#gsc-xp") && ae.tagName === "INPUT")) render(); } if (isSM()) closeAll(); }, 700);
+  setInterval(function () { if (!cur || lambEd || (cur.kind === "rec" && cur.id && cur.id.edit)) return; var b = SB(); if (b && b !== lastSB) { lastSB = b; var ae = document.activeElement; if (!(ae && ae.closest && ae.closest("#gsc-xp") && ae.tagName === "INPUT")) render(); } if (isSM()) closeAll(); }, 700);
 
   window.gscOpenExPage = function (id) { return open("ex", id); };
   window.gscOpenLambPage = function (id) { return open("lamb", id); };
