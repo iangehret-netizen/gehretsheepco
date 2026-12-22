@@ -750,3 +750,14 @@ html.gx-fit .gx-body table.gx-fit-lock td button:not(.gx-act *){padding-left:10p
 .gx-ll-prev .sl-card.gx-smprev{border:1px solid #E6DFCF!important;border-radius:14px!important;overflow:hidden}
 .gx-ll-prev .sl-card.gx-smprev .sl-row{pointer-events:none}
 }
+
+/* v204: the lamb page has six small tabs (About first); a little smaller so all six fit across a phone */
+.sl-pills.six{gap:0!important;padding:3px!important}
+.sl-pills.six .sl-seg{flex:1 1 auto!important;font-size:13.5px!important;padding-left:6px!important;padding-right:6px!important;letter-spacing:-.01em}
+
+/* v204: Settings > Lambs List: each field picks "Column" or "Under name" */
+@layer gsc-ink{
+.gx-body:not(#_a):not(#_b) .gx-plc{display:inline-flex!important;margin-top:6px;padding:2px;border:1px solid #D9D2C2!important;border-radius:999px;background:#F7F3EA!important;width:max-content;max-width:100%}
+.gx-body:not(#_a):not(#_b) .gx-plc span{padding:3px 10px;border-radius:999px;font-size:12px;line-height:16px;font-weight:600;color:#6B6457!important;white-space:nowrap}
+.gx-body:not(#_a):not(#_b) .gx-plc span.on{background:linear-gradient(180deg,#F0DDAE,#C6A34C)!important;color:#15120B!important;font-weight:700}
+}

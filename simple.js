@@ -68,7 +68,7 @@
   function empty(t, btns) { return '<div class="sl-card sl-empty"><p>' + esc(t) + "</p>" + (btns || []).map(function (b, i) { return '<button type="button" class="' + (i ? "sl-line" : "sl-gold") + '" data-z="' + b[0] + '">' + esc(b[1]) + "</button>"; }).join("") + "</div>"; }
 
   // ---------- moving around ----------
-  var origin = null, keep = null, lastCur = null, ret = null, LT = "weight", nextLT = null, about = false, popOK = 0;
+  var origin = null, keep = null, lastCur = null, ret = null, LT = "about", nextLT = null, about = false, popOK = 0;
   var q = { showbarn: "", herd: "" }, qOpen = { showbarn: false, herd: false }, breed = "";
   function here() { return { today: has("gsc-today"), root: N.activeRoot(), item: G.cur(), y: window.scrollY || 0 }; }
   function realTab(id) { var te = G.tabs(); return te && te.querySelector(':scope > button[data-tab="' + id + '"]'); }
@@ -199,7 +199,12 @@
   }
   // v196: Lambs as a white sheet; the columns are the ones picked in Settings > Lambs List, in that order
   var LCOL = { date: ["Weighed", 1, "", "Weighed "], breed: ["Breed", 1.1, "", ""], tag: ["Tag", 1, "", "Tag "], breeder: ["Bred by", 1.1, "", "Bred by "], sd: ["Sire x Dam", 1.4, "", ""], sex: ["Sex", .9, "", ""], age: ["Age", .8, "", ""], active: ["Status", .9, "", ""], shownby: ["Shown by", 1, "", "Shown by "], weight: ["Weight", .9, "num", ""], adg: ["ADG", .8, "num", "ADG "] };
-  function lambFit() { var o = llOpts(); return wfit(llList(o.order, ["date", "breed", "tag", "breeder", "sd", "sex", "age", "active", "shownby"]).filter(function (k) { return o[k]; }), llList(o.rorder, ["weight", "adg"]).filter(function (k) { return o[k]; })); }
+  // v204: each field picked in Settings > Lambs List can be its own column or go under the name (o.under); extra columns that don't fit go under the name too
+  function lambFit() {
+    var o = llOpts(), u = o.under || {}, mid = llList(o.order, ["date", "breed", "tag", "breeder", "sd", "sex", "age", "active", "shownby"]).filter(function (k) { return o[k]; });
+    var f = wfit(mid.filter(function (k) { return !u[k]; }), llList(o.rorder, ["weight", "adg"]).filter(function (k) { return o[k]; }));
+    return { cols: f.cols, sub: mid.filter(function (k) { return u[k] || f.sub.indexOf(k) >= 0; }) };
+  }
   function lambCells(s) {
     var l = X.wts(s.id), lw = l[l.length - 1], a = X.adg(l), out = s.inBarn === false || s.inBarn === "false";
     var tg = s.tag || s.scrapie || s.rEar || s.lEar || "", bd = N.dnum(s.dob || s.birthdate), mo = bd == null ? null : Math.floor((Date.now() - bd) / 2629800000);
@@ -356,7 +361,7 @@
   }
 
   // ---------- one lamb ----------
-  var TABS = [["weight", "Weight"], ["feed", "Feed"], ["exercise", "Exercise"], ["health", "Health"], ["shows", "Shows"]];
+  var TABS = [["about", "About"], ["weight", "Weight"], ["feed", "Feed"], ["exercise", "Exercise"], ["health", "Health"], ["shows", "Shows"]];
   var FORM = { feed: "feeds", exercise: "exercise", health: "health" };
   function newest(l) { return (l || []).filter(Boolean).slice().sort(function (a, b) { return (b.date || "").localeCompare(a.date || "") || (b.ts || 0) - (a.ts || 0); }); }
   function kv(a, b) { return '<div class="sl-kv"><span>' + esc(a) + "</span><b>" + esc(b || "") + "</b></div>"; }
@@ -373,8 +378,9 @@
   function lamb(b, s, cur, msg) {
     var nm = X.sheepName(s), ex = exOf(s), who = [[s.breed, String(s.sex || "").toLowerCase()].filter(Boolean).join(" "), s.showman ? "shown by " + s.showman : ""].filter(Boolean).join(", "), h;
     h = '<div class="sl-lhd"><button type="button" class="sl-rnd" data-a="back" aria-label="Back">' + I.back + '</button><div class="t"><div class="sl-h1">' + esc(nm) + "</div><small>" + esc(who) + '</small></div><button type="button" class="sl-rnd" data-z="lambmenu" aria-label="More">' + I.dots + "</button></div>" +
-      '<div class="sl-pills five">' + TABS.map(function (t) { return '<button type="button" class="sl-seg' + (LT === t[0] ? " on" : "") + '" data-z="lt:' + t[0] + '">' + t[1] + "</button>"; }).join("") + "</div>";
-    if (LT === "weight") h += weightTab(s, ex, msg, nm);
+      '<div class="sl-pills five six">' + TABS.map(function (t) { return '<button type="button" class="sl-seg' + (LT === t[0] ? " on" : "") + '" data-z="lt:' + t[0] + '">' + t[1] + "</button>"; }).join("") + "</div>";
+    if (LT === "about") h += aboutTab(s, ex);
+    else if (LT === "weight") h += weightTab(s, ex, msg, nm);
     else if (LT === "feed") h += history(newest((SB().d || {})[s.id]), "feed", "Feed now", "Change feed", "No feed set yet. Tap Change feed to add one.");
     else if (LT === "exercise") h += history(newest(((N.lsGet("sheepwrld:exercise") || {})[N.curYear()] || {})[s.id]), "exercise", "Program now", "Set exercise", "No program yet. Tap Set exercise to add one.");
     else if (LT === "health") h += history(newest((SB().s || {})[s.id]), "health", "Latest", "Log health", "No health records yet. Tap Log health to add a treatment or vaccine.");
@@ -391,8 +397,21 @@
     if (lw && up && a != null) h += kv("On pace for", Math.round(lw.w + a * (td - lw.t) / DAY) + " lb");
     if (lw && up && tw != null && td > lw.t && tw > lw.w) h += kv("Needs", ((tw - lw.w) / ((td - lw.t) / DAY)).toFixed(2) + " lb a day");
     h += "</div>";
-    var r = [["Sire", s.sire], ["Dam", s.dam], ["Breeder", s.breeder], ["Left ear", s.lEar], ["Right ear", s.rEar], ["Tag", s.tag], ["Scrapie", s.scrapie], ["Birthdate", s.birthdate ? N.fmtD(s.birthdate) : ""], ["County", s.county], ["Price", s.price ? "$" + String(s.price).replace(/^\$/, "") : ""], ["Notes", s.notes]].filter(function (x) { return String(x[1] || "").trim(); });
-    return h + card(row("past:weights", "Past weights", l.length ? many(l.length, "weigh-in") : "None yet") + row("about", "About " + nm, "Sire, dam, breeder, tags, notes", "", "", about ? '<i class="sl-ch dn">›</i>' : CH) + (about ? '<div class="sl-about">' + (r.length ? r.map(function (x) { return kv(x[0], x[1]); }).join("") : note("Nothing filled in yet. Tap ••• then Edit.")) + "</div>" : ""));
+    return h + card(row("past:weights", "Past weights", l.length ? many(l.length, "weigh-in") : "None yet"));
+  }
+  // v204: About is its own tab (the first one), so you see what the lamb is before going anywhere else
+  function aboutTab(s, ex) {
+    var bd = N.dnum(s.dob || s.birthdate), mo = bd == null ? null : Math.floor((Date.now() - bd) / 2629800000);
+    var age = mo != null && mo >= 0 ? (mo < 24 ? many(mo, "month") : many(Math.floor(mo / 12), "year")) + " old" : "";
+    var l = X.wts(s.id), lw = l[l.length - 1], a = X.adg(l), out = s.inBarn === false || s.inBarn === "false";
+    var top = [["Shown by", s.showman], ["Breed", s.breed], ["Sex", s.sex], ["Birthdate", s.birthdate || s.dob ? N.fmtD(s.birthdate || s.dob) + (age ? " (" + age + ")" : "") : ""], ["Status", out ? "Not active" : ""], ["Last weight", lw ? lw.w + " lb on " + md(lw.date) + (a != null ? " \u00b7 " + plus(a) + " a day" : "") : ""]];
+    var fam = [["Sire", s.sire], ["Dam", s.dam], ["Breeder", s.breeder]];
+    var ids = [["Left ear", s.lEar], ["Right ear", s.rEar], ["Tag", s.tag], ["Scrapie", s.scrapie]];
+    var more = [["County", s.county], ["Price", s.price ? "$" + String(s.price).replace(/^\$/, "") : ""], ["Notes", s.notes]];
+    var part = function (t, list) { list = list.filter(function (x) { return String(x[1] || "").trim(); }); return list.length ? sec(t) + card('<div class="sl-about">' + list.map(function (x) { return kv(x[0], x[1]); }).join("") + "</div>") : ""; };
+    var h = part("The lamb", top) + part("Family", fam) + part("Tags", ids) + part("More", more);
+    if (!h) h = card(note("Nothing filled in yet. Tap Edit details to add sire, dam, tags and more."));
+    return h + '<button type="button" class="sl-gold" data-z="act:Edit">Edit details</button>';
   }
   function showsTab(s) {
     var t0 = N.today0(), ev = (N.lsGet("sheepwrld:events") || {})[N.curYear()] || [], rs = X.results(s.id);
@@ -506,7 +525,7 @@
       var was = keep; keep = null; lastCur = { kind: kind, id: id, from: from || null };
       if (was && was.key === key(kind, id)) { lastCur.from = was.from; if (ret && !ret.lf) endRet(); return was.from; }
       if (!cur && !has("gsc-xp")) origin = here();
-      if (kind === "lamb") { LT = nextLT || "weight"; nextLT = null; about = false; }
+      if (kind === "lamb") { LT = nextLT || "about"; nextLT = null; about = false; } // v204: a lamb opens on About
       return from;
     },
     closed: restore,
