@@ -278,9 +278,9 @@ function GxPillCard(p){useGx(GXK.pillorder,{});useGx(GXK.tabnames,{});var G=wind
 var GX_LL_KEY="gsc:gx:lamblist",GX_LL_DEF={date:1,active:1,shownby:1,breed:0,tag:0,breeder:0,sd:0,sex:0,age:0,weight:1,adg:1,hideout:0};
 var GX_LL_ORD=["date","breed","tag","breeder","sd","sex","age","active","shownby"],GX_LL_RORD=["weight","adg"];
 function gxLLFix(a,d){a=Array.isArray(a)?a.filter(function(k){return d.indexOf(k)>=0}):[];d.forEach(function(k){if(a.indexOf(k)<0)a.push(k)});return a}
-function gxLLGet(c){c=c||GX_LLC;var o={};try{o=JSON.parse(localStorage.getItem(c.key)||"{}")||{}}catch(e){}o=Object.assign({},c.def,o);o.order=gxLLFix(o.order,c.ord);o.rorder=gxLLFix(o.rorder,c.rord);return o}
+function gxLLGet(c){c=c||GX_LLC;var o={};try{o=JSON.parse(localStorage.getItem(c.key)||"{}")||{}}catch(e){}o=Object.assign({},c.def,o);o.order=gxLLFix(o.order,c.ord);o.rorder=gxLLFix(o.rorder,c.rord);if(c.place){if(!Array.isArray(o.all)){var u=o.under||{},vis=o.order.filter(function(k){return o[k]&&!u[k]}),sl=Math.max(0,3-o.rorder.filter(function(k){return o[k]}).length),cut=sl===0?0:vis.length>=sl?o.order.indexOf(vis[sl-1])+1:o.order.length;o.all=o.order.slice(0,cut).concat(o.rorder,o.order.slice(cut))}o.all=gxLLFix(o.all,o.order.concat(o.rorder))}return o}
 var GX_LLC={place:1,key:GX_LL_KEY,ev:"gsc-lamblist",title:"Lambs List",name:"Biscuit",def:GX_LL_DEF,ord:GX_LL_ORD,rord:GX_LL_RORD,
-  note:"Pick what shows for each lamb on Show Lambs \u203a Lambs, and whether each one gets its own column or goes under the lamb\u2019s name. Tap Edit to change the order. Only changes the look on this phone. Records are never changed.",
+  note:"Pick what shows for each lamb on Show Lambs \u203a Lambs, whether each one gets its own column or goes under the lamb\u2019s name, and the order. Tap Edit to move any field up or down. About 3 columns fit next to the name on a phone; extra ones go under the name. Only changes the look on this phone. Records are never changed.",
   lbl:{date:["Last weigh date"],breed:["Breed"],tag:["Tag"],breeder:["Breeder","Who bred the lamb"],sd:["Sire x Dam","Like How High x Mo Betty"],sex:["Sex"],age:["Age"],active:["\u201cnot active\u201d note"],shownby:["\u201cshown by\u201d note","Only when the showman isn\u2019t on your list"],weight:["Last weight"],adg:["Daily gain"]},
   ex:{date:"Weighed Nov 14",breed:"Hampshire",tag:"Tag 104",breeder:"Bred by Made-up Farm",sd:"How High x Mo Betty",sex:"Wether",age:"9 months",active:"not active",shownby:"",weight:"162 lb",adg:"+0.38 a day"},
   right:function(o,rr){return [rr[0]?this.ex[rr[0]]:"",rr[1]?this.ex[rr[1]]:""]},
@@ -313,13 +313,14 @@ function GxListCard(p){var c=p.c,st=ge.useState(0),f=st[1],o=gxLLGet(c),LBL=c.lb
   var EXv=Object.assign({},c.ex),od=o.order.filter(function(k){return o[k]});if(c.pair&&o.sire&&o.dam){var fs=od.indexOf("sire")<od.indexOf("dam");EXv[fs?"sire":"dam"]=c.pair;EXv[fs?"dam":"sire"]=""}
   var sub=od.map(function(k){return EXv[k]}).filter(Boolean).join(", ");
   var rr=o.rorder.filter(function(k){return o[k]}),R=c.right(o,rr),big=R[0],small=R[1];
-  var row=function(key){var L=o[key];return L.map(function(k,i){return sw(k,LBL[k][0],LBL[k][1],[ar(key,L,i,-1),ar(key,L,i,1)],c.place&&key==="order")})};
+  var row=function(key){var L=o[key];return L.map(function(k,i){return sw(k,LBL[k][0],LBL[k][1],[ar(key,L,i,-1),ar(key,L,i,1)],!!c.place)})};
   return gxE(Gn,{className:"mb-4","data-gscll":"1"},gxE(mn,null,c.title),
     gxE("div",{className:"gx-see-note"},c.note),
     gxE("div",{className:"flex justify-end gap-2 mb-1"},gxE(GxSeeMv,null)),
     (window.gscListPreview?gxE("div",{className:"gx-ll-prev gx-ll-real"},gxE("small",null,"Example"),gxE("div",{dangerouslySetInnerHTML:{__html:window.gscListPreview(c===GX_LLC?"lamb":c===GX_SMLC?"smlamb":"ewe")}})):gxE("div",{className:"gx-ll-prev"},gxE("small",null,"Example"),gxE("div",{className:"gx-ll-row"},gxE("div",null,gxE("b",null,c.name),sub?gxE("span",null,sub):null),gxE("div",{className:"r"},big?gxE("b",null,big):null,small?gxE("span",null,small):null)))),
-    grp(c.place?"Next to the name":"Under the name",row("order")),
-    grp("On the right",row("rorder")),
+    c.place?grp("Fields, in order (left to right)",row("all")):null,
+    c.place?null:grp("Under the name",row("order")),
+    c.place?null:grp("On the right",row("rorder")),
     grp(c.which[0],[sw("hideout",c.which[1],c.which[2])]))}
 function GxSeeMv(){var a=ge.useState(!1);return gxE(tt,{variant:"outline",onClick:function(e){var c=e.currentTarget.closest(".gx-card");if(!c)return;var on=!a[0];on?c.setAttribute("data-mvon","1"):c.removeAttribute("data-mvon");a[1](on)}},a[0]?"Done":"Edit")}
 function GxSeeCard(p){useGx(GXK.tabvis,{});useGx(GXK.tabnames,{});useGx(GXK.pillorder,{});

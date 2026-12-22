@@ -199,11 +199,18 @@
   }
   // v196: Lambs as a white sheet; the columns are the ones picked in Settings > Lambs List, in that order
   var LCOL = { date: ["Weighed", 1, "", "Weighed "], breed: ["Breed", 1.1, "", ""], tag: ["Tag", 1, "", "Tag "], breeder: ["Bred by", 1.1, "", "Bred by "], sd: ["Sire x Dam", 1.4, "", ""], sex: ["Sex", .9, "", ""], age: ["Age", .8, "", ""], active: ["Status", .9, "", ""], shownby: ["Shown by", 1, "", "Shown by "], weight: ["Weight", .9, "num", ""], adg: ["ADG", .8, "num", "ADG "] };
-  // v204: each field picked in Settings > Lambs List can be its own column or go under the name (o.under); extra columns that don't fit go under the name too
+  // v205: every field (except the name) has one order, and each is a column or goes under the name (o.under);
+  // columns are taken in that order until the phone is full (about 3 on an iPhone); the rest go under the name, in order
   function lambFit() {
-    var o = llOpts(), u = o.under || {}, mid = llList(o.order, ["date", "breed", "tag", "breeder", "sd", "sex", "age", "active", "shownby"]).filter(function (k) { return o[k]; });
-    var f = wfit(mid.filter(function (k) { return !u[k]; }), llList(o.rorder, ["weight", "adg"]).filter(function (k) { return o[k]; }));
-    return { cols: f.cols, sub: mid.filter(function (k) { return u[k] || f.sub.indexOf(k) >= 0; }) };
+    var o = llOpts(), u = o.under || {}, MID = ["date", "breed", "tag", "breeder", "sd", "sex", "age", "active", "shownby"], RT = ["weight", "adg"];
+    if (!Array.isArray(o.all)) { // not set up yet: same look as before (Weight and ADG stay columns on the right)
+      var mid = llList(o.order, MID).filter(function (k) { return o[k]; }), f = wfit(mid.filter(function (k) { return !u[k]; }), llList(o.rorder, RT).filter(function (k) { return o[k]; }));
+      return { cols: f.cols, sub: mid.filter(function (k) { return u[k] || f.sub.indexOf(k) >= 0; }) };
+    }
+    var keys = llList(o.all, llList(o.order, MID).concat(llList(o.rorder, RT))).filter(function (k) { return o[k]; });
+    var w = Math.min(window.innerWidth || 390, 700), n = Math.max(2, Math.min(6, Math.floor((w - 40 - 112) / 66)));
+    var cols = keys.filter(function (k) { return !u[k]; }).slice(0, n);
+    return { cols: cols, sub: keys.filter(function (k) { return cols.indexOf(k) < 0; }) };
   }
   function lambCells(s) {
     var l = X.wts(s.id), lw = l[l.length - 1], a = X.adg(l), out = s.inBarn === false || s.inBarn === "false";
