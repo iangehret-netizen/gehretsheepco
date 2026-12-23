@@ -838,3 +838,10 @@ body:not(#_a) .gx-body button.gsc-wkfold>span{color:#8E877A!important}}
 @layer gsc-ink{.gx-body:not(#_a):not(#_b):not(#_c) .gx-smv,.gx-body:not(#_a):not(#_b):not(#_c) .gx-smv>div:not(.p-2),.gx-body:not(#_a):not(#_b):not(#_c) .gx-smv b{color:#1B1B1B!important}
 .gx-body:not(#_a):not(#_b):not(#_c) .gx-smv>.pt-2>button{color:#1B1B1B!important;background:#FFFFFF!important;border:1px solid #D9D2C2!important;font-size:13px!important;padding:6px 14px!important}
 .gx-body:not(#_a):not(#_b):not(#_c) .gx-smv>.pt-2:last-child>button{color:#8C4A4A!important;border-color:#E0B4B4!important}}
+/* v217: PreRoster exhibitor: Males / Females / Sheep / Total budget boxes and the ••• button are white with dark words (were black) */
+@layer gsc-ink{html body:not(#_a):not(#_b):not(#_c) label.gsc-prtile{background:#FFFFFF!important;border:1.5px solid #E6DFCF!important;box-shadow:none!important;backdrop-filter:none!important}
+html body:not(#_a):not(#_b):not(#_c) label.gsc-prtile>div:first-child{color:#8A6D27!important}
+html body:not(#_a):not(#_b):not(#_c) label.gsc-prtile>div:last-child{color:#6B6457!important}
+html body:not(#_a):not(#_b):not(#_c) label.gsc-prtile :is(input,div:not(:first-child):not(:last-child)){background:transparent!important;color:#1B1B1B!important;border:0!important;box-shadow:none!important}
+html body:not(#_a):not(#_b):not(#_c) label.gsc-prtile input::placeholder{color:#B5AD9C!important}
+html body:not(#_a):not(#_b):not(#_c) button.gsc-prdots{background:#FFFFFF!important;color:#1B1B1B!important;border:1px solid #D9D2C2!important;box-shadow:none!important}}

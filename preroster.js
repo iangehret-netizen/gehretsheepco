@@ -92,7 +92,7 @@
         return function () { document.removeEventListener("click", f); };
       }, [open]);
       return h("div", { style: { position: "relative", flexShrink: 0 } },
-        h("button", { type: "button", "aria-label": "More", onClick: function (e) { e.stopPropagation(); setOpen(!open); }, style: { border: "1px solid #DDD8CC", background: "#fff", borderRadius: 999, padding: "1px 10px", fontWeight: 800, color: INK, letterSpacing: 1, lineHeight: "20px" } }, "•••"),
+        h("button", { type: "button", className: "gsc-prdots", "aria-label": "More", onClick: function (e) { e.stopPropagation(); setOpen(!open); }, style: { border: "1px solid #DDD8CC", background: "#fff", borderRadius: 999, padding: "1px 10px", fontWeight: 800, color: INK, letterSpacing: 1, lineHeight: "20px" } }, "•••"),
         open ? h("div", { style: { position: "absolute", right: 0, top: "calc(100% + 4px)", background: "#fff", border: "1px solid #E6DECB", borderRadius: 10, boxShadow: "0 8px 22px rgba(0,0,0,.14)", zIndex: 50, minWidth: 170, overflow: "hidden" } },
           p.items.map(function (it, i) {
             return h("button", { key: i, type: "button", "data-gsc-noconfirm": "1", onClick: function (e) { e.stopPropagation(); setOpen(false); it[1](); }, style: { display: "block", width: "100%", textAlign: "left", padding: "9px 12px", border: "none", borderTop: i ? "1px solid #F1ECE1" : "none", background: "#fff", color: it[2] ? "#8C4A4A" : INK, fontSize: 14, fontWeight: 600 } }, it[0]);
@@ -159,7 +159,7 @@
       people.forEach(function (e) { var r = rowsBy[e.id] || {}; (r.lambs || []).forEach(function (l) { if (l.sex === "Ewe") totF++; else totM++; }); });
 
       var BIGIN = { display: "block", width: "100%", boxSizing: "border-box", border: 0, outline: "none", background: "transparent", padding: 0, marginTop: 2, fontSize: 24, fontWeight: 800, color: INK, fontFamily: "inherit" };
-      var tileIn = function (k, s, el) { return h("label", { key: k, style: { display: "block", background: "#fff", border: "1.5px solid #D9C089", borderRadius: 16, padding: "10px 12px", minWidth: 0, cursor: "text" } }, h("div", { style: { fontSize: 10.5, letterSpacing: ".12em", textTransform: "uppercase", color: "#8A6D27", fontWeight: 700 } }, k), el, h("div", { style: { fontSize: 12, color: SOFT } }, s)); };
+      var tileIn = function (k, s, el) { return h("label", { key: k, className: "gsc-prtile", style: { display: "block", background: "#fff", border: "1.5px solid #D9C089", borderRadius: 16, padding: "10px 12px", minWidth: 0, cursor: "text" } }, h("div", { style: { fontSize: 10.5, letterSpacing: ".12em", textTransform: "uppercase", color: "#8A6D27", fontWeight: 700 } }, k), el, h("div", { style: { fontSize: 12, color: SOFT } }, s)); };
       var helpN = people.filter(function (e) { return ((rowsBy[e.id] || {}).lambs || []).some(function (l) { return l.help === true; }); }).length;
       var selP = sel ? people.filter(function (e) { return e.id === sel; })[0] : null;
       var TILE = { background: "#fff", border: "1.5px solid #D9C089", borderRadius: 16, padding: "10px 12px", minWidth: 0 };
