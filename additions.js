@@ -1026,7 +1026,7 @@
       var hr = ((d.records || {})[s.id] || []);
       out.push("Health records: " + hr.length);
       var rs = (d.showResults || []).filter(function (r) { return r.sheepId === s.id; });
-      out.push("Show results: " + (rs.length ? rs.map(function (r) { return r.showName + " — " + (r.placing || "?"); }).join("; ") : "none"));
+      out.push("Show results: " + (rs.length ? rs.map(function (r) { var sh = r.showName || ((d.shows || []).filter(function (x) { return x && x.id === r.showId; })[0] || {}).name || "Show"; return sh + " — " + (r.placing || "?"); }).join("; ") : "none")); // v216: show name from the Show Calendar when the result has none (was "undefined")
       out.push("Exercise: " + exSummary(exCurrent(exYearPrograms(y)[s.id])));
     }
     var all = loadLog().filter(function (e) { return norm(e.lamb).indexOf(norm(nm)) >= 0; })
@@ -1055,6 +1055,7 @@
         if (tb) box.appendChild(tb);
       }
     } catch (e) {}
+    if (isSM()) pairs = pairs.filter(function (p) { return !/^(price|county)$/i.test(String(p.label || "").trim()); }); // v216: families never see Price or County (they are never sent to their phones)
     if (pairs.length) {
       var tbl = document.createElement("div"); tbl.style.cssText = "display:grid;grid-template-columns:minmax(90px,38%) 1fr;gap:6px 12px;";
       pairs.forEach(function (p) {

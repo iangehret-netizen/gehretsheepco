@@ -174,7 +174,7 @@
             var r = rowsBy[e.id] || {}, lam = r.lambs || [], m = lam.filter(function (l) { return l.sex !== "Ewe"; }).length, f = lam.length - m;
             var help = lam.some(function (l) { return l.help === true; }), bud = String(r.budget || "").trim();
             return h("div", { key: "pl-" + e.id, role: "button", tabIndex: 0, onClick: function () { setSel(e.id); try { window.scrollTo(0, 0); } catch (x) {} }, style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "12px 0", borderTop: i ? "1px solid #EFE7D6" : "none", cursor: "pointer" } },
-              h("div", { style: { minWidth: 0 } }, h("div", { style: { fontWeight: 700, fontSize: 15, color: INK, overflowWrap: "anywhere" } }, e.name, help ? h("span", { style: { marginLeft: 8, fontSize: 11, fontWeight: 700, color: "#8A6D27", border: "1px solid #D9C089", background: "#F6EEDB", borderRadius: 999, padding: "1px 8px", verticalAlign: "2px" } }, "Help") : null),
+              h("div", { style: { minWidth: 0 } }, h("div", { style: { fontWeight: 700, fontSize: 15, color: INK, overflowWrap: "anywhere" } }, e.name, help ? h("span", { className: "gsc-prhelp", style: { marginLeft: 8, fontSize: 11, fontWeight: 700, color: "#8A6D27", border: "1px solid #D9C089", background: "#F6EEDB", borderRadius: 999, padding: "1px 8px", verticalAlign: "2px" } }, "Help") : null),
                 e.sub ? h("div", { style: { fontSize: 12, color: SOFT } }, e.sub) : null),
               h("div", { style: { fontSize: 13, color: SOFT, textAlign: "right", whiteSpace: "nowrap", flexShrink: 0 } }, lam.length + " · " + m + "W " + f + "E" + (bud ? " · " + money(bud) : "") + "  ›"));
           })));

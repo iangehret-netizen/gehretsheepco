@@ -388,7 +388,7 @@
     if (!txt) { if (el) el.remove(); return; }
     if (!el) {
       el = document.createElement("div"); el.id = "gsc-sm-status";
-      el.style.cssText = "position:fixed;bottom:10px;left:10px;z-index:9998;font:600 11px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:4px 9px;border-radius:999px;background:#8a6d00;color:#fff;pointer-events:none;";
+      el.style.cssText = "position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));left:12px;z-index:9998;font:600 11px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:4px 9px;border-radius:999px;background:#8a6d00;color:#fff;pointer-events:none;";
       document.body.appendChild(el);
     }
     el.textContent = txt;
