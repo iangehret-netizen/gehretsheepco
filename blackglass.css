@@ -784,10 +784,10 @@ html.gx-fit .gx-body table.gx-fit-lock td button:not(.gx-act *){padding-left:10p
 @layer gsc-ink{
 :root{--w-bd:#E6DFCF;--w-tx:#1B1B1B;--w-mu:#6B6457;--w-gd:#8A6D27}
 /* lamb page and other farms boxes */
-body:not(#_a) :is(.sl-card,.qe-card,.gt-card,.gt-tile,.gt-show,[data-gk=card].p-3:not(:has(table)),.gx-body .gx-card.p-5:not(:has(table)):not(:has(.gx-set)):not(.gx-smv)){background:#fff!important;border:1px solid var(--w-bd)!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-body:not(#_a) :is(.sl-card,.qe-card,.gt-card,.gt-tile,.gt-show,[data-gk=card].p-3:not(:has(table)),.gx-body .gx-card.p-5:not(:has(table)):not(:has(.gx-set)):not(.gx-smv)) :is(*:not(svg *):not(button):not(button *):not(input):not(select)){color:var(--w-tx)!important;text-shadow:none!important}
-body:not(#_a) :is(.sl-card,.qe-card,.gt-card,.gt-tile,.gt-show,[data-gk=card].p-3:not(:has(table)),.gx-body .gx-card.p-5:not(:has(table)):not(:has(.gx-set)):not(.gx-smv)) :is(small,.s,.k,.sub,.text-xs,[style*="opacity"]){color:var(--w-mu)!important}
-body:not(#_a) :is(.sl-card,.qe-card,.gt-card,.gt-tile,.gt-show,[data-gk=card].p-3:not(:has(table)),.gx-body .gx-card.p-5:not(:has(table)):not(:has(.gx-set)):not(.gx-smv)) :is(.text-red-400,.text-red-500,.text-red-300){color:#B3261E!important}
+body:not(#_a) :is(.sl-card,.qe-card,.gt-card,.gt-tile,.gt-show,[data-gk=card].p-3,.gx-body .gx-card.p-5:not(:has(.gx-set)):not(.gx-smv)){background:#fff!important;border:1px solid var(--w-bd)!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body:not(#_a) :is(.sl-card,.qe-card,.gt-card,.gt-tile,.gt-show,[data-gk=card].p-3,.gx-body .gx-card.p-5:not(:has(.gx-set)):not(.gx-smv)) :is(*:not(svg *):not(button):not(button *):not(input):not(select)){color:var(--w-tx)!important;text-shadow:none!important}
+body:not(#_a) :is(.sl-card,.qe-card,.gt-card,.gt-tile,.gt-show,[data-gk=card].p-3,.gx-body .gx-card.p-5:not(:has(.gx-set)):not(.gx-smv)) :is(small,.s,.k,.sub,.text-xs,[style*="opacity"]){color:var(--w-mu)!important}
+body:not(#_a) :is(.sl-card,.qe-card,.gt-card,.gt-tile,.gt-show,[data-gk=card].p-3,.gx-body .gx-card.p-5:not(:has(.gx-set)):not(.gx-smv)) :is(.text-red-400,.text-red-500,.text-red-300){color:#B3261E!important}
 body:not(#_a) :is(.sl-card,.qe-card,.gt-card) svg :is(line,path,polyline)[stroke*="255"]{stroke:#C9BFA8!important}
 /* pop-ups stay dark; the data inside sits in white boxes with black words (like a ewe's page) */
 body:not(#_a) div[style*="position: fixed"][style*="inset: 0"]>div:not([style*="position"]) div[style*="border-radius: 8px"]:not(button){background:#fff!important;border:1px solid var(--w-bd)!important}
@@ -814,15 +814,15 @@ body:not(#_a) #gsc-xp .xp-yr::after{background:#C9BFA8!important}
 @layer gsc-ink{body:not(#_a) :is(.sl-card,.gt-card,[data-gk=card].p-3) button[data-gk=tint]:not([style*="201, 162"]){background:#F7F1E3!important;color:var(--w-tx)!important;border:1px solid #E4CC96!important}}
 @layer gsc-ink{body:not(#_a) :is(.sl-card,.gt-card,.qe-card) :is(.sl-row,.sl-row *:not(.sl-ch)){color:var(--w-tx)!important}body:not(#_a) :is(.sl-card,.gt-card,.qe-card) .sl-ch{color:var(--w-mu)!important}}
 @layer gsc-ink{body:not(#_a) :is(.gt-show,.gt-tile) :is(*:not(svg *)){color:var(--w-tx)!important}body:not(#_a) :is(.gt-show,.gt-tile) :is(small,.s,.k,.sub){color:var(--w-mu)!important}
-body:not(#_a) [data-gk=card].p-3:not(:has(table)) button:not([data-gk=tint]):not([data-gk=gold]):not([style*="gradient"]):not([style*="201, 162"]){background:#fff!important;color:var(--w-tx)!important;border:1px solid #D9D2C2!important}}
+body:not(#_a) [data-gk=card].p-3 button:not([data-gk=tint]):not([data-gk=gold]):not([style*="gradient"]):not([style*="201, 162"]){background:#fff!important;color:var(--w-tx)!important;border:1px solid #D9D2C2!important}}
 /* v213: lines back inside white lists. Boxes that sit inside a white panel (2027 Roster lambs and number tiles) get a
    thin edge, and list rows (ewe list, lamb lists) get a thin line between them, like the Details box on a ewe's page. */
 @layer gsc-ink{
-body:not(#_a) :is(.gx-body .gx-card.p-5:not(:has(table)):not(:has(.gx-set)):not(.gx-smv),[data-gk=card].p-3:not(:has(table))) :is([data-gk=card],[data-gk=well],button[data-gk=chip].p-3.text-left,.space-y-2:not(:empty)){border:1px solid #E6DFCF!important;box-shadow:none!important}
-body:not(#_a) :is(.gx-body .gx-card.p-5:not(:has(table)):not(:has(.gx-set)):not(.gx-smv),[data-gk=card].p-3:not(:has(table))) .space-y-2:not(:empty){border-radius:14px!important}
+body:not(#_a) :is(.gx-body .gx-card.p-5:not(:has(.gx-set)):not(.gx-smv),[data-gk=card].p-3) :is([data-gk=card],[data-gk=well],button[data-gk=chip].p-3.text-left,.space-y-2:not(:empty)){border:1px solid #E6DFCF!important;box-shadow:none!important}
+body:not(#_a) :is(.gx-body .gx-card.p-5:not(:has(.gx-set)):not(.gx-smv),[data-gk=card].p-3) .space-y-2:not(:empty){border-radius:14px!important}
 body:not(#_a) .sl-ws .sl-tr:not(:last-child){border-bottom:1px solid #EEE9DC!important}
 }
-@layer gsc-ink{body:not(#_a) :is(.gx-body .gx-card.p-5:not(:has(table)):not(:has(.gx-set)):not(.gx-smv),[data-gk=card].p-3,.sl-card) input[type=checkbox]:not(:checked){background:#fff!important;border:1.5px solid #C9BFA8!important;appearance:none;-webkit-appearance:none;width:22px;height:22px;border-radius:5px}}
+@layer gsc-ink{body:not(#_a) :is(.gx-body .gx-card.p-5:not(:has(.gx-set)):not(.gx-smv),[data-gk=card].p-3,.sl-card) input[type=checkbox]:not(:checked){background:#fff!important;border:1.5px solid #C9BFA8!important;appearance:none;-webkit-appearance:none;width:22px;height:22px;border-radius:5px}}
 /* v214: Other Farms sibling bubble (Twin / + sibs) - same gold pill as the Herd roster's Twin bubble, readable on white */
 @layer gsc-ink{body:not(#_a) .gx-body button.gx-ofsib{background:linear-gradient(180deg,#F1D99A,#D9B862)!important;border:0!important;color:#1B1B1B!important;font-weight:700!important}}
 /* v215: Weekly Report - no ⚙ on its tables (choose its sections and columns in Settings › Tabs, Columns & Layout › Fields on Each Tab) */
@@ -887,3 +887,10 @@ html body:not(#_a):not(#_b):not(#_c) #gsc-wk .wk-b.gold{background:linear-gradie
 html body:not(#_a):not(#_b):not(#_c) #gsc-wk .wk-key{display:flex!important;flex-wrap:wrap!important;gap:4px 10px!important;margin:10px 2px 0!important;padding-top:8px!important;border-top:1px solid #EEE9DC!important}
 html body:not(#_a):not(#_b):not(#_c) #gsc-wk .wk-key span{display:inline-flex!important;align-items:center!important;gap:4px!important;font-size:11px!important;color:#6B6457!important;white-space:nowrap!important}
 html body:not(#_a) #gsc-weighset #gsc-fcset{margin-top:10px!important;padding-top:6px!important;border-top:1px solid rgba(255,255,255,.14)!important}}
+/* v219: boxes that hold a table are white now (were dark); give each table and chart its own thin edge so it doesn't blend into the white box */
+@layer gsc-ink{body:not(#_a) :is(.gx-body .gx-card.p-5:not(:has(.gx-set)):not(.gx-smv),[data-gk=card].p-3) :is(table,.recharts-wrapper){box-shadow:0 0 0 1px #E6DFCF!important}}
+@layer gsc-ink{html body:not(#_a):not(#_b) .gx-body button.gx-ewesort{background:#FFFFFF!important;color:#1B1B1B!important;border:1px solid #D9D2C2!important;box-shadow:none!important}}
+@layer gsc-ink{body:not(#_a):not(#_b) .gx-body .gx-card.p-5:not(:has(.gx-set)):not(.gx-smv) button:not([data-gk=tint]):not([data-gk=gold]):not([style*="gradient"]):not([style*="201, 162"]):not(.gx-act button):not([aria-pressed=true]){background-color:#fff!important;color:var(--w-tx)!important}
+body:not(#_a):not(#_b) :is(.gx-body .gx-card.p-5:not(:has(.gx-set)):not(.gx-smv),.gx-body [data-gk=card].p-3) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){background:#fff!important;color:#1B1B1B!important;border:1px solid #D9D2C2!important}}
+@layer gsc-ink{body:not(#_a):not(#_b):not(#_c) :is(.gx-body .gx-card.p-5,.gx-body [data-gk=card].p-3) button[data-gk=chip][style*="font-weight: 700"]{background:linear-gradient(180deg,#F0DDAE,#C6A34C)!important;color:#1B1B1B!important;border-color:#B8963F!important}
+body:not(#_a):not(#_b) :is(.gx-body .gx-card.p-5,.gx-body [data-gk=card].p-3) :is(input,textarea)::placeholder{color:#9A9384!important;opacity:1!important}}
