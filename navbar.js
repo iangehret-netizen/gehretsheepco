@@ -130,6 +130,7 @@
   function weighOff(y, id) { return !!weighCfg().off[y + "|" + id]; }
   window.gscWeighOff = weighOff;
   function weighEveryFor(y, id) { var c = weighCfg(), v = +c.per[y + "|" + id]; return v > 0 ? v : c.def; }
+  window.gscWeighEvery = weighEveryFor; // v218: the Today week calendar uses the same days
 
   // ---------- data ----------
   function barnSheep(d) {
