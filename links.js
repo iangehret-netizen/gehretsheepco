@@ -129,6 +129,70 @@
     el.textContent = n + (n === 1 ? " record needs" : " records need") + " a ewe \u00b7 Pick";
   }
 
+  // ---------- v225: Quick Lamb (Lamb Roster): pick the dam, her breeding fills the sire ----------
+  function lastBred(H, e) {
+    return (H.breeding || []).filter(function (b) { return b.eweId === e.id; }).sort(function (a, b) { return String(b.rebreedDate || b.breedingDate || "").localeCompare(String(a.rebreedDate || a.breedingDate || "")); })[0] || null;
+  }
+  function sireOf(b) { return b ? ((b.rebreedDate && b.rebreedBuck) ? b.rebreedBuck : b.buck) || "" : ""; }
+  function quickSheet() {
+    var H = get(HK) || {}, E = (H.herdSheep || []).filter(function (x) { return x && x.id && !isRam(x) && x.active !== false; }).sort(function (a, b) { return norm(a.name || a.nickname).localeCompare(norm(b.name || b.nickname)); });
+    var old = document.getElementById("gsl-sheet"); if (old) old.remove();
+    var F = "width:100%;padding:10px;border:1px solid #CFC5AE;border-radius:12px;background:#FFF;font:15px Inter,system-ui;color:#1B1B1B;box-sizing:border-box";
+    var L = "font:700 12px Inter,system-ui;color:#6B6457;text-transform:uppercase;letter-spacing:.06em;margin:10px 0 4px";
+    var el = document.createElement("div"); el.id = "gsl-sheet"; el.className = "sl-sheet";
+    el.setAttribute("style", "position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center");
+    var today = new Date(), td = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
+    el.innerHTML = '<div style="background:#FFFFFF;width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))">' +
+      '<div style="font:800 20px Inter,system-ui;color:#1B1B1B">Quick Lamb</div><div style="font:14px Inter,system-ui;color:#6B6457;margin:4px 0 2px">Pick the dam. Her breeding record fills in the sire, and the lamb goes into Lambing and the Lamb Roster.</div>' +
+      '<div style="' + L + '">Dam</div><select data-q="dam" style="' + F + '"><option value="">Pick her\u2026</option>' + E.map(function (e) { return '<option value="' + esc(e.id) + '">' + esc((e.name || e.nickname || "Unnamed") + (tagOf(e) ? " \u00b7 " + tagOf(e) : "")) + "</option>"; }).join("") + "</select>" +
+      '<div data-q="info" style="font:13px Inter,system-ui;color:#6B6457;margin-top:6px"></div>' +
+      '<div style="' + L + '">Tag</div><input data-q="tag" style="' + F + '" inputmode="numeric">' +
+      '<div style="' + L + '">Nickname</div><input data-q="nickname" style="' + F + '">' +
+      '<div style="' + L + '">Sex</div><select data-q="sex" style="' + F + '"><option value="Female">Ewe lamb</option><option value="Male">Ram lamb</option></select>' +
+      '<div style="' + L + '">Birth date</div><input data-q="dob" type="date" value="' + td + '" style="' + F + '">' +
+      '<div style="' + L + '">Sire</div><input data-q="sire" style="' + F + '">' +
+      '<div data-q="msg" style="font:600 14px Inter,system-ui;color:#8C4A4A;margin-top:8px"></div>' +
+      '<div style="display:flex;gap:10px;margin-top:14px"><button type="button" data-x="close" style="flex:1;padding:12px;border:1px solid #CFC5AE;border-radius:999px;background:#FFF;font:700 15px Inter,system-ui;color:#1B1B1B">Close</button><button type="button" data-x="save" style="flex:1;padding:12px;border:0;border-radius:999px;background:#B8963F;font:800 15px Inter,system-ui;color:#1B1B1B">Save lamb</button></div></div>';
+    var q = function (k) { return el.querySelector('[data-q="' + k + '"]'); };
+    q("dam").addEventListener("change", function () {
+      var e = byId(E, q("dam").value), b = e && lastBred(get(HK) || {}, e), info = q("info");
+      if (!e) { info.textContent = ""; return; }
+      if (b) { info.textContent = "Her latest breeding: " + (b.rebreedDate ? "re-bred " + b.rebreedDate : "bred " + (b.breedingDate || "?")) + (sireOf(b) ? " to " + sireOf(b) : "") + (b.via ? " (" + b.via + ")" : ""); if (!q("sire").value || q("sire").getAttribute("data-auto")) { q("sire").value = sireOf(b); q("sire").setAttribute("data-auto", "1"); } }
+      else info.textContent = "No breeding record for her yet. Type the sire.";
+    });
+    q("sire").addEventListener("input", function () { q("sire").removeAttribute("data-auto"); });
+    el.addEventListener("click", function (ev) {
+      var t = ev.target.closest("[data-x]"); if (ev.target === el) { el.remove(); return; } if (!t) return;
+      if (t.getAttribute("data-x") === "close") { el.remove(); return; }
+      var H2 = get(HK) || {}, e = byId(ewes(H2), q("dam").value);
+      if (!e) { q("msg").textContent = "Pick the dam first."; return; }
+      if (!q("tag").value.trim() && !q("nickname").value.trim()) { q("msg").textContent = "Give the lamb a tag or nickname."; return; }
+      var b = lastBred(H2, e), id = "ql" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      var lamb = { id: id, tag: q("tag").value.trim(), nickname: q("nickname").value.trim(), sex: q("sex").value, sire: q("sire").value.trim(), dam: e.name || e.nickname || "", damTag: tagOf(e), dob: q("dob").value, soldTo: "", price: "", showedBy: "", notes: "", lineage: "", breedingId: b ? b.id : "", damId: e.id };
+      H2.lambing = (H2.lambing || []).concat([lamb]);
+      if (b) {
+        var mine = H2.lambing.filter(function (l) { return l.breedingId === b.id; }), qf = b.__qe || {};
+        if (!String(b.actualLambing || "").trim() && lamb.dob) { b.actualLambing = lamb.dob; qf.actualLambing = 1; }
+        [["bornAlive", mine.length], ["males", mine.filter(function (l) { return /^male$/i.test(l.sex); }).length], ["females", mine.filter(function (l) { return /^female$/i.test(l.sex); }).length]].forEach(function (c) {
+          if (!String(b[c[0]] == null ? "" : b[c[0]]).trim() || qf[c[0]]) { b[c[0]] = String(c[1]); qf[c[0]] = 1; }
+        });
+        b.__qe = qf;
+      }
+      put(HK, H2); try { window.dispatchEvent(new Event("gsc-reload-herd")); } catch (e2) {}
+      el.remove(); toast((lamb.tag || lamb.nickname) + " added out of " + (e.name || e.nickname));
+    });
+    document.body.appendChild(el);
+  }
+  function toast(t) { var d = document.createElement("div"); d.textContent = t; d.setAttribute("style", "position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:2147483001;background:#1B1B1B;color:#FBF5E6;padding:10px 16px;border-radius:999px;font:700 14px Inter,system-ui;box-shadow:0 6px 18px rgba(0,0,0,.4)"); document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2600); }
+  function quickBtn() {
+    var el = document.getElementById("gsc-quick-lamb"), on = !isSM() && window.__gscTab === "hd:lambroster" && !document.documentElement.classList.contains("gsc-xp") && !document.getElementById("gsl-sheet") && ![].some.call(document.querySelectorAll("button"), function (b) { return b.offsetParent !== null && /^(save|save changes)$/i.test((b.textContent || "").trim()); });
+    if (!on) { if (el) el.remove(); return; }
+    if (el) return;
+    el = document.createElement("button"); el.type = "button"; el.id = "gsc-quick-lamb"; el.textContent = "+ Quick Lamb";
+    el.setAttribute("style", "position:fixed;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:60;padding:12px 18px;border:0;border-radius:999px;background:linear-gradient(180deg,#E4CC96,#B8963F);color:#1B1B1B;font:800 15px Inter,system-ui;box-shadow:0 6px 18px rgba(0,0,0,.4)");
+    el.addEventListener("click", quickSheet); document.body.appendChild(el);
+  }
+
   // ---------- breeding form: picking the ewe fills her tag and the link ----------
   window.gscLink = {
     pick: function (name, rec) {
@@ -139,7 +203,7 @@
     },
     eweFor: function (rec) { var H = get(HK) || {}, E = ewes(H), id = rec && (rec.eweId || rec.damId); return id ? byId(E, id) : null; },
     unmatched: function () { return shown(); },
-    openPicker: pickSheet,
+    openPicker: pickSheet, quick: quickSheet,
     run: function () { return pass(false); }
   };
 
@@ -151,8 +215,8 @@
     if (force || h !== lastH || r !== lastR) {
       if (!busy()) { pass(false); lastH = localStorage.getItem(LS + HK); lastR = localStorage.getItem(LS + RK); }
     }
-    pill();
+    pill(); quickBtn();
   }
-  var pc = null; function pillSoon() { if (pc) return; pc = setTimeout(function () { pc = null; pill(); }, 120); }
-  setTimeout(function () { tick(true); setInterval(tick, 2500); try { new MutationObserver(pillSoon).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); new MutationObserver(pillSoon).observe(document.body, { childList: true }); } catch (e) {} document.addEventListener("click", function () { setTimeout(pill, 300); }, true); }, 3000);
+  var pc = null; function pillSoon() { if (pc) return; pc = setTimeout(function () { pc = null; pill(); quickBtn(); }, 120); }
+  setTimeout(function () { tick(true); setInterval(tick, 2500); try { new MutationObserver(pillSoon).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); new MutationObserver(pillSoon).observe(document.body, { childList: true }); } catch (e) {} document.addEventListener("click", function () { setTimeout(function () { pill(); quickBtn(); }, 300); }, true); }, 3000);
 })();
