@@ -1057,9 +1057,14 @@ function gxSSNodeFor(name){var r=gxSSRecFor(name);return r?r.node:null}
 function gxSSPar(node){var X=gxSSIdx();if(!X.ok||node==null||node<0)return{s:null,d:null};var s=X.db.S[node],d=X.db.D[node];return{s:s>=0?s:null,d:d>=0?d:null}}
 function gxSSName(node){var X=gxSSIdx();return X.ok&&node!=null&&node>=0?X.db.N[node]:""}
 /* one entry: {n:name,k:SheepStats node or null}; parents come from SheepStats first, then the herd/catalog */
+/* v228: a dam with no name but a known sire reads "<her sire> Daughter" */
+function gxDauName(node){if(node==null||node<0)return"";var n=gxSSName(node);if(n)return n;var p=gxSSPar(node),s=p&&p.s!=null?gxSSName(p.s):"";return s?s+" Daughter":""}
+function gxIsSireName(n){var k=gxNorm(n);if(!k)return!1;if(gxCatalog().some(function(s){return gxNorm(s.name)===k}))return!0;var X=gxSSIdx();return!!(X.ok&&X.db.R.some(function(r){return gxNorm(r[8])===k}))}
 function gxTreePar(e,herd){if(!e||(!e.n&&e.k==null))return[{n:"",k:null},{n:"",k:null}];
-  if(e.k!=null){var p=gxSSPar(e.k);if(p.s!=null||p.d!=null)return[{n:gxSSName(p.s),k:p.s},{n:gxSSName(p.d),k:p.d}]}
-  if(!e.n)return[{n:"",k:null},{n:"",k:null}];var q=gxParentsBase(e.n,herd);return[{n:q.sire,k:q.sire?gxSSNodeFor(q.sire):null},{n:q.dam,k:null}]}
+  if(!e.ds&&e.k==null&&/\sDaughter$/.test(e.n||"")){var dsn=String(e.n).replace(/\s+Daughter$/,"");if(gxIsSireName(dsn))e.ds=dsn}
+  if(e.ds&&e.k==null)return[{n:e.ds,k:gxSSNodeFor(e.ds)},{n:"",k:null}];
+  if(e.k!=null){var p=gxSSPar(e.k);if(p.s!=null||p.d!=null)return[{n:gxSSName(p.s),k:p.s},{n:gxDauName(p.d),k:p.d}]}
+  if(!e.n)return[{n:"",k:null},{n:"",k:null}];var q=gxParentsBase(e.n,herd);return[{n:q.sire,k:q.sire?gxSSNodeFor(q.sire):null},{n:q.dam,k:null,ds:q.damSire||""}]}
 function gxTree(name,gens,herd,node){var root={n:name,k:node!=null?node:gxSSNodeFor(name)},lv=[[root]];
   for(var g=1;g<=gens;g++){var row=[];lv[g-1].forEach(function(e){var p=gxTreePar(e,herd);row.push(p[0],p[1])});lv.push(row)}return lv}
 function gxOpenTree(name,node){window.dispatchEvent(new CustomEvent("gsc-tree",{detail:{name:name,node:node}}))}
@@ -1110,11 +1115,11 @@ function gxSSApply(){if(GX_SS_DONE)return;GX_SS_DONE=true;var X=gxSSIdx();if(!X.
   try{each(typeof RSG_SIRES!=="undefined"?RSG_SIRES:[],"RSG");each(typeof CD_SIRES!=="undefined"?CD_SIRES:[],"cd");each(typeof SD_SIRES!=="undefined"?SD_SIRES:[],"sd")}catch(e){console.error(e)}
   (X.db.A||[]).forEach(function(a){var r=gxSSRec(a[0]);if(!r)return;GX_SS_SIRES.push({name:a[1],lineage:a[2],cat:"ss",ssSlug:r.slug,ssStatus:r.status,breeder:r.breeder,owner:r.owner,year:r.year})})}
 
-function gxParents(name,herd){if(!name)return{sire:"",dam:""};var n=gxNorm(name);var h=(herd||[]).find(function(a){return gxNorm(a.name)===n});if(h&&(h.sire||h.dam))return{sire:h.sire||"",dam:h.dam||""};var k=gxSSNodeFor(name);if(k!=null){var p=gxSSPar(k);if(p.s!=null||p.d!=null)return{sire:gxSSName(p.s),dam:gxSSName(p.d)}}return gxParentsBase(name,herd)}
+function gxParents(name,herd){if(!name)return{sire:"",dam:""};var n=gxNorm(name);var h=(herd||[]).find(function(a){return gxNorm(a.name)===n});if(h&&(h.sire||h.dam))return{sire:h.sire||"",dam:h.dam||""};var k=gxSSNodeFor(name);if(k!=null){var p=gxSSPar(k);if(p.s!=null||p.d!=null)return{sire:gxSSName(p.s),dam:gxDauName(p.d)}}return gxParentsBase(name,herd)}
 function gxParentsBase(name,herd){
   if(!name)return{sire:"",dam:""};var n=gxNorm(name);
   var h=(herd||[]).find(function(a){return gxNorm(a.name)===n});if(h&&(h.sire||h.dam))return{sire:h.sire||"",dam:h.dam||""};
-  var c=gxCatalog().find(function(s){return gxNorm(s.name)===n});if(c)return gxSplitLineage(c.lineage);
+  var c=gxCatalog().find(function(s){return gxNorm(s.name)===n});if(c){var sl=gxSplitLineage(c.lineage);if(sl.dam&&!/\b(ewe|daughter|dau)\b/i.test(sl.dam)&&gxIsSireName(sl.dam))return{sire:sl.sire,dam:sl.dam+" Daughter",damSire:sl.dam};return sl}
   return{sire:"",dam:""}
 }
 function GxPedigree(p){
