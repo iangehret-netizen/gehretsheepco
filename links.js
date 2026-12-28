@@ -119,7 +119,7 @@
   function shown() { var sk = get("__linkskip") || {}; return pass(true).unmatched.filter(function (u) { return !sk[u.kind + ":" + u.id]; }); }
   function pill() {
     var tab = window.__gscTab || "", el = document.getElementById("gsc-link-pill");
-    var on = !isSM() && /^hd:/.test(tab) && !document.documentElement.classList.contains("gsc-xp"), n = on ? shown().length : 0;
+    var on = !isSM() && /^hd:(breeding|lambing|roster)$/.test(tab) && !document.documentElement.classList.contains("gsc-xp"), n = on ? shown().length : 0;
     if (!n) { if (el) el.remove(); return; }
     if (!el) {
       el = document.createElement("button"); el.type = "button"; el.id = "gsc-link-pill";

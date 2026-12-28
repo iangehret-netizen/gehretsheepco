@@ -987,6 +987,7 @@
     if (PASS || ev.defaultPrevented) return;
     var t = ev.target; if (!t || !t.closest) return;
     if (!t.closest(".gx-body") || t.closest("#gsc-v90-pop, #gsc-view-pop, [data-gsc-noview], .gx-opts-menu, .gx-v90-reorder")) return;
+    var nb = t.closest("button"); if (nb && /\u203a\s*$/.test(nb.textContent || "")) return; // v223: rows ending in › open their page (a sale's lots), not the View pop-up
     var tab = curTab(); if (!tab || /^(years|settings|hsettings|notebook|audit|activity|lookup)$/.test(tab)) return;
     var idx = buildIndex(), hit = hitRecord(t, idx);
     if (!hit) return;

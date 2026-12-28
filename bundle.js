@@ -1541,8 +1541,11 @@ function GxOfRoster(p){gxVH();var d=p.data,ys=ge.useState(function(){var v=gxS.v
       function(r){var sib=sibOf(r);return[gxE(gxF,{key:"c"},gxBtn("Copy",function(){gxClipCopy(r,"Other Farms")})),sib?gxE(gxF,{key:"s"},gxBtn("Siblings",function(){gxSibOpen(Object.assign({},sib,{goEwe:p.goEwe}))})):null,gxE(gxF,{key:"e"},gxBtn("Edit",function(){setEdit(r)})),gxE(gxF,{key:"d"},gxBtn("Delete",function(){del(r)},{danger:!0,title:"Delete"}))]}),form,impR&&gxE(GxOfImport,{mode:"roster",year:yr,data:d,save:p.save,onClose:function(){setImpR(!1)}}))}
 
 /* ---------- Other Farms: Sales ---------- */
-function ofLotFields(d,sale){return[{k:"lot",l:"Lot Number",im:"numeric"},{k:"tag",l:"Tag Number"},{k:"nickname",l:"Nickname"},{k:"sex",l:"Sex",t:"select",o:OF_SEX},{k:"breed",l:"Breed",list:ofBreeds(d)},{k:"dob",l:"DOB",t:"date"},{k:"sire",l:"Sire",list:ofSires(d)},{k:"damTag",l:"Dam Tag",list:ofEweOpts(d)},{k:"damSire",l:"Dam Sire",list:ofSires(d)},{k:"myPrice",l:"My Price",im:"decimal",ph:"$"},{k:"finalPrice",l:"Final Sale Price",im:"decimal",ph:"$"},{k:"soldTo",l:"Sold To"},{k:"comments",l:"Comments",t:"area",wide:1},{k:"showmen",l:"Showmen",t:"showmen",wide:1}].concat(wfMyNotesF())}
-function ofLotField(d){return function(k,x,n,o){if(k==="damTag"){var e=ofEweFor(d,x),old=ofEweFor(d,o.damTag);if(e&&e.sire&&(!o.damSire||(old&&old.sire===o.damSire)))n.damSire=e.sire}return n}}
+function ofRosterPickOpts(d,v){var used={};(d.sales||[]).forEach(function(s){(s.lots||[]).forEach(function(l){if(l.rosterId&&(!v||l.id!==v.id))used[l.rosterId]=1})});
+  var rows=(d.roster||[]).filter(function(r){return r&&r.id&&!used[r.id]}).slice().sort(function(a,b){return String(b.year||"").localeCompare(String(a.year||""))||ofCmp(a.farmTag,b.farmTag)});
+  return[["","\u2014 Type it in below \u2014"]].concat(rows.map(function(r){return[r.id,[r.farmTag||r.scrapieTag||"(no tag)",r.nickname?"\u201c"+r.nickname+"\u201d":"",r.sex,r.year].filter(Boolean).join(" \u00b7 ")]}))}
+function ofLotFields(d,sale,v){return[{k:"rosterId",l:d&&d.__herd?"Pick from Lamb Roster":"Pick from Roster",t:"select",o:ofRosterPickOpts(d,v),wide:1},{k:"lot",l:"Lot Number",im:"numeric"},{k:"tag",l:"Tag Number"},{k:"nickname",l:"Nickname"},{k:"sex",l:"Sex",t:"select",o:OF_SEX},{k:"breed",l:"Breed",list:ofBreeds(d)},{k:"dob",l:"DOB",t:"date"},{k:"sire",l:"Sire",list:ofSires(d)},{k:"damTag",l:"Dam Tag",list:ofEweOpts(d)},{k:"damSire",l:"Dam Sire",list:ofSires(d)},{k:"myPrice",l:"My Price",im:"decimal",ph:"$"},{k:"finalPrice",l:"Final Sale Price",im:"decimal",ph:"$"},{k:"soldTo",l:"Sold To"},{k:"comments",l:"Comments",t:"area",wide:1},{k:"showmen",l:"Showmen",t:"showmen",wide:1}].concat(wfMyNotesF())}
+function ofLotField(d){return function(k,x,n,o){if(k==="rosterId"){var r=(d.roster||[]).filter(function(z){return z&&z.id===x})[0];if(r){[["tag","farmTag"],["nickname","nickname"],["sex","sex"],["breed","breed"],["dob","dob"],["sire","sire"],["damTag","dam"],["soldTo","soldTo"]].forEach(function(q){var rv=r[q[1]];if(rv!=null&&String(rv).trim()&&!String(n[q[0]]||"").trim())n[q[0]]=rv});var e=ofEweFor(d,n.damTag);if(e&&e.sire&&!n.damSire)n.damSire=e.sire;if(!(n.showmen&&n.showmen.length)&&r.showmen&&r.showmen.length)n.showmen=r.showmen.slice()}return n}if(k==="damTag"){var e=ofEweFor(d,x),old=ofEweFor(d,o.damTag);if(e&&e.sire&&(!o.damSire||(old&&old.sire===o.damSire)))n.damSire=e.sire}return n}}
 function GxOfSales(p){var d=p.data,ns=ge.useState(function(){var v=gxS.vals["gx:ofsale"]||{y:null,s:null};gxS.vals["gx:ofsale"]=null;return v}),nav=ns[0],setNav=ns[1],fv=ge.useState(!1),fav=fv[0],setFav=fv[1],es=ge.useState(null),editSale=es[0],setEditSale=es[1],el=ge.useState(null),editLot=el[0],setEditLot=el[1],ims=ge.useState(!1),imp=ims[0],setImp=ims[1];
   var sales=(d.sales||[]).filter(function(s){return!ofBF()||s.id===nav.s||(s.lots||[]).some(function(l){return ofMatch(d,l.breed,l.damTag)})}).slice().sort(function(a,b){return String(b.date||"").localeCompare(String(a.date||""))||ofCmp(a.name,b.name)}),babies=ofBabies(d);
   function sy(s){return gxYear(s.date)||"No date"}
@@ -1550,7 +1553,7 @@ function GxOfSales(p){var d=p.data,ns=ge.useState(function(){var v=gxS.vals["gx:
   var platforms=[];(d.sales||[]).forEach(function(s){if(s.platform&&platforms.indexOf(s.platform)<0)platforms.push(s.platform)});
   function saveSale(v){var pre=v.id?null:gxS.vals["gx:salepre"];gxS.vals["gx:salepre"]=null;var id=v.id||Nr();p.save(function(x){var cur=x.sales.filter(function(s){return s.id===id})[0];ofUpd(x.sales,Object.assign({lots:[]},cur||{},v,{id:id}));return x});setEditSale(null);if(!v.id){setNav({y:sy(v),s:id});if(pre&&pre.lots&&pre.lots.length)setTimeout(function(){setImp({pre:pre})},80)}}
   function delSale(s){if(!confirm("Delete "+(s.name||"this sale")+" and its "+(s.lots||[]).length+" lot(s)?"))return;p.save(function(x){x.sales=x.sales.filter(function(z){return z.id!==s.id});return x});setNav({y:nav.y,s:null})}
-  function saveLot(v){p.save(function(x){var s=x.sales.filter(function(z){return z.id===nav.s})[0];if(!s)return x;s.lots=s.lots||[];v=Object.assign({},v);if(!v.id)v.id=Nr();ofUpd(s.lots,v);return x});setEditLot(null)}
+  function saveLot(v){p.save(function(x){var s=x.sales.filter(function(z){return z.id===nav.s})[0];if(!s)return x;s.lots=s.lots||[];v=Object.assign({},v);if(!v.id)v.id=Nr();ofUpd(s.lots,v);if(v.rosterId){var key=s.id+":"+v.id;(x.roster||[]).forEach(function(r){if(r&&r.id===v.rosterId&&r.fromLot!==key){var live=r.fromLot&&(x.sales||[]).some(function(s2){return(s2.lots||[]).some(function(l2){return s2.id+":"+l2.id===r.fromLot})});if(!live)r.fromLot=key}})}return x});setEditLot(null)}
   function delLot(l){if(!confirm("Delete lot "+(l.lot||"")+"?"))return;p.save(function(x){var s=x.sales.filter(function(z){return z.id===nav.s})[0];if(s)s.lots=(s.lots||[]).filter(function(z){return z.id!==l.id});return x})}
   function star(l){p.save(function(x){var s=x.sales.filter(function(z){return z.id===nav.s})[0];(s&&s.lots||[]).forEach(function(z){if(z.id===l.id)z.fav=!z.fav});return x})}
   var favBtn=gxChip((fav?"★ ":"☆ ")+"Favorites only",fav,function(){setFav(!fav)});
@@ -1558,7 +1561,7 @@ function GxOfSales(p){var d=p.data,ns=ge.useState(function(){var v=gxS.vals["gx:
   var sale=nav.s&&sales.filter(function(s){return s.id===nav.s})[0];
   if(sale){var lots=(sale.lots||[]).filter(function(l){return(!fav||l.fav)&&ofMatch(d,l.breed,l.damTag)}).sort(function(a,b){return ofCmp(a.lot,b.lot)});
     var fin=(sale.lots||[]).map(function(l){return ofNum(l.finalPrice)}).filter(function(n){return n!=null&&n>0}),tot=fin.reduce(function(a,b){return a+b},0);
-    var lotForm=editLot&&gxE(GxOfForm,{title:editLot.id?"Edit Lot":"Add Lot",value:editLot,onClose:function(){setEditLot(null)},onSave:saveLot,onField:ofLotField(d),fields:ofLotFields(d,sale)});
+    var lotForm=editLot&&gxE(GxOfForm,{title:editLot.id?"Edit Lot":"Add Lot",value:editLot,onClose:function(){setEditLot(null)},onSave:saveLot,onField:ofLotField(d),fields:ofLotFields(d,sale,editLot)});
     return gxE(Gn,null,ofBack(sy(sale)+" sales",function(){setNav({y:sy(sale),s:null})}),
       gxE("div",{className:"flex items-start justify-between gap-2 flex-wrap mb-1"},gxE("div",null,ofBig([sale.name,gxFmt(sale.date)].filter(Boolean).join("  ")),sale.platform?gxE("div",{className:"text-[11px] text-neutral-500 mt-0.5"},sale.platform):null),
         gxE("div",{className:"flex gap-2 flex-wrap"},gxBtn("Edit Sale",function(){setEditSale(sale)}),gxBtn("Delete",function(){delSale(sale)},{danger:!0}))),
@@ -2557,7 +2560,7 @@ function gxOfEweRen(p,old,v){if(!old)return;var pairs=[["tag","Tag"],["name","Na
 /* ---- Other Farms: Sold To stays the same on a lot and its Roster copy ---- */
 function gxOfSoldSync(prev,n){var pl={},pr={};(prev.sales||[]).forEach(function(s){(s.lots||[]).forEach(function(l){pl[s.id+":"+l.id]=l})});(prev.roster||[]).forEach(function(r){pr[r.id]=r});
   var nl={};(n.sales||[]).forEach(function(s){(s.lots||[]).forEach(function(l){nl[s.id+":"+l.id]=l})});
-  (n.roster||[]).forEach(function(r){if(!r.fromLot)return;var l=nl[r.fromLot];if(!l)return;var rs=r.soldTo||"",ls=l.soldTo||"",o=pr[r.id],ol=pl[r.fromLot];
+  (n.roster||[]).forEach(function(r){if(!r.fromLot)return;var l=nl[r.fromLot];if(!l)return;if(String(l.finalPrice||"").trim()&&String(l.finalPrice)!==String(r.price||""))r.price=l.finalPrice;var rs=r.soldTo||"",ls=l.soldTo||"",o=pr[r.id],ol=pl[r.fromLot];
     if(rs===ls)return;if(o&&rs!==(o.soldTo||""))l.soldTo=rs;else if(ol&&ls!==(ol.soldTo||""))r.soldTo=ls;else if(!rs)r.soldTo=ls;else l.soldTo=rs})}
 
 /* ---- Herd View: Sales tab (lots fill that year's Lamb Roster) ---- */
@@ -2698,10 +2701,10 @@ function gxDamSire(dam){var n=gxNorm(dam);if(!n)return"";var all=gxHerdAll();for
 function gxLambPed(l){var ds=gxDamSire(l.dam);if(ds&&l.dam)return(l.sire||"?")+" x "+ds+" ("+l.dam+")";return(l.sire||"?")+" x "+(l.dam||"?")}
 function gxPedLine(sire,dam){if(!sire&&!dam)return"";var ds=gxDamSire(dam);if(ds&&dam)return(sire||"?")+" x "+ds+" ("+dam+")";return[sire,dam].filter(Boolean).join(" x ")}
 function gxUseLambsToRoster(lambing){ge.useEffect(function(){var t=setTimeout(gxLambsToRoster,300);return function(){clearTimeout(t)}},[lambing])}
-/* v78: Lambing Records <-> Lamb Roster stay in sync both ways (tag, nickname, sex, sire, dam, DOB, sold to).
+/* v78: Lambing Records <-> Lamb Roster stay in sync both ways (tag, nickname, sex, sire, dam, DOB, sold to; v223: price).
    Each linked Lamb Roster entry keeps the last synced values (lsync); whichever side changed since then wins.
    Nothing is ever deleted by the sync, and the first time a pair is linked only blank fields are filled. */
-var GX_LS_F=[["tag","farmTag"],["nickname","nickname"],["sex","sex"],["sire","sire"],["dam","dam"],["dob","dob"],["soldTo","soldTo"]],gxLS_busy=!1;
+var GX_LS_F=[["tag","farmTag"],["nickname","nickname"],["sex","sex"],["sire","sire"],["dam","dam"],["dob","dob"],["soldTo","soldTo"],["price","price"]],gxLS_busy=!1;
 function gxLSv(v){return v==null?"":String(v)}
 function gxLSl2r(f,v){if(f==="sex"){if(/^female$/i.test(v))return"Ewe";if(/^male$/i.test(v))return"Ram"}return v}
 function gxLSr2l(f,v){if(f==="sex"){if(/^(ewe|ewe lamb|doe)$/i.test(v))return"Female";if(/^(ram|ram lamb|wether|buck)$/i.test(v))return"Male"}return v}

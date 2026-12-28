@@ -476,7 +476,7 @@
     var seen = {}; return out.filter(function (o) { var k = norm(o.x.farmTag || o.x.tag || o.x.scrapieTag || o.x.nickname || o.x.name) || o.x.id; if (seen[k]) return false; seen[k] = 1; return true; });
   }
   function bredRecs(r) { return (herd().breeding || []).filter(function (b) { return (b.eweId ? b.eweId === r.id : (matches(b.ewe, r) || matches(b.eweTag, r))) || matches(b.buck, r); }); }
-  var SKIP = /^(id|eweId|damId|herdEweId|fromLambing|fromLot|year|photo|photos|logo|color|ts|order|_.*|history|weights|feeds|results|children|lambs|kids|images?)$/i;
+  var SKIP = /^(id|eweId|damId|herdEweId|rosterId|lsync|fromLambing|fromLot|year|photo|photos|logo|color|ts|order|_.*|history|weights|feeds|results|children|lambs|kids|images?)$/i;
   function pretty(k) { return ({ lEar: "L Ear", rEar: "R Ear", dob: "DOB", farmTag: "Farm Tag", scrapieTag: "Scrapie", soldTo: "Sold To", myNotes: "My Notes", ownedWith: "Owned With", damTag: "Dam Tag" })[k] || k.replace(/([A-Z])/g, " $1").replace(/^./, function (c) { return c.toUpperCase(); }); }
   function renderRec(b, c) {
     var r = c.rec, k = c.k, t0 = today0(), h = "", sub1 = [r.breed, r.sex].filter(Boolean).join(" · "), tg = [r.farmTag || r.tag, r.scrapieTag ? "Scrapie " + r.scrapieTag : "", r.rEar ? "R " + r.rEar : "", r.lEar ? "L " + r.lEar : ""].filter(Boolean).join(" · ");
@@ -504,7 +504,7 @@
         var x = o.x, sireOnly = String(x.sire || "").replace(/\s*\(.*\)\s*$/, "").trim();
         var rost = (lsGet("sheepwrld:of:gehret") || {}).roster || [], kr = c.farm ? x : (o.src === "Lamb Roster" ? x : rost.filter(function (z) { return z && z.fromLambing === x.id; })[0] || x), ku = "k" + (kidN++);
         c.kidMap = c.kidMap || {}; c.kidMap[ku] = { rec: kr, inRoster: kr !== x || o.src !== "Lambing" };
-        h += '<div class="xp-row xp-kid" data-a="kid" data-u="' + ku + '" style="cursor:pointer"><b>' + esc(recName(x)) + (x.sex ? " · " + esc(x.sex) : "") + "</b><span>" + esc([x.dob ? fmtD(x.dob) : "", k === "buck" ? (x.dam ? "out of " + x.dam : "") : (sireOnly ? "by " + sireOnly : "")].filter(Boolean).join(" · ") || "—") + "</span></div>";
+        h += '<div class="xp-row xp-kid" data-a="kid" data-u="' + ku + '" style="cursor:pointer"><b>' + esc(recName(x)) + (x.sex ? " · " + esc(x.sex) : "") + "</b><span>" + esc([x.dob ? fmtD(x.dob) : "", k === "buck" ? (x.dam ? "out of " + x.dam : "") : (sireOnly ? "by " + sireOnly : ""), (kr.price || x.price || kr.soldTo || x.soldTo) ? "Sold" + ((kr.price || x.price) ? " " + (String(kr.price || x.price).charAt(0) === "$" ? "" : "$") + (kr.price || x.price) : "") + ((kr.soldTo || x.soldTo) ? " to " + (kr.soldTo || x.soldTo) : "") : ""].filter(Boolean).join(" · ") || "—") + "</span></div>";
       });
       h += "</div>";
     }
