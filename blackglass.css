@@ -931,3 +931,8 @@ html body:not(#_a):not(#_b):not(#_c):not(#_d) :is(.gx-body .gx-card.p-5,.gx-body
 html body:not(#_a):not(#_b):not(#_c):not(#_d) :is(.gx-body .gx-card.p-5,.gx-body [data-gk=card].p-3) .space-y-2:not(:empty)>:is(div,button):not(.uppercase):not(:is(#gsc-xp:has(.xp-top,.xp-tb,.sl-lhd),#gsl-sheet,.sl-sheet,#gsc-view-pop,[data-gk=sheet],.trv-sh,#gsc-sync-overlay) *),html body:not(#_a):not(#_b):not(#_c):not(#_d) :is(.gx-body .gx-card.p-5,.gx-body [data-gk=card].p-3) button[data-gk=chip].text-left:not(:is(#gsc-xp:has(.xp-top,.xp-tb,.sl-lhd),#gsl-sheet,.sl-sheet,#gsc-view-pop,[data-gk=sheet],.trv-sh,#gsc-sync-overlay) *){background:#FBF8F1!important;border:1px solid #E6DFCF!important;border-radius:14px!important;box-shadow:none!important;margin-top:0!important}
 html body:not(#_a):not(#_b):not(#_c):not(#_d) :is(.gx-body .gx-card.p-5,.gx-body [data-gk=card].p-3) .space-y-2:not(:empty)>*+*:not(:is(#gsc-xp:has(.xp-top,.xp-tb,.sl-lhd),#gsl-sheet,.sl-sheet,#gsc-view-pop,[data-gk=sheet],.trv-sh,#gsc-sync-overlay) *){margin-top:8px!important}
 }
+/* v229: dropdown lists open white with dark words everywhere (the dark page setting made them dark-on-dark) */
+@layer gsc-ink{
+html body:not(#_a):not(#_b):not(#_c):not(#_d) select{color-scheme:light!important}
+html body:not(#_a):not(#_b):not(#_c):not(#_d) :is(option,optgroup){background-color:#FFFFFF!important;color:#1B1B1B!important}
+}

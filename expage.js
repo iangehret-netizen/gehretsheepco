@@ -351,6 +351,7 @@
     // v159: date on the left, then the show; the result runs on the line below
     rs.forEach(function (r) { var sh = showOf(r); h += '<div class="xp-res"><div class="xp-res-top"><span class="xp-res-d">' + (sh && sh.date ? fmtD(sh.date) : "—") + '</span><b>' + esc(r.showName || (sh && sh.name) || "Show") + '</b></div><div class="xp-res-r">' + esc([r.placing, r.showedAs].filter(Boolean).join(" · ") || "—") + "</div></div>"; });
     h += "</div>";
+    h += sameOnLamb(s);
     if (String(s.notes || "").trim()) h += '<div class="xp-h">Notes</div><div class="xp-card"><div class="xp-note">' + esc(s.notes) + "</div></div>";
     h += '<div class="xp-acts"><button type="button" class="xp-op" data-a="full">Full profile</button><button type="button" class="xp-op" data-a="sedit">Edit</button></div>';
     b.innerHTML = h;
@@ -406,6 +407,17 @@
     if (k === "rcancel") return editCancel(cur.id);
     if (k === "sib") { var sc = cur && cur.id, sr = sc && sc.sibMap && sc.sibMap[a.getAttribute("data-u")]; if (sr) open("rec", { rec: sr, k: "lamb", where: sc.where, farm: sc.farm, tab: sc.tab, hasEdit: sc.hasEdit }, { kind: "rec", id: sc }); return; }
     if (k === "kid") { var kc = cur && cur.id, km = kc && kc.kidMap && kc.kidMap[a.getAttribute("data-u")]; if (km) open("rec", { rec: km.rec, k: "lamb", where: km.inRoster ? "Herd › Lamb Roster" : "Herd › Lambing", farm: kc.farm, tab: kc.farm ? "of:roster" : "hd:lambroster", hasEdit: km.inRoster && !kc.farm }, { kind: "rec", id: kc }); return; }
+    if (k === "same" || k === "samepick" || k === "sameun") {
+      var rc = cur && cur.id; if (!rc || !rc.rec) return;
+      var yy = a.getAttribute("data-y"), ss = a.getAttribute("data-s");
+      if (k === "samepick") { var sel = document.querySelector('#gsc-xp [data-f="samepick"]'), v = sel && sel.value; if (!v) return; yy = v.split("|")[0]; ss = v.split("|")[1]; }
+      if (k === "sameun" && !confirm("Unlink these? Both records stay as they are.")) return;
+      var nr = saveSame(rc.rec.id, function (L) { L = L.filter(function (l) { return !(l.y === yy && l.sid === ss); }); if (k !== "sameun") L.push({ y: yy, sid: ss }); return L; });
+      if (nr) rc.rec = Object.assign({}, rc.rec, { sameAs: nr.sameAs });
+      render(); return;
+    }
+    if (k === "sameopen") { var so = a.getAttribute("data-s"); if (so) open("lamb", so, cur); return; }
+    if (k === "sameherd") { var hr = herdRec(a.getAttribute("data-h")); if (hr) open("rec", { rec: hr, k: recKind({ kind: "auto" }, hr), where: "Herd › Roster", tab: "hd:roster", hasEdit: false }, cur); return; }
     if (k === "tree") { var tn = a.getAttribute("data-n"); if (tn && window.gscOpenTree) window.gscOpenTree(tn); return; }
     if (k === "full") return sheepAction(cur.id, null);
     if (k === "sedit") return sheepAction(cur.id, "Edit");
@@ -476,8 +488,54 @@
     var seen = {}; return out.filter(function (o) { var k = norm(o.x.farmTag || o.x.tag || o.x.scrapieTag || o.x.nickname || o.x.name) || o.x.id; if (seen[k]) return false; seen[k] = 1; return true; });
   }
   function bredRecs(r) { return (herd().breeding || []).filter(function (b) { return (b.eweId ? b.eweId === r.id : (matches(b.ewe, r) || matches(b.eweTag, r))) || matches(b.buck, r); }); }
-  var SKIP = /^(id|eweId|damId|herdEweId|rosterId|lsync|fromLambing|fromLot|year|photo|photos|logo|color|ts|order|_.*|history|weights|feeds|results|children|lambs|kids|images?)$/i;
+  var SKIP = /^(id|sameAs|eweId|damId|herdEweId|rosterId|lsync|fromLambing|fromLot|year|photo|photos|logo|color|ts|order|_.*|history|weights|feeds|results|children|lambs|kids|images?)$/i;
   function pretty(k) { return ({ lEar: "L Ear", rEar: "R Ear", dob: "DOB", farmTag: "Farm Tag", scrapieTag: "Scrapie", soldTo: "Sold To", myNotes: "My Notes", ownedWith: "Owned With", damTag: "Dam Tag" })[k] || k.replace(/([A-Z])/g, " $1").replace(/^./, function (c) { return c.toUpperCase(); }); }
+  // ---------- v229: Same animal: a Herd Roster animal linked to her Show Lambs record(s) ----------
+  function showYears() { return (lsGet("sheepwrld:years") || []).filter(function (y) { return y && y !== "All Time"; }).sort().reverse(); }
+  function yrData(y) { return lsGet("sheepwrld:showbarn:" + y) || {}; }
+  function herdRec(id) { var H = herd(); return (H.herdSheep || []).concat(H.soldEwes || []).filter(function (x) { return x && x.id === id; })[0] || null; }
+  function showKeys(s) { return [s.name, s.tag, s.scrapieTag, s.nickname].map(norm).filter(Boolean); }
+  function sameLinks(r) { return Array.isArray(r.sameAs) ? r.sameAs : []; }
+  function saveSame(id, fn) {
+    var H = herd(), hit = null;
+    ["herdSheep", "soldEwes"].forEach(function (k) { (H[k] || []).forEach(function (x) { if (x && x.id === id) hit = x; }); });
+    if (!hit) return null;
+    hit.sameAs = fn(sameLinks(hit).slice());
+    lsSet("sheepwrld:herd", H); try { window.dispatchEvent(new Event("gsc-reload-herd")); } catch (e) {}
+    return hit;
+  }
+  function sameCard(r, c) {
+    if (c.farm || !herdRec(r.id)) return "";
+    var L = sameLinks(r), h = '<div class="xp-h">Show Lambs record</div><div class="xp-card">', curY = String(window.__gscYear || "");
+    if (L.length) {
+      L.forEach(function (l) {
+        var d = yrData(l.y), s = (d.sheep || []).filter(function (x) { return x.id === l.sid; })[0];
+        if (!s) { h += '<div class="xp-row"><span>Show Lambs ' + esc(l.y) + '</span><b>No longer there</b></div>'; return; }
+        var ws = ((d.weights || {})[s.id] || []).slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }), rs = (d.showResults || []).filter(function (x) { return x.sheepId === s.id; });
+        h += '<div class="xp-row xp-kid"><b>Same animal: ' + esc(s.name || s.tag || "Lamb") + " · Show Lambs " + esc(l.y) + "</b><span>" + esc([s.tag, ws[0] ? ws[0].weight + " lb on " + fmtD(ws[0].date) : "", rs.length ? rs.length + " show result" + (rs.length === 1 ? "" : "s") : ""].filter(Boolean).join(" · ") || "—") + "</span></div>";
+        h += '<div class="xp-acts" style="justify-content:flex-start;gap:8px;margin:6px 0 4px">' + (l.y === curY ? '<button type="button" class="xp-op" data-a="sameopen" data-s="' + esc(s.id) + '">Open her Show Lambs page</button>' : '<span style="font-size:13px;color:#6B6457">Switch Show Lambs to ' + esc(l.y) + " to open her page.</span>") + '<button type="button" class="xp-op" data-a="sameun" data-y="' + esc(l.y) + '" data-s="' + esc(s.id) + '">Not the same</button></div>';
+      });
+      return h + "</div>";
+    }
+    var mine = ids(r).map(norm), cands = [], all = [];
+    showYears().forEach(function (y) { (yrData(y).sheep || []).forEach(function (s) { if (!s || !s.id) return; all.push({ y: y, s: s }); if (showKeys(s).some(function (k) { return mine.indexOf(k) >= 0; })) cands.push({ y: y, s: s }); }); });
+    cands.slice(0, 4).forEach(function (o) {
+      h += '<div class="xp-row xp-kid"><b>Same animal? ' + esc(o.s.name || o.s.tag) + " · Show Lambs " + esc(o.y) + "</b><span>" + esc([o.s.tag, o.s.showman ? "shown by " + o.s.showman : ""].filter(Boolean).join(" · ") || "—") + "</span></div>";
+      h += '<div class="xp-acts" style="justify-content:flex-start;margin:6px 0 4px"><button type="button" class="xp-op" data-a="same" data-y="' + esc(o.y) + '" data-s="' + esc(o.s.id) + '">Yes, same animal</button></div>';
+    });
+    if (!all.length) return cands.length ? h + "</div>" : "";
+    h += '<div style="font-size:13px;color:#6B6457;margin:' + (cands.length ? "10px" : "2px") + ' 0 6px">' + (cands.length ? "Or pick her from Show Lambs:" : "Was she shown? Pick her Show Lambs record to link them as the same animal.") + "</div>";
+    h += '<select data-f="samepick" style="width:100%;padding:10px;border:1px solid #CFC5AE;border-radius:12px;background:#FFF;font:15px Inter,system-ui;color:#1B1B1B"><option value="">Pick a Show Lambs lamb…</option>' + all.map(function (o) { return '<option value="' + esc(o.y + "|" + o.s.id) + '">' + esc([o.s.name || "", o.s.tag || "", o.y].filter(Boolean).join(" · ")) + "</option>"; }).join("") + "</select>";
+    h += '<div class="xp-acts" style="justify-content:flex-start;margin-top:8px"><button type="button" class="xp-op" data-a="samepick">Link as same animal</button></div>';
+    return h + "</div>";
+  }
+  window.gscSameHerdFor = function (s) { try { var y = String(window.__gscYear || ""), H = herd(), m = (H.herdSheep || []).concat(H.soldEwes || []).filter(function (x) { return x && sameLinks(x).some(function (l) { return l.y === y && l.sid === s.id; }); })[0]; return m ? { id: m.id, name: recName(m) } : null; } catch (e) { return null; } };
+  document.addEventListener("click", function (e) { var t = e.target && e.target.closest && e.target.closest("[data-gsc-sameherd]"); if (!t) return; e.preventDefault(); e.stopPropagation(); var hr = herdRec(t.getAttribute("data-gsc-sameherd")); if (hr) open("rec", { rec: hr, k: recKind({ kind: "auto" }, hr), where: "Herd › Roster", tab: "hd:roster", hasEdit: false }); }, true);
+  function sameOnLamb(s) {
+    var y = String(window.__gscYear || ""), H = herd(), m = (H.herdSheep || []).concat(H.soldEwes || []).filter(function (x) { return x && sameLinks(x).some(function (l) { return l.y === y && l.sid === s.id; }); })[0];
+    if (!m) return "";
+    return '<div class="xp-h">Herd Roster</div><div class="xp-card"><div class="xp-row xp-kid" data-a="sameherd" data-h="' + esc(m.id) + '" style="cursor:pointer"><b>Same animal: ' + esc(recName(m)) + "</b><span>Open her Herd Roster page ›</span></div></div>";
+  }
   function renderRec(b, c) {
     var r = c.rec, k = c.k, t0 = today0(), h = "", sub1 = [r.breed, r.sex].filter(Boolean).join(" · "), tg = [r.farmTag || r.tag, r.scrapieTag ? "Scrapie " + r.scrapieTag : "", r.rEar ? "R " + r.rEar : "", r.lEar ? "L " + r.lEar : ""].filter(Boolean).join(" · ");
     h += top(c.where, recName(r), [esc(sub1), esc(tg)].filter(Boolean).join("<br>"));
@@ -549,6 +607,7 @@
     if (c.edit) { h = h.replace(/<div class="xp-h">Details<\/div><div class="xp-card">[\s\S]*$/, ""); h += editCard(c); }
     else {
       h += treeCard(r, k);
+      h += sameCard(r, c);
       h += sibsCard(r, c);
       h += recentCard(r, c);
       h += '<div class="xp-acts">' + (c.hasEdit ? '<button type="button" class="xp-op" data-a="redit">Edit</button>' : "") + "</div>";

@@ -452,6 +452,8 @@
     var part = function (t, list) { list = list.filter(function (x) { return String(x[1] || "").trim(); }); return list.length ? sec(t) + card('<div class="sl-about">' + list.map(function (x) { return kv(x[0], x[1]); }).join("") + "</div>") : ""; };
     var h = part("The lamb", top) + part("Family", fam) + part("Tags", ids) + part("More", more);
     if (!h) h = card(note("Nothing filled in yet. Tap Edit details to add sire, dam, tags and more."));
+    var hm = window.gscSameHerdFor ? window.gscSameHerdFor(s) : null; // v229: same animal as a Herd Roster ewe
+    if (hm) h += sec("Herd Roster") + card('<div class="sl-row" data-gsc-sameherd="' + esc(hm.id) + '" style="cursor:pointer"><span class="l"><b>Same animal: ' + esc(hm.name) + '</b><small>Open her Herd Roster page</small></span><span class="r"><b>\u203a</b></span></div>');
     return h + '<button type="button" class="sl-gold" data-a="ledit">Edit details</button>';
   }
   function showsTab(s) {
