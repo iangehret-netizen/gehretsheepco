@@ -1942,12 +1942,12 @@ function GxSMSettings(){useGx("gx:smtick",0);var r=useGx("gx:smroot",null)||gxSM
   return gxE("div",{className:"pb-16"},gxE(GxExportSection,{top:!0}),
     gxSection("Your Showman View",gxE("div",{className:"space-y-2 text-sm gx-smv",style:{color:Ge}},
       gxE("div",null,"Showing records for ",gxE("b",null,r.label||"—"),"."),
-      gxE("div",null,r.active?"Anything you add is sent to Gehret Sheep Co for approval. You can fix or delete only entries you made.":"This code has been turned off — your records are view only."),
+      gxE("div",null,r.active?"Anything you add goes into Gehret Sheep Co\u2019s records. You can fix or delete only entries you made.":"This code has been turned off — your records are view only."),
       info&&info.unsent?gxE("div",{className:"p-2",style:{background:"#FFF4E0",borderRadius:"10px"}},gxE("div",{className:"text-sm",style:{color:"#7A5200",fontWeight:600}},info.unsent+" entr"+(info.unsent===1?"y":"ies")+" waiting to send"),
         gxE("div",{className:"text-xs",style:{color:"#7A5200"}},"Entries send on their own a moment after you save. If there's no signal, they send as soon as there is."),
         info.queued.slice(0,20).map(function(q){return gxE("div",{key:q.id,className:"text-xs",style:{color:"#444"}},"\u2022 "+q.text+(q.y?" ("+q.y+")":""))}),
         gxE("div",{className:"pt-2"},gxE(tt,{onClick:function(){window.gscSMSendNow&&window.gscSMSendNow()}},"Send now"))):null,
-      info&&info.waiting&&info.waiting.length?gxE("div",{className:"p-2",style:{background:"#F1EFEA",borderRadius:"10px"}},gxE("div",{className:"text-sm",style:{color:Ge,fontWeight:600}},info.waiting.length+" waiting for approval"),
+      info&&info.waiting&&info.waiting.length?gxE("div",{className:"p-2",style:{background:"#F1EFEA",borderRadius:"10px"}},gxE("div",{className:"text-sm",style:{color:Ge,fontWeight:600}},info.waiting.length+" sent, not added yet"),
         info.waiting.slice(0,30).map(function(q){return gxE("div",{key:q.id,className:"text-xs",style:{color:"#444"}},"\u2022 "+q.text+(q.y?" ("+q.y+")":""))})):null,
       gxE("div",{className:"pt-2"},gxBtn("Take the tour again",function(){window.gscSMTour&&window.gscSMTour()})),gxE("div",{className:"pt-2"},gxBtn("Leave showman view",function(){window.gscSMLeave&&window.gscSMLeave()},{danger:!0})))))}
 
@@ -1976,7 +1976,7 @@ function GxSMOwner(){var cfg=useGx(GXK.sm,{}),log=(useGx(GXK.smlog,[])||[]).filt
   function when(t){var d=new Date(t);return(d.getMonth()+1)+"/"+d.getDate()+" "+d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}
   function logRow(l,showConf){return gxE("div",{key:l.id,className:"text-xs py-1.5",style:{borderTop:"1px solid #EEE9DD",color:"#444"}},
     gxE("div",null,gxE("b",{style:{color:Ge}},l.label)," · ",l.sheep||"",l.y?" ("+l.y+")":""," · ",gxE("span",{className:"text-neutral-500"},when(l.ts))),
-    gxE("div",{style:{color:l.rejected?"#8C4A4A":Ge}},l.text,l.denied?" \u2014 denied":l.rejected?" \u2014 not applied ("+l.rejected+")":l.approved?" \u2014 approved":""),
+    gxE("div",{style:{color:l.rejected?"#8C4A4A":Ge}},l.text,l.denied?" \u2014 denied":l.rejected?" \u2014 not applied ("+l.rejected+")":l.undone?" \u2014 undone":l.auto?" \u2014 added":l.approved?" \u2014 approved":""),
     showConf&&l.conflict&&!l.conflict.resolved?gxE("div",{className:"flex gap-2 flex-wrap mt-1"},gxE("span",{style:{color:"#8C4A4A",fontWeight:600}},"Two weights on "+gxFmt(l.conflict.date)+":"),
       gxBtn("Keep mine ("+l.conflict.mineW+" lb)",function(){window.gscSM.resolve(l.id,"mine")}),gxBtn("Use theirs ("+l.conflict.theirsW+" lb)",function(){window.gscSM.resolve(l.id,"theirs")})):null,
     l.conflict&&l.conflict.resolved?gxE("div",{className:"text-neutral-500"},"Weights sorted out — kept "+(l.conflict.resolved==="mine"?"yours":"theirs")+"."):null)}
@@ -1995,7 +1995,14 @@ function GxSMOwner(){var cfg=useGx(GXK.sm,{}),log=(useGx(GXK.smlog,[])||[]).filt
         gxE("div",{className:"text-xs",style:{color:"#444",minWidth:0}},gxE("div",null,gxE("b",{style:{color:Ge}},x.label)," \u00b7 ",x.sheep||"",x.y?" ("+x.y+")":""," \u00b7 ",gxE("span",{className:"text-neutral-500"},when(x.op&&x.op.ts||x.ts))),gxE("div",{className:"text-sm",style:{color:Ge}},x.text)),
         gxE("div",{className:"flex gap-1 flex-shrink-0"},gxE("button",{type:"button","aria-label":"Approve",onClick:function(){window.gscSM.approve([x.id])},className:"px-3 py-1 text-sm",style:{background:"#2E7D32",color:"#FFFFFF",borderRadius:"999px",fontWeight:700}},"\u2713"),
           gxE("button",{type:"button","aria-label":"Deny",onClick:function(){window.gscSM.deny([x.id])},className:"px-3 py-1 text-sm",style:{border:"1px solid #8C4A4A",color:"#8C4A4A",borderRadius:"999px",fontWeight:700}},"\u2715")))}))));
-  return gxE(gxF,null,appr,
+  var recent=log.filter(function(l){return l.auto}).slice(-60).reverse(),ems=ge.useState(""),eMsg=ems[0],setEMsg=ems[1];
+  function doUndo(l){if(!window.gscSM||!window.gscSM.undo)return;var r=window.gscSM.undo(l.id);if(!r.ok&&r.changed){if(!confirm("This was changed again after "+(l.label||"the family")+"'s entry. Undo it anyway? What was there before their entry comes back."))return;r=window.gscSM.undo(l.id,!0)}setEMsg(r.ok?"Undone: "+l.text+(l.sheep?" ("+l.sheep+")":""):(r.msg||"Couldn't undo"))}
+  var ent=gxSection("Family Entries ("+recent.length+")",gxE("div",null,ckRow,gxNote("Entries from family codes go straight into your records. If one is wrong, tap Undo next to it. Only that one entry is put back the way it was."),
+    eMsg?gxE("div",{className:"text-sm py-1",style:{color:"#2F6A2F",fontWeight:600}},eMsg):null,
+    recent.length===0?gxE("div",{className:"text-sm text-neutral-400"},"No family entries yet."):recent.map(function(l){return gxE("div",{key:l.id,className:"flex items-start justify-between gap-2 py-2",style:{borderTop:"1px solid #EEE9DD"}},
+      gxE("div",{className:"text-xs",style:{color:"#444",minWidth:0}},gxE("div",null,gxE("b",{style:{color:Ge}},l.label)," \u00b7 ",l.sheep||"",l.y?" ("+l.y+")":""," \u00b7 ",gxE("span",{className:"text-neutral-500"},when(l.ts))),gxE("div",{className:"text-sm",style:{color:Ge,textDecoration:l.undone?"line-through":"none"}},l.text)),
+      l.undone?gxE("span",{className:"text-xs flex-shrink-0",style:{color:"#6B6457",fontWeight:700,padding:"6px 4px"}},"Undone"):gxBtn("Undo",function(){doUndo(l)}))})));
+  return gxE(gxF,null,ent,pend.length?appr:null,
     gxSection("Showman Codes",gxE("div",null,gxNote("Type a code on an exhibitor card (Roster → Exhibitors → edit → Showman Code). Put the same code on siblings' cards to share it. Each code covers only the years it's typed in. Set its permissions here, then send the invite."),
       codes.length===0?gxE("div",{className:"text-sm text-neutral-400 py-3"},"No codes yet."):gxE("div",{className:"space-y-2"},codes.map(function(code){var f=found[code],conf=C.codes[code]||{},st=!f?"Not on any exhibitor card":!conf.setup?"New — tap to set up":conf.on?"On":"Off";
         return gxCard([gxE("div",{key:"h",className:"flex items-start justify-between gap-2 flex-wrap"},gxE("div",null,gxE("div",{className:"text-base",style:{color:Ge,fontWeight:700,letterSpacing:".05em"}},code),
@@ -2564,7 +2571,7 @@ function GxHerdSales(){var raw=useOf(GX_HLR);useGx("gx:hbf","");
 var GxSetCtx=ge.createContext(null);
 var GX_SETGRP=[["rec","Records, Imports & Backups"],["showmen","Showmen"],["years","Years"],["layout","Tabs, Columns & Layout"],["lists","Lists, Breeds & Bucks"],["farm","This Farm"],["help","Help"],["more","More"]];
 var GX_SETORD=[[/^breed tabs/,"lists"],[/^backup/,"rec"],[/^check for duplicates/,"rec"],[/^import animals/,"rec"],[/^pdf & excel/,"rec"],
-  [/^needs attention/,"showmen"],[/^new from showmen/,"showmen"],[/^showman activity/,"showmen"],[/^showman codes/,"showmen"],[/^waiting for your approval/,"showmen"],[/showm[ae]n/,"showmen"],
+  [/^family entries/,"showmen"],[/^needs attention/,"showmen"],[/^new from showmen/,"showmen"],[/^showman activity/,"showmen"],[/^showman codes/,"showmen"],[/^waiting for your approval/,"showmen"],[/showm[ae]n/,"showmen"],
   [/^manage years/,"years"],[/^year bar/,"years"],[/year/,"years"],
   [/^what you see/,"layout"],[/^lambs list/,"layout"],[/^ewes list/,"layout"],[/^bucks list/,"layout"],[/^other farms dam/,"layout"],[/^buttons at the top/,"layout"],[/^app section order/,"layout"],[/^breeding columns/,"layout"],[/^hide or delete tabs/,"layout"],[/^fields on each tab/,"layout"],[/^herd roster columns/,"layout"],[/^lambing columns/,"layout"],[/^roster columns/,"layout"],[/^tab order/,"layout"],[/^when the app opens/,"layout"],[/columns|order|tabs/,"layout"],
   [/^breeds/,"lists"],[/^edit bucks/,"lists"],[/^health products/,"lists"],[/^manage feeds/,"lists"],[/feed|breed|buck|product/,"lists"],

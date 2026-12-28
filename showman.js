@@ -101,7 +101,10 @@
     if (op.k === "feed") return v + " feed record" + (e.date ? " for " + fmt(e.date) : "");
     if (op.k === "health") return v + " health record" + (e.product || e.type ? ": " + (e.product || e.type) : "") + (e.date ? " on " + fmt(e.date) : "");
     if (op.k === "result") return v + " result" + (e.placing ? ": " + e.placing : "") + (e.showName ? " at " + e.showName : "");
-    if (op.k === "sheep") return "Changed " + Object.keys(op.patch || {}).join(", ");
+    if (op.k === "sheep") {
+      var NM = { targetWeight: "target weight", targetDate: "target show date", name: "name", tag: "tag", breed: "breed", sex: "sex", dob: "birth date", birthdate: "birth date", sire: "sire", dam: "dam", notes: "notes", inBarn: "in barn", breeder: "breeder", scrapieTag: "scrapie tag" };
+      return "Changed " + Object.keys(op.patch || {}).map(function (f) { var n = NM[f] || f.replace(/([A-Z])/g, " $1").toLowerCase(), val = op.patch[f]; return n + (val != null && val !== "" && typeof val !== "object" ? " to " + val : ""); }).join(", ");
+    }
     return v;
   }
 
@@ -253,6 +256,58 @@
     if (res.ok) pushKey(key, d);
     return res;
   }
+  // v221: showman entries go straight into your records; each one keeps what was there before, so it can be undone on its own
+  function snapOf(d, op) {
+    if (op.k === "sheep") {
+      var s = (d.sheep || []).filter(function (x) { return x.id === op.sid; })[0] || {}, b = {};
+      Object.keys(op.patch || {}).forEach(function (f) { if (!LOCKED_FIELDS[f]) b[f] = s.hasOwnProperty(f) ? clone(s[f] === undefined ? null : s[f]) : { __none: 1 }; });
+      return b;
+    }
+    var eid = op.e && op.e.id;
+    if (op.k === "result") return clone((d.showResults || []).filter(function (r) { return r.id === eid; })[0] || null);
+    var key = KIND[op.k]; if (!key) return null;
+    return clone(((d[key] || {})[op.sid] || []).filter(function (x) { return x.id === eid; })[0] || null);
+  }
+  function autoApply(code, label, op, sheepName) {
+    var key = "sheepwrld:showbarn:" + op.y, d = lsGet(key);
+    var base = { id: op.id, ts: Date.now(), code: code, label: label, y: op.y, k: op.k, a: op.a, sid: op.sid, sheep: sheepName, text: summary(op, sheepName) };
+    if (!d) { addLog(Object.assign(base, { seen: false, rejected: "that year is gone" })); return; }
+    var before = snapOf(d, op), res = applyOp(d, op);
+    if (!res.ok) { addLog(Object.assign(base, { seen: false, rejected: res.msg })); return; }
+    var after = snapOf(d, op);
+    pushKey(key, d);
+    addLog(Object.assign(base, { seen: !res.conflict, approved: true, auto: true, conflict: res.conflict || null, undo: { eid: op.e && op.e.id, before: before, after: after } }));
+    try { window.dispatchEvent(new Event("gsc-reload-season")); } catch (e) {}
+  }
+  function undoEntry(logId, force) {
+    var log = lsGet("sheepwrld:showmanlog") || [], l = log.filter(function (x) { return x.id === logId; })[0];
+    if (!l || !l.undo || l.undone) return { ok: false, msg: "Already undone" };
+    var key = "sheepwrld:showbarn:" + l.y, d = lsGet(key);
+    if (!d) return { ok: false, msg: "That year is gone" };
+    var u = l.undo, changed = false;
+    if (l.k === "sheep") {
+      var s = (d.sheep || []).filter(function (x) { return x.id === l.sid; })[0];
+      if (!s) return { ok: false, msg: "That lamb is no longer in " + l.y };
+      var cur = function (f) { return s.hasOwnProperty(f) ? (s[f] === undefined ? null : s[f]) : { __none: 1 }; };
+      if (!force && Object.keys(u.before || {}).some(function (f) { return !same(cur(f), (u.after || {})[f]); })) return { ok: false, changed: true };
+      Object.keys(u.before || {}).forEach(function (f) { var b = u.before[f]; if (b && b.__none) delete s[f]; else s[f] = clone(b); });
+    } else {
+      var list, put;
+      if (l.k === "result") { list = d.showResults = d.showResults || []; }
+      else { var k = KIND[l.k]; d[k] = d[k] || {}; list = d[k][l.sid] = (d[k][l.sid] || []).slice(); }
+      var i = -1; list.forEach(function (x, j) { if (x.id === u.eid) i = j; });
+      if (!force && (i >= 0 ? !same(list[i], u.after) : !!u.after)) return { ok: false, changed: true };
+      if (i >= 0) list.splice(i, 1);
+      if (u.before) list.push(clone(u.before));
+      if (l.k !== "result") { list.sort(function (a, b) { return new Date(a.date) - new Date(b.date); }); d[KIND[l.k]][l.sid] = list; }
+    }
+    pushKey(key, d);
+    l.undone = Date.now(); l.seen = true;
+    pushKey("sheepwrld:showmanlog", log);
+    try { window.dispatchEvent(new Event("gsc-reload-season")); } catch (e) {}
+    schedulePublish();
+    return { ok: true, changed: changed };
+  }
   async function handleInbox(docSnap) {
     var FB = window.__fb, ref = docSnap.ref, h = ref.parent.parent.id, code = hashToCode[h];
     if (!code) { await publishAll(); code = hashToCode[h]; }
@@ -277,7 +332,7 @@
       } else if (!canEdit(conf.perms, op.k)) res = { ok: false, msg: "no permission" };
       else ok = true;
     }
-    if (ok) queueForApproval(code, label, op, sheepName);
+    if (ok) autoApply(code, label, op, sheepName);
     else addLog({ id: op.id, ts: Date.now(), code: code, label: label, y: op.y, k: op.k, a: op.a, sid: op.sid, sheep: sheepName,
       text: summary(op, sheepName), seen: false, rejected: res.msg, conflict: null });
     try { await FB.deleteDoc(ref); } catch (e) { console.error("[GSC Showman] inbox delete failed:", e); }
@@ -337,6 +392,7 @@
   window.gscSM = {
     check: checkInbox, lastChecked: function () { return lsGet("__smchecked") || 0; }, ready: function () { return !!owner; },
     approve: function (ids) { decide(ids, true); }, deny: function (ids) { decide(ids, false); },
+    undo: undoEntry,
     scan: scan, norm: norm, codeSheep: codeSheep, publish: schedulePublish,
     resolve: function (logId, keep) {
       var log = lsGet("sheepwrld:showmanlog") || [], l = log.filter(function (x) { return x.id === logId; })[0];
@@ -384,7 +440,7 @@
   function smStatus() {
     if (!SM) return;
     var p = pending(), un = p.filter(function (o) { return !o.sent; }).length, wait = p.length - un, el = document.getElementById("gsc-sm-status");
-    var txt = [smPaused ? "Paused \u2014 tap to resume" : "", un ? un + " waiting to send" : "", wait ? wait + " waiting for approval" : ""].filter(Boolean).join(" \u00b7 ");
+    var txt = [smPaused ? "Paused \u2014 tap to resume" : "", un ? un + " waiting to send" : "", wait ? wait + " sent, not added yet" : ""].filter(Boolean).join(" \u00b7 ");
     if (!txt) { if (el) el.remove(); return; }
     if (!el) {
       el = document.createElement("div"); el.id = "gsc-sm-status";

@@ -1054,8 +1054,8 @@
     { t: "Summary", x: "Your next show, which lambs are due to be weighed, and a quick look at each lamb. The Weekly Report is here too.", g: "today", el: function () { return nav("today"); } },
     { t: "Data", x: "Weights, Feeds, Exercise and Health. Add a weigh-in here and watch each lamb\u2019s gain on the graph.", g: "data", el: function () { return nav("data"); } },
     { t: "Shows", x: "The show calendar (only shows your lambs are entered in) and your show results.", g: "shows", el: function () { return nav("shows"); } },
-    { t: "More", x: "Make a PDF or Excel file of your records, see what\u2019s waiting for approval, or replay this tour.", g: "more", el: function () { return nav("more"); } },
-    { t: "How your entries work", x: "Anything you add or change is sent to Gehret Sheep Co on its own, a moment after you save. If there\u2019s no signal, it sends as soon as there is. It becomes part of the records once it\u2019s approved. You can fix or delete only entries you made." },
+    { t: "More", x: "Make a PDF or Excel file of your records, see what\u2019s waiting to send, or replay this tour.", g: "more", el: function () { return nav("more"); } },
+    { t: "How your entries work", x: "Anything you add or change is sent to Gehret Sheep Co on its own, a moment after you save. If there\u2019s no signal, it sends as soon as there is. It goes into the farm\u2019s records as soon as Gehret Sheep Co\u2019s app gets it. You can fix or delete only entries you made." },
     { t: "That\u2019s the tour", x: "Replay it any time from More \u2192 Take the tour again.", end: 1 }
   ];
   var ix = 0, box = null, iv = null;
