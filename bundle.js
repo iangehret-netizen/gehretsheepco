@@ -1375,7 +1375,7 @@ function gxOfData(id){if(!id)return null;var k=gxOfKey(id);if(Object.prototype.h
   if(!gxOfReq[k]){gxOfReq[k]=1;window.storage.get(k).then(function(r){return r&&r.value?JSON.parse(r.value):null}).catch(function(){return null}).then(function(v){if(!Object.prototype.hasOwnProperty.call(gxS.vals,k))gxS.vals[k]=Object.assign(gxOfBlank(),v||{});gxNotify(k)})}
   return null}
 function useOf(id){useGx(id?gxOfKey(id):"gx:none",null);return gxOfData(id)}
-window.gscOfSave=function(id,fn){return gxOfSave(id,fn)};function gxOfSave(id,fn){var live=gxOfData(id);if(!live){var raw=localStorage.getItem("gsc:"+gxOfKey(id));live=raw?JSON.parse(raw):null}var cur=Object.assign(gxOfBlank(),live||{}),c=JSON.parse(JSON.stringify(cur)),n=fn(c)||c;n=wfGuard(id,cur,n);gxOfSoldSync(cur,n);if(!wfOnFor(id)&&!(window.gscFeedFarm&&window.gscFeedFarm(id)))ofSalesToRoster(n);ofFillEweDob(n);gxSet(gxOfKey(id),n)}
+window.gscOfSave=function(id,fn){return gxOfSave(id,fn)};function gxOfSave(id,fn){var live=gxOfData(id);if(!live){var raw=localStorage.getItem("gsc:"+gxOfKey(id));live=raw?JSON.parse(raw):null}var cur=Object.assign(gxOfBlank(),live||{}),c=JSON.parse(JSON.stringify(cur)),n=fn(c)||c;n=wfGuard(id,cur,n);gxOfSoldSync(cur,n);if(id!==GX_HLR&&!(n&&n.__herd)&&!wfOnFor(id)&&!(window.gscFeedFarm&&window.gscFeedFarm(id)))ofDamProfiles(cur,n);if(!wfOnFor(id)&&!(window.gscFeedFarm&&window.gscFeedFarm(id)))ofSalesToRoster(n);ofFillEweDob(n);gxSet(gxOfKey(id),n)}
 /* v61: sale lots are copied into the Roster year of the sale (one way, add-only) */
 function ofLotYear(s,l){var sy=gxYear(s.date),m=/^(\d{2})\d{2,}/.exec(String(l.tag||"").trim()),ty=m?String(2000+ +m[1]):"";if(sy&&ty&&Math.abs(+ty-+sy)<=1)return ty;return sy||gxYear(l.dob)||""}
 function ofSalesToRoster(x){var added=0;x.roster=x.roster||[];x.years=x.years||[];
@@ -2260,6 +2260,11 @@ function GxBuckBook(p){var es=ge.useState(null),edit=es[0],setEdit=es[1],ss=ge.u
 /* ---- birth year from a tag (19134 -> 2018), Other Farms only ---- */
 function gxTagYear(t){var m=/^(\d{2})\d{2,}/.exec(String(t||"").trim()),cy=new Date().getFullYear()%100;return m&&+m[1]>=5&&+m[1]<=cy+1?2000+ +m[1]-1:null}
 function ofEweYear(e){var y=gxYear(e.dob);return y?+y:gxTagYear(e.tag)}
+/* v226: Other Farms: a dam typed on a lamb or sale lot gets her own ewe profile on that farm (only for lambs added or changed in this save) */
+function ofDamProfiles(prev,n){n.ewes=n.ewes||[];var pr={},pl={};(prev.roster||[]).forEach(function(r){if(r)pr[r.id]=r});(prev.sales||[]).forEach(function(s){(s.lots||[]).forEach(function(l){pl[s.id+":"+l.id]=l})});
+  function add(dam,ds,from,breed){var t=String(dam||"").trim();if(!t||ofEweFor(n,t))return;n.ewes.push({id:Nr(),tag:t,name:"",nickname:"",breed:"",sire:String(ds||"").trim(),damSire:"",dob:"",notes:"Added on its own from "+from+".",autoDam:!0})}
+  (n.roster||[]).forEach(function(r){if(!r)return;var o=pr[r.id];if(o&&gxNorm(o.dam)===gxNorm(r.dam))return;add(r.dam,"","lamb "+(r.farmTag||r.scrapieTag||r.nickname||""))});
+  (n.sales||[]).forEach(function(s){(s.lots||[]).forEach(function(l){var o=pl[s.id+":"+l.id];if(o&&gxNorm(o.damTag)===gxNorm(l.damTag))return;add(l.damTag,l.damSire,"sale lot "+(l.lot||l.tag||""))})})}
 function ofFillEweDob(x){var n=0;(x.ewes||[]).forEach(function(e){if(!String(e.dob||"").trim()){var y=gxTagYear(e.tag);if(y){e.dob=y+"-12-01";n++}}});return n}
 function ofNeedsDob(x){return(x.ewes||[]).some(function(e){return!String(e.dob||"").trim()&&gxTagYear(e.tag)})}
 function gxYearHead(y,first){return gxE("div",{key:"yh-"+y,className:"col-span-full",style:{gridColumn:"1 / -1",padding:first?"2px 0 2px":"12px 0 2px"}},first?null:gxE("div",{style:{borderTop:"2px solid #DDD8CC",marginBottom:6}}),gxE("div",{className:"text-[11px] uppercase tracking-wider",style:{color:"#8A8270",fontWeight:700}},y?"Born "+y:"No birth year"))}
