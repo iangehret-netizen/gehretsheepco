@@ -119,7 +119,7 @@
   function shown() { var sk = get("__linkskip") || {}; return pass(true).unmatched.filter(function (u) { return !sk[u.kind + ":" + u.id]; }); }
   function pill() {
     var tab = window.__gscTab || "", el = document.getElementById("gsc-link-pill");
-    var on = !isSM() && /^hd:(breeding|lambing|roster)$/.test(tab) && !document.documentElement.classList.contains("gsc-xp"), n = on ? shown().length : 0;
+    var on = !isSM() && /^hd:(breeding|lambing|roster)$/.test(tab) && !document.documentElement.classList.contains("gsc-xp") && ![].some.call(document.querySelectorAll("button"), function (b) { return b.offsetParent !== null && /^(save|save changes|save record)$/i.test((b.textContent || "").trim()); }) && ![].some.call(document.querySelectorAll(".fixed.inset-0, #gsc-view-pop, #gsl-sheet"), function (m) { return m.offsetParent !== null || getComputedStyle(m).position === "fixed"; }), n = on ? shown().length : 0;
     if (!n) { if (el) el.remove(); return; }
     if (!el) {
       el = document.createElement("button"); el.type = "button"; el.id = "gsc-link-pill";
@@ -153,5 +153,6 @@
     }
     pill();
   }
-  setTimeout(function () { tick(true); setInterval(tick, 2500); }, 3000);
+  var pc = null; function pillSoon() { if (pc) return; pc = setTimeout(function () { pc = null; pill(); }, 120); }
+  setTimeout(function () { tick(true); setInterval(tick, 2500); try { new MutationObserver(pillSoon).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); new MutationObserver(pillSoon).observe(document.body, { childList: true }); } catch (e) {} document.addEventListener("click", function () { setTimeout(pill, 300); }, true); }, 3000);
 })();

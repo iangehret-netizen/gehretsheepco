@@ -509,11 +509,33 @@
       h += "</div>";
     }
     if (k === "ewe" && !c.farm) {
+      // v224: Grand Babies: lambs out of her daughters that stayed in the herd
+      var Hh = herd(), Lr = Hh.lambing || [], ros = (lsGet("sheepwrld:of:gehret") || {}).roster || [];
+      var daughters = (Hh.herdSheep || []).concat(Hh.soldEwes || []).filter(function (e) {
+        if (!e || e.id === r.id) return false;
+        var src = e.fromLambId && Lr.filter(function (l) { return l.id === e.fromLambId; })[0];
+        return src ? (src.damId ? src.damId === r.id : matches(src.dam, r)) : matches(e.dam, r);
+      });
+      var gb = []; daughters.forEach(function (dg) { offspring(dg, null).forEach(function (o) { if (o.x.damId ? o.x.damId === dg.id : (matches(o.x.dam, dg) || matches(o.x.damTag, dg))) gb.push({ o: o, dg: dg }); }); });
+      if (gb.length) {
+        c.kidMap = c.kidMap || {}; var gN = 0;
+        h += '<div class="xp-h">Grand Babies (' + gb.length + ')</div><div class="xp-card">';
+        var lastD = null;
+        gb.forEach(function (g) {
+          var x = g.o.x, dn = recName(g.dg);
+          if (dn !== lastD) { h += '<div class="xp-yr">Out of ' + esc(dn) + "</div>"; lastD = dn; }
+          var kr = g.o.src === "Lamb Roster" ? x : ros.filter(function (z) { return z && z.fromLambing === x.id; })[0] || x, ku = "g" + (gN++);
+          c.kidMap[ku] = { rec: kr, inRoster: kr !== x || g.o.src !== "Lambing" };
+          var so = String(x.sire || "").replace(/\s*\(.*\)\s*$/, "").trim();
+          h += '<div class="xp-row xp-kid" data-a="kid" data-u="' + ku + '" style="cursor:pointer"><b>' + esc(recName(x)) + (x.sex ? " · " + esc(x.sex) : "") + "</b><span>" + esc([x.dob ? fmtD(x.dob) : "", so ? "by " + so : ""].filter(Boolean).join(" · ") || "—") + "</span></div>";
+        });
+        h += "</div>";
+      }
       var brAll = bredRecs(r).filter(function (b) { return b.eweId ? b.eweId === r.id : !matches(b.buck, r); }).sort(function (a2, b2) { return (dnum(b2.breedingDate) || 0) - (dnum(a2.breedingDate) || 0); });
       if (brAll.length) {
         h += '<div class="xp-h">Breeding (' + brAll.length + ')</div><div class="xp-card">';
         brAll.slice(0, 20).forEach(function (b) {
-          var res = [b.actualLambing ? "Lambed " + fmtD(b.actualLambing) : (b.expectedLambing || b.expLambing) ? "Due " + fmtD(b.expectedLambing || b.expLambing) : "", b.bornAlive ? b.bornAlive + " born alive" : "", b.rebreedDate ? "Re-bred " + fmtD(b.rebreedDate) + (b.rebreedBuck ? " to " + b.rebreedBuck : "") : ""].filter(Boolean).join(" · ");
+          var res = [b.actualLambing ? "Lambed " + fmtD(b.actualLambing) : (b.expectedLambing || b.expLambing) ? "Due " + fmtD(b.expectedLambing || b.expLambing) : "", b.settled ? (b.settled === "Yes" ? "Settled" : "Did not settle") : "", b.bornAlive ? b.bornAlive + " born alive" : "", b.rebreedDate ? "Re-bred " + fmtD(b.rebreedDate) + (b.rebreedBuck ? " to " + b.rebreedBuck : "") : ""].filter(Boolean).join(" · ");
           h += '<div class="xp-row xp-kid"><b>' + esc((fmtD(b.breedingDate) || "No date") + (b.buck ? " · " + b.buck : "")) + "</b><span>" + esc([b.via, res].filter(Boolean).join(" · ") || "—") + "</span></div>";
         });
         h += "</div>";
