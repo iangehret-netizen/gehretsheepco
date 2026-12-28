@@ -890,12 +890,12 @@
   }
   // v103: Herd Roster pop-up — pedigree bracket (option 1): animal | sire, dam | 4 grandparents. Tap any name for the full tree.
   function treeBracket(r) {
-    var lv = window.gscTreeLv ? window.gscTreeLv(r.name, 2) : null;
+    var lv = window.gscTreeLv ? window.gscTreeLv(r.name, 3) : null;
     if (!lv || lv.length < 3) return null;
-    var par = lv[1], gp = lv[2];
+    var par = lv[1], gp = lv[2], gg = lv[3] || [];
     if (!par[0].n && !par[1].n) return null;
-    function box(e, lab, big) {
-      var has = e && e.n, b = el("div", "border:1px solid " + LINE + ";border-radius:8px;padding:5px 7px;background:" + (big ? "#FBF6E9" : "#fff") + ";min-width:0;font-size:" + (big ? 13 : 12) + "px;line-height:1.25;" + (has ? "cursor:pointer;" : ""));
+    function box(e, lab, big, sm) {
+      var has = e && e.n, b = el("div", "border:1px solid " + LINE + ";border-radius:8px;padding:" + (sm ? "3px 5px" : "5px 7px") + ";background:" + (big ? "#FBF6E9" : "#fff") + ";min-width:0;font-size:" + (big ? 13 : sm ? 11 : 12) + "px;line-height:1.25;" + (has ? "cursor:pointer;" : ""));
       if (lab) b.appendChild(el("div", "font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#9A7A2E;font-weight:700;", esc(lab)));
       b.appendChild(el("div", "font-weight:" + (big || lab ? 700 : 500) + ";color:" + (has ? INK : "#B5AFA3") + ";overflow-wrap:anywhere;", esc(has ? e.n : "—")));
       if (big && (r.rEar || r.lEar || r.birthdate)) b.appendChild(el("div", "font-size:11px;color:" + SOFT + ";margin-top:2px;", esc([r.rEar || r.lEar, r.birthdate ? String(r.birthdate).slice(0, 4) : ""].filter(Boolean).join(" · "))));
@@ -904,15 +904,16 @@
     }
     var wrap = el("div", "margin:0 0 12px;");
     wrap.appendChild(el("div", LBL + "margin:0 0 6px;", "Pedigree"));
-    var g = el("div", "display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center;");
+    var g = el("div", "display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,.95fr) minmax(0,2.2fr);gap:6px;align-items:center;");
     var me = box({ n: r.name }, "", true); me.style.gridColumn = "1"; me.style.gridRow = "1 / span 2"; g.appendChild(me);
-    function pair(a, b) { var c = el("div", "display:flex;flex-direction:column;gap:4px;min-width:0;"); c.appendChild(box(a)); c.appendChild(box(b)); return c; }
+    function col(a, b, sm) { var c = el("div", "display:flex;flex-direction:column;gap:3px;min-width:0;"); c.appendChild(box(a, "", false, sm)); c.appendChild(box(b, "", false, sm)); return c; }
+    function pair(a, b, i) { var c = el("div", "display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;align-items:center;min-width:0;"); c.appendChild(box(a)); c.appendChild(col(gg[i], gg[i + 1], true)); c.appendChild(box(b)); c.appendChild(col(gg[i + 2], gg[i + 3], true)); return c; }
     var s = box(par[0], "Sire"); s.style.gridColumn = "2"; s.style.gridRow = "1"; g.appendChild(s);
-    var s2 = pair(gp[0], gp[1]); s2.style.gridColumn = "3"; s2.style.gridRow = "1"; g.appendChild(s2);
+    var s2 = pair(gp[0], gp[1], 0); s2.style.gridColumn = "3"; s2.style.gridRow = "1"; g.appendChild(s2);
     var dm = box(par[1], "Dam"); dm.style.gridColumn = "2"; dm.style.gridRow = "2"; g.appendChild(dm);
-    var d2 = pair(gp[2], gp[3]); d2.style.gridColumn = "3"; d2.style.gridRow = "2"; g.appendChild(d2);
+    var d2 = pair(gp[2], gp[3], 4); d2.style.gridColumn = "3"; d2.style.gridRow = "2"; g.appendChild(d2);
     wrap.appendChild(g);
-    wrap.appendChild(el("div", "font-size:11px;color:#B0A890;margin-top:5px;", "Tap any name to open its full 4-generation tree"));
+    wrap.appendChild(el("div", "font-size:11px;color:#B0A890;margin-top:5px;", "Tap any name to open its full 5-generation tree"));
     return wrap;
   }
   window.gscTreeBracket = function (r) { try { return treeBracket(r); } catch (e) { return null; } };

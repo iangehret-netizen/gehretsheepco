@@ -196,9 +196,9 @@
   // v213: tree, Most recent and Edit on the page (white boxes, black words)
   css += [
     "#gsc-xp .xp-tree{padding:12px}",
-    "#gsc-xp .xp-tg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;gap:6px;align-items:center}",
+    "#gsc-xp .xp-tg{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,.95fr) minmax(0,2.2fr);grid-template-rows:auto auto;gap:6px;align-items:center}",
     "#gsc-xp .xp-tme{grid-column:1;grid-row:1/span 2}#gsc-xp .xp-ts{grid-column:2;grid-row:1}#gsc-xp .xp-tsg{grid-column:3;grid-row:1}#gsc-xp .xp-td{grid-column:2;grid-row:2}#gsc-xp .xp-tdg{grid-column:3;grid-row:2}",
-    "#gsc-xp .xp-tsg,#gsc-xp .xp-tdg{display:flex;flex-direction:column;gap:4px;min-width:0}",
+    "#gsc-xp .xp-tsg,#gsc-xp .xp-tdg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;align-items:center;min-width:0}#gsc-xp .xp-tgg{display:flex;flex-direction:column;gap:3px;min-width:0}#gsc-xp .xp-tb.sm{padding:4px 6px;font-size:11px;border-radius:8px}",
     "#gsc-xp .xp-tb{border:1px solid #E6DFCF;border-radius:10px;padding:6px 8px;background:#fff;min-width:0;line-height:1.25;font-size:12.5px}",
     "#gsc-xp .xp-tb.big{background:#FBF6E9;font-size:13.5px}",
     "#gsc-xp .xp-tb[data-a]{cursor:pointer}",
@@ -556,21 +556,23 @@
     b.innerHTML = h;
   }
   // ---------- v213: tree under Details (animal | sire, dam | 4 grandparents), Most recent, Edit on the page ----------
+  function treeOf2(n) { try { var lv = n && window.gscTreeLv ? window.gscTreeLv(n, 2) : null; return lv && lv[2] ? lv[2] : [{}, {}, {}, {}]; } catch (e) { return [{}, {}, {}, {}]; } }
   function treeOf(n) { try { var lv = n && window.gscTreeLv ? window.gscTreeLv(n, 1) : null; return lv && lv[1] ? lv[1] : [{}, {}]; } catch (e) { return [{}, {}]; } }
   function treeCard(r, k) {
     var le = !r.dam && window.gscLink ? window.gscLink.eweFor({ damId: r.damId }) : null;
     var sire = String(r.sire || "").replace(/\s*\(.*\)\s*$/, "").trim(), dam = String(r.dam || (le && (le.name || le.nickname)) || r.damTag || "").trim();
     if (!sire && !dam) return "";
-    var gs = treeOf(sire), gd = treeOf(dam);
-    function bx(n, lab, big) {
+    var gs = treeOf(sire), gd = treeOf(dam), ggs = treeOf2(sire), ggd = treeOf2(dam);
+    function bx(n, lab, big, sm) {
       var has = !!(n && String(n).trim());
-      return '<div class="xp-tb' + (big ? " big" : "") + '"' + (has ? ' data-a="tree" data-n="' + esc(n) + '"' : "") + ">" + (lab ? '<i>' + esc(lab) + "</i>" : "") + "<b" + (has ? "" : ' class="no"') + ">" + esc(has ? n : "—") + "</b>" + (big && (r.rEar || r.lEar || r.farmTag || r.dob || r.birthdate) ? "<small>" + esc([r.farmTag || r.rEar || r.lEar, String(r.dob || r.birthdate || "").slice(0, 4)].filter(Boolean).join(" · ")) + "</small>" : "") + "</div>";
+      return '<div class="xp-tb' + (big ? " big" : "") + (sm ? " sm" : "") + '"' + (has ? ' data-a="tree" data-n="' + esc(n) + '"' : "") + ">" + (lab ? '<i>' + esc(lab) + "</i>" : "") + "<b" + (has ? "" : ' class="no"') + ">" + esc(has ? n : "—") + "</b>" + (big && (r.rEar || r.lEar || r.farmTag || r.dob || r.birthdate) ? "<small>" + esc([r.farmTag || r.rEar || r.lEar, String(r.dob || r.birthdate || "").slice(0, 4)].filter(Boolean).join(" · ")) + "</small>" : "") + "</div>";
     }
     var h = '<div class="xp-h">' + (k === "lamb" ? "Lambs Tree" : "Tree") + '</div><div class="xp-card xp-tree"><div class="xp-tg">';
     h += '<div class="xp-tme">' + bx(recName(r), "", true) + "</div>";
-    h += '<div class="xp-ts">' + bx(sire, "Sire") + "</div>" + '<div class="xp-tsg">' + bx((gs[0] || {}).n) + bx((gs[1] || {}).n) + "</div>";
-    h += '<div class="xp-td">' + bx(dam, "Dam") + "</div>" + '<div class="xp-tdg">' + bx((gd[0] || {}).n) + bx((gd[1] || {}).n) + "</div>";
-    return h + '</div><div class="xp-tn">Tap any name to open its full 4-generation tree</div></div>';
+    function gp(e, a, b2) { return bx((e || {}).n) + '<div class="xp-tgg">' + bx((a || {}).n, "", false, true) + bx((b2 || {}).n, "", false, true) + "</div>"; }
+    h += '<div class="xp-ts">' + bx(sire, "Sire") + "</div>" + '<div class="xp-tsg">' + gp(gs[0], ggs[0], ggs[1]) + gp(gs[1], ggs[2], ggs[3]) + "</div>";
+    h += '<div class="xp-td">' + bx(dam, "Dam") + "</div>" + '<div class="xp-tdg">' + gp(gd[0], ggd[0], ggd[1]) + gp(gd[1], ggd[2], ggd[3]) + "</div>";
+    return h + '</div><div class="xp-tn">Tap any name to open its full 5-generation tree</div></div>';
   }
   // v214: siblings on the lamb page (same list the roster's Twin / Half Sib Record bubbles use), no pop-up
   function sibsCard(r, c) {
