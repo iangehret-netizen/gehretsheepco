@@ -631,7 +631,7 @@
     function gp(e, a, b2) { return bx((e || {}).n) + '<div class="xp-tgg">' + bx((a || {}).n, "", false, true) + bx((b2 || {}).n, "", false, true) + "</div>"; }
     h += '<div class="xp-ts">' + bx(sire, "Sire") + "</div>" + '<div class="xp-tsg">' + gp(gs[0], ggs[0], ggs[1]) + gp(gs[1], ggs[2], ggs[3]) + "</div>";
     h += '<div class="xp-td">' + bx(dam, "Dam") + "</div>" + '<div class="xp-tdg">' + gp(gd[0], ggd[0], ggd[1]) + gp(gd[1], ggd[2], ggd[3]) + "</div>";
-    return h + '</div><div class="xp-tn">Tap any name to open its full 5-generation tree</div></div>';
+    return h + '</div><div class="xp-tn">Tap any name to open its full 5-generation tree. Fix tree there if a name is wrong or missing.</div></div>';
   }
   // v214: siblings on the lamb page (same list the roster's Twin / Half Sib Record bubbles use), no pop-up
   function sibsCard(r, c) {
@@ -867,6 +867,7 @@
     if (sibTap) setTimeout(function () { var sg = document.getElementById("xp-sibs"); if (sg) try { window.scrollTo(0, sg.getBoundingClientRect().top + window.scrollY - 70); } catch (e2) {} }, 60);
   }
   window.addEventListener("click", onHerdClick, true);
+  window.addEventListener("gsc-treefix", function () { try { render(); } catch (e) {} }); // v230: a tree fix redraws the open page
 
   // ================= Other Farms › Quick Entry (v130) =================
   var QK = "sheepwrld:quickentry";

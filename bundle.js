@@ -1060,7 +1060,13 @@ function gxSSName(node){var X=gxSSIdx();return X.ok&&node!=null&&node>=0?X.db.N[
 /* v228: a dam with no name but a known sire reads "<her sire> Daughter" */
 function gxDauName(node){if(node==null||node<0)return"";var n=gxSSName(node);if(n)return n;var p=gxSSPar(node),s=p&&p.s!=null?gxSSName(p.s):"";return s?s+" Daughter":""}
 function gxIsSireName(n){var k=gxNorm(n);if(!k)return!1;if(gxCatalog().some(function(s){return gxNorm(s.name)===k}))return!0;var X=gxSSIdx();return!!(X.ok&&X.db.R.some(function(r){return gxNorm(r[8])===k}))}
-function gxTreePar(e,herd){if(!e||(!e.n&&e.k==null))return[{n:"",k:null},{n:"",k:null}];
+/* v230: your own tree fixes. Kept apart from your records (sheepwrld:treefix, synced), keyed by the animal's name: {s: sire, d: dam}; "-" means leave that box blank */
+function gxFixAll(){try{var r=localStorage.getItem("gsc:sheepwrld:treefix")||"{}";if(r!==gxFixAll.r){gxFixAll.v=JSON.parse(r)||{};gxFixAll.r=r}return gxFixAll.v||{}}catch(e){return{}}}
+function gxFixFor(n){var k=gxNorm(n);return k?gxFixAll()[k]||null:null}
+function gxFixSet(n,side,val){var k=gxNorm(n);if(!k)return;var all=Object.assign({},gxFixAll()),f=Object.assign({},all[k]||{});f.n=String(n);if(val==null||String(val).trim()==="")delete f[side];else f[side]=String(val).trim();if(!f.s&&!f.d)delete all[k];else all[k]=f;gxSet("sheepwrld:treefix",all);try{localStorage.setItem("gsc:sheepwrld:treefix",JSON.stringify(all))}catch(e){}try{window.dispatchEvent(new Event("gsc-treefix"))}catch(e){}}
+window.gscTreeFix={all:gxFixAll,get:gxFixFor,set:gxFixSet};
+function gxTreePar(e,herd){var r=gxTreePar0(e,herd),f=e&&e.n?gxFixFor(e.n):null;if(!f)return r;r=r.slice();[["s",0],["d",1]].forEach(function(q){var v=f[q[0]];if(!v)return;r[q[1]]=v==="-"?{n:"",k:null,fx:1}:{n:v,k:/\sDaughter$/.test(v)?null:gxSSNodeFor(v),fx:1}});return r}
+function gxTreePar0(e,herd){if(!e||(!e.n&&e.k==null))return[{n:"",k:null},{n:"",k:null}];
   if(!e.ds&&e.k==null&&/\sDaughter$/.test(e.n||"")){var dsn=String(e.n).replace(/\s+Daughter$/,"");if(gxIsSireName(dsn))e.ds=dsn}
   if(e.ds&&e.k==null)return[{n:e.ds,k:gxSSNodeFor(e.ds)},{n:"",k:null}];
   if(e.k!=null){var p=gxSSPar(e.k);if(p.s!=null||p.d!=null)return[{n:gxSSName(p.s),k:p.s},{n:gxDauName(p.d),k:p.d}]}
@@ -1076,24 +1082,45 @@ function GxTreeView(p){
   var cat=gxCatalog().find(function(s){return gxNorm(s.name)===gxNorm(cur.n)});
   var lbls=["","Sire","Dam"];function lab(g,i){if(g===0)return"Animal";if(g===1)return i?"Dam":"Sire";return"Gen "+g+" · "+(i%2?"dam":"sire")}
   function go(e){if(!e.n)return;setHist(hist.concat([cur]));setCur({n:e.n,k:e.k})}
+  /* v230: Fix tree - tap a box, type the right name; only the tree changes, never your records */
+  var fms=ge.useState(!1),fm=fms[0],setFm=fms[1],sls=ge.useState(null),sel=sls[0],setSel=sls[1],tks=ge.useState(0),setTk=tks[1];
+  function parOf(g,i){return g>0?lv[g-1][i>>1]:null}
+  function canFix(g,i){var pa=parOf(g,i);return!!(pa&&pa.n)}
+  function tap(e,g,i){if(fm){if(canFix(g,i))setSel({g:g,i:i});return}if(e.n&&g>0)go(e)}
+  function fixTag(e){return e.fx?gxE("span",{className:"gx-fixtag",style:{marginLeft:6,fontSize:9,fontWeight:700,letterSpacing:".04em",textTransform:"uppercase",color:"#8A6D27",background:"#F6EEDB",borderRadius:"999px",padding:"1px 6px",verticalAlign:"middle"}},"your fix"):null}
+  function editor(){if(!sel)return null;var pa=parOf(sel.g,sel.i),side=sel.i%2?"d":"s",e=lv[sel.g][sel.i],f=gxFixFor(pa.n)||{},has=!!f[side];
+    var names={};gxHerdAll().forEach(function(a){if(a&&a.name)names[a.name]=1});gxCatalog().forEach(function(c){if(c&&c.name)names[c.name]=1});
+    function done(v){gxFixSet(pa.n,side,v);setSel(null);setTk(Date.now())}
+    return gxE("div",{key:"fixed",className:"gx-fixbox",style:{background:"#FFFFFF",border:"2px solid #B8963F",borderRadius:12,padding:"10px 12px",margin:"4px 0 10px"}},
+      gxE("div",{style:{fontSize:12,color:"#8A6D27",fontWeight:700,marginBottom:6}},(side==="s"?"Sire":"Dam")+" of "+pa.n),
+      gxE("input",{id:"gx-fixin",list:"gx-fixnames",defaultValue:e.n||"",placeholder:side==="s"?"Type the sire's name":"Type the dam's name (or \u201cX Daughter\u201d)",autoFocus:!0,style:{width:"100%",boxSizing:"border-box",fontSize:16,padding:"9px 10px",border:"1px solid #D9D2C2",borderRadius:10,background:"#fff",color:"#1B1B1B"},onKeyDown:function(ev){if(ev.key==="Enter")done(ev.target.value)}}),
+      gxE("datalist",{id:"gx-fixnames"},Object.keys(names).sort().slice(0,400).map(function(n){return gxE("option",{key:n,value:n})})),
+      gxE("div",{className:"flex flex-wrap gap-2",style:{marginTop:8}},
+        gxBtn("Save",function(){var v=(document.getElementById("gx-fixin")||{}).value||"";done(v.trim()?v:(has?null:""))},{primary:!0}),
+        gxBtn("Leave blank",function(){done("-")}),
+        has?gxBtn("Undo my fix",function(){done(null)}):null,
+        gxBtn("Cancel",function(){setSel(null)})),
+      gxE("div",{style:{fontSize:11,color:"#8a857a",marginTop:6}},"This changes the tree only. Your records stay as they are."))}
   var rows=Math.pow(2,GENS),cols=[];
-  lv.forEach(function(row,g){var span=rows/row.length;row.forEach(function(e,i){var known=!!e.n,click=known&&g>0;
-    cols.push(gxE("div",{key:g+"-"+i,onClick:click?function(){go(e)}:null,title:click?"Open "+e.n+"'s tree":"",style:{gridColumn:g+1,gridRow:(i*span+1)+" / span "+span,alignSelf:"center",background:known?(g===0?"#F6F1E3":"#FFFFFF"):"transparent",border:"1px solid "+(known?He:"#EEE9DC"),borderLeft:"3px solid "+(known?(i%2&&g>0?"#C9A0A0":"#B8963F"):"#EEE9DC"),borderRadius:"8px",padding:"4px 6px",fontSize:11,cursor:click?"pointer":"default",minHeight:28}},
+  lv.forEach(function(row,g){var span=rows/row.length;row.forEach(function(e,i){var known=!!e.n,click=fm?canFix(g,i):known&&g>0;
+    cols.push(gxE("div",{key:g+"-"+i,"data-fx":g+"-"+i,onClick:click?function(){tap(e,g,i)}:null,title:click?(fm?"Fix this box":"Open "+e.n+"'s tree"):"",style:{gridColumn:g+1,gridRow:(i*span+1)+" / span "+span,alignSelf:"center",background:known?(g===0?"#F6F1E3":"#FFFFFF"):"transparent",border:"1px solid "+(known?He:"#EEE9DC"),borderLeft:"3px solid "+(known?(i%2&&g>0?"#C9A0A0":"#B8963F"):"#EEE9DC"),borderRadius:"8px",padding:"4px 6px",fontSize:11,cursor:click?"pointer":"default",minHeight:28}},
       gxE("div",{style:{fontSize:9,textTransform:"uppercase",letterSpacing:".05em",color:"#999"}},lab(g,i)),
-      gxE("div",{style:{color:known?Ge:"#bbb",fontWeight:known?600:400}},e.n||"Unknown")))})});
+      gxE("div",{style:{color:known?Ge:"#bbb",fontWeight:known?600:400}},e.n||"Unknown",fixTag(e))))})});
   var info=[];if(rec){if(rec.breeder)info.push("Bred by "+rec.breeder);if(rec.owner&&rec.owner!==rec.breeder)info.push("Owned by "+rec.owner);if(rec.year)info.push(rec.year+" crop");if(rec.breed)info.push(rec.breed);if(rec.genes)info.push("Genetics: "+rec.genes)}
   else if(cat){if(cat.owner)info.push("Owned by "+cat.owner);if(cat.breeder)info.push("Bred by "+cat.breeder)}
   return gxE("div",null,
     gxE("div",{className:"flex items-center justify-between gap-2 mb-2"},gxE("div",null,gxE(mn,null,cur.n+" — Pedigree"),
       rec&&rec.status?gxE("span",{className:"text-[10px] uppercase tracking-wider",style:{color:rec.status==="active"?Qe:"#888",fontWeight:700}},rec.status==="active"?"Active sire":"Reference sire"):null),
-      gxE("div",{className:"flex gap-2"},hist.length?gxBtn("‹ Back",function(){setCur(hist[hist.length-1]);setHist(hist.slice(0,-1))}):null,gxBtn("Close",p.onClose))),
+      gxE("div",{className:"flex gap-2"},gxBtn(fm?"Done":"Fix tree",function(){setFm(!fm);setSel(null)},fm?{primary:!0}:{}),hist.length&&!fm?gxBtn("‹ Back",function(){setCur(hist[hist.length-1]);setHist(hist.slice(0,-1))}):null,gxBtn("Close",p.onClose))),
+    fm?gxE("div",{className:"gx-fixnote",style:{fontSize:12,color:"#6B6457",background:"#FBF8F1",border:"1px solid #E6DFCF",borderRadius:10,padding:"8px 10px",marginBottom:8}},"Tap any box that is wrong or Unknown, then type the right name. Fixes show on every tree and phone. Your records are not changed."):null,
     info.length?gxE("div",{className:"text-[11px] text-neutral-500 mb-2"},info.join(" · ")):null,
     /* v164: on a phone the tree is an indented list (sire side first), so nothing runs off the screen */
-    matchMedia("(max-width:640px)").matches?gxE("div",null,(function(){var out=[];(function add(g,i){var e=lv[g][i],known=!!e.n,click=known&&g>0;
-      out.push(gxE("div",{key:g+"-"+i,onClick:click?function(){go(e)}:null,title:click?"Open "+e.n+"'s tree":"",style:{marginLeft:g*16,marginBottom:4,minHeight:44,background:known?(g===0?"#F6F1E3":"#FFFFFF"):"transparent",border:"1px solid "+(known?He:"#EEE9DC"),borderRadius:"10px",padding:"5px 12px",fontSize:15,cursor:click?"pointer":"default"}},
-        gxE("div",{style:{fontSize:12,color:"#9A7A2E"}},lab(g,i)),gxE("div",{style:{color:known?Ge:"#777",fontWeight:known?600:400}},e.n||"Unknown")));
+    matchMedia("(max-width:640px)").matches?gxE("div",null,(function(){var out=[];(function add(g,i){var e=lv[g][i],known=!!e.n,click=fm?canFix(g,i):known&&g>0;
+      out.push(gxE("div",{key:g+"-"+i,"data-fx":g+"-"+i,onClick:click?function(){tap(e,g,i)}:null,title:click?(fm?"Fix this box":"Open "+e.n+"'s tree"):"",style:{marginLeft:g*16,marginBottom:4,minHeight:44,background:known?(g===0?"#F6F1E3":"#FFFFFF"):"transparent",border:"1px solid "+(known?He:"#EEE9DC"),borderRadius:"10px",padding:"5px 12px",fontSize:15,cursor:click?"pointer":"default"}},
+        gxE("div",{style:{fontSize:12,color:"#9A7A2E"}},lab(g,i)),gxE("div",{style:{color:known?Ge:"#777",fontWeight:known?600:400}},e.n||"Unknown",fixTag(e))));
+      if(sel&&sel.g===g&&sel.i===i)out.push(gxE("div",{key:"ed",style:{marginLeft:g*16}},editor()));
       if(known&&g<GENS){add(g+1,i*2);add(g+1,i*2+1)}})(0,0);return out})()):
-    gxE("div",{style:{overflowX:"auto"}},gxE("div",{style:{display:"grid",gridTemplateColumns:"repeat("+(GENS+1)+", minmax(118px,1fr))",gridTemplateRows:"repeat("+rows+", minmax(30px,auto))",gap:"3px 6px",minWidth:(GENS+1)*124}},cols)),
+    gxE("div",null,editor(),gxE("div",{style:{overflowX:"auto"}},gxE("div",{style:{display:"grid",gridTemplateColumns:"repeat("+(GENS+1)+", minmax(118px,1fr))",gridTemplateRows:"repeat("+rows+", minmax(30px,auto))",gap:"3px 6px",minWidth:(GENS+1)*124}},cols))),
     gxE("div",{className:"text-[10px] text-neutral-400 mt-2"},rec||(lv[1][0].k!=null)?"Pedigree from SheepStats.com (loaded Dec 2026). Tap any ancestor to open its tree.":"Not on SheepStats — built from your catalog and herd records. Tap any ancestor to open its tree."))}
 function GxTreeHost(){var s=ge.useState(null),t=s[0],setT=s[1];
   ge.useEffect(function(){var f=function(e){setT({name:e.detail.name,node:e.detail.node,key:Date.now()})};window.addEventListener("gsc-tree",f);return function(){window.removeEventListener("gsc-tree",f)}},[]);
@@ -1115,7 +1142,8 @@ function gxSSApply(){if(GX_SS_DONE)return;GX_SS_DONE=true;var X=gxSSIdx();if(!X.
   try{each(typeof RSG_SIRES!=="undefined"?RSG_SIRES:[],"RSG");each(typeof CD_SIRES!=="undefined"?CD_SIRES:[],"cd");each(typeof SD_SIRES!=="undefined"?SD_SIRES:[],"sd")}catch(e){console.error(e)}
   (X.db.A||[]).forEach(function(a){var r=gxSSRec(a[0]);if(!r)return;GX_SS_SIRES.push({name:a[1],lineage:a[2],cat:"ss",ssSlug:r.slug,ssStatus:r.status,breeder:r.breeder,owner:r.owner,year:r.year})})}
 
-function gxParents(name,herd){if(!name)return{sire:"",dam:""};var n=gxNorm(name);var h=(herd||[]).find(function(a){return gxNorm(a.name)===n});if(h&&(h.sire||h.dam))return{sire:h.sire||"",dam:h.dam||""};var k=gxSSNodeFor(name);if(k!=null){var p=gxSSPar(k);if(p.s!=null||p.d!=null)return{sire:gxSSName(p.s),dam:gxDauName(p.d)}}return gxParentsBase(name,herd)}
+function gxParents(name,herd){var q=gxParents0(name,herd),f=name?gxFixFor(name):null;if(!f)return q;q=Object.assign({},q);if(f.s)q.sire=f.s==="-"?"":f.s;if(f.d)q.dam=f.d==="-"?"":f.d;return q}
+function gxParents0(name,herd){if(!name)return{sire:"",dam:""};var n=gxNorm(name);var h=(herd||[]).find(function(a){return gxNorm(a.name)===n});if(h&&(h.sire||h.dam))return{sire:h.sire||"",dam:h.dam||""};var k=gxSSNodeFor(name);if(k!=null){var p=gxSSPar(k);if(p.s!=null||p.d!=null)return{sire:gxSSName(p.s),dam:gxDauName(p.d)}}return gxParentsBase(name,herd)}
 function gxParentsBase(name,herd){
   if(!name)return{sire:"",dam:""};var n=gxNorm(name);
   var h=(herd||[]).find(function(a){return gxNorm(a.name)===n});if(h&&(h.sire||h.dam))return{sire:h.sire||"",dam:h.dam||""};
@@ -2360,7 +2388,7 @@ function GxSalePdfFill(p){var st=ge.useState(""),msg=st[0],setMsg=st[1],bs=ge.us
     try{await gxLoadSalePdf();var r=await window.gscReadSaleFiles(fs,function(m){setMsg(m)});gxS.vals["gx:salepre"]=r;var hd=r.sale||{},o={};if(hd.name)o.name=hd.name;if(hd.date)o.date=hd.date;p.setAll(o);
       setMsg("Found "+r.lots.length+" lot"+(r.lots.length===1?"":"s")+(hd.name?"":" (no sale name found — type it in)")+". Check the name and date, then tap Save — the lots open for checking next.")}
     catch(err){gxS.vals["gx:salepre"]=null;setMsg("Couldn't read that file: "+(err&&err.message||err))}setBusy(!1)}
-  return gxE("div",{className:"mb-3 p-3",style:{background:$t,border:"1px dashed "+He,borderRadius:"10px"}},
+  return gxE("div",{className:"mb-3 p-3 gx-pdffill",style:{background:$t,border:"1px dashed "+He,borderRadius:"10px"}},
     gxE("div",{className:"text-sm mb-1",style:{color:Ge,fontWeight:700}},"Fill from the sale PDF / Photos"),
     gxE("input",{type:"file",accept:"application/pdf,.pdf,image/*",multiple:!0,disabled:busy,onChange:pick,className:"text-sm"}),
     msg?gxE("div",{className:"text-xs mt-1",style:{color:"#555"}},msg):null)}

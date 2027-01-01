@@ -145,3 +145,12 @@
   }
   window.gscSkin = { text: text, line: lines, surface: surface, skin: skin, cssText: cssText };
 })();
+
+/* v230: hint words in white boxes read dark grey (the dark look keeps them cream only on dark boxes) */
+(function () {
+  function bg(e) { var c = getComputedStyle(e).backgroundColor.match(/[\d.]+/g); if (!c || (c[3] !== undefined && +c[3] < 0.5)) return -1; return (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255; }
+  function scan() { t = 0; var l = document.querySelectorAll("input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea"); for (var i = 0; i < l.length; i++) { var e = l[i]; if (!e.offsetParent) continue; var v = bg(e), on = v > 0.7; if (v >= 0 && on !== e.classList.contains("gx-litin")) e.classList.toggle("gx-litin", on); } }
+  var t = 0; function soon() { if (!t) t = setTimeout(scan, 120); }
+  function go() { scan(); try { new MutationObserver(soon).observe(document.body, { childList: true, subtree: true }); } catch (e) {} document.addEventListener("focusin", soon, true); }
+  if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
+})();

@@ -913,7 +913,7 @@
     var dm = box(par[1], "Dam"); dm.style.gridColumn = "2"; dm.style.gridRow = "2"; g.appendChild(dm);
     var d2 = pair(gp[2], gp[3], 4); d2.style.gridColumn = "3"; d2.style.gridRow = "2"; g.appendChild(d2);
     wrap.appendChild(g);
-    wrap.appendChild(el("div", "font-size:11px;color:#B0A890;margin-top:5px;", "Tap any name to open its full 5-generation tree"));
+    wrap.appendChild(el("div", "font-size:11px;color:#B0A890;margin-top:5px;", "Tap any name to open its full 5-generation tree. Fix tree there if a name is wrong or missing."));
     return wrap;
   }
   window.gscTreeBracket = function (r) { try { return treeBracket(r); } catch (e) { return null; } };
